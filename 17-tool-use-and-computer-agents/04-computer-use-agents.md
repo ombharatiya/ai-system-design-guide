@@ -241,6 +241,9 @@ You no longer have to run the display stack yourself:
 | Gemini Enterprise Computer Use and Shell sandboxes (GA Sep 9, 2026) | VPC Service Controls, Private Service Connect ingress and egress, CMEK through Cloud KMS; idle sandboxes are descheduled with file-system state kept and resume in seconds | Tied to Google Cloud |
 | OpenAI Agents API hosted browser (beta, Sep 29, 2026) | OpenAI runs the browser and the loop; per-origin approvals; sign-in outside model input | US residency only and no ZDR in the beta; OpenAI advises restricting the browser, or using one you control, when you need guaranteed confirmation before consequential actions |
 | Cursor self-hosted machines (Sep 2, 2026) | Cloud coding agents, including computer use on Linux and Mac workers, run on machines or pools you own | Coding-agent context only |
+| Dedicated hosted Chrome infrastructure (for example, [Cloudbrowser](https://cloudbrowser.tv/docs/browsers)) | A browser resource with an independently managed lifecycle, saved Chrome profile, and separately authorized desktop view | Bring your own model, agent loop, and executor; not a general-purpose desktop or an action-approval service |
+
+**Separate browser lifetime from agent lifetime.** A client disconnect, a browser process restart, and a restored profile are different events. A saved profile can preserve application preferences without preserving an in-flight action, and its storage remains scoped to the application's origin. Record which runtime and tab the agent was using, recheck the application state after reconnecting, and reconcile an uncertain write before considering a new approved action. A remote browser's isolation or live view alone does not enforce that approval. Keep browser-control credentials in the executor, not model context.
 
 ### Key Environment Components
 
