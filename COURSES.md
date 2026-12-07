@@ -171,6 +171,7 @@ These require no Python experience:
 | **[Simon Willison (blog)](https://simonwillison.net/)** | LLM news, tools, coding | The most trustworthy daily AI news source |
 | **[The Latent Space podcast](https://www.latent.space/)** | Technical AI interviews | Best technical AI podcast, with deep dives with researchers |
 | **[Lex Fridman Podcast](https://lexfridman.com/podcast/)** | Broad AI/ML interviews | Long-form interviews with leading AI researchers |
+| **[SystemBlocks AI Engineering Labs](https://systemblocks.dev/?category=AI+Engineering)** | RAG, agents, inference, evals | 29 free, zero-login interactive browser simulations for RAG, hybrid search, GraphRAG, HNSW/IVF vector indexing, speculative decoding, MoE, ReAct, and LLM-as-a-Judge |
 
 ---
 
