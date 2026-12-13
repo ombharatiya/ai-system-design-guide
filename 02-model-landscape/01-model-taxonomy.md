@@ -7,6 +7,8 @@ This chapter provides a comprehensive guide to the model landscape as of **Novem
 > **November 2026 headline (October 1 to November 2):** October filled the gaps September left, and most of the new risk sits in billing rules rather than benchmarks. **Anthropic** shipped **Claude Haiku 5.5** (October 7, `claude-haiku-5-5`) at $0.10/$0.50 per 1M, GPT-6 Luna's list price, but any request whose prompt passes 100,000 tokens pays 5x on every token, cache reads included: the first exception to "Claude 4.6 and later are flat to 1M". It also cut **Sonnet 5.5 cache reads to $0.10** (0.05x), took **Opus 5.5 fast mode** out of research preview (October 15; Opus 4.8 fast mode is removed November 30), launched **Claude Models on Google Cloud (Anthropic managed)** as a sixth platform, and shipped **API version `2026-10-21`**, under which `temperature`, `top_p`, and `top_k` return a 400 at any value on every model; the new SDK majors send it by default. **OpenAI** shipped **GPT-6.1 Terra** (October 26, $1/$5), which brings back three-tier Luna/Terra/Sol routing, the trusted-access **GPT-6 Rosalind** (October 30, $15/$75), **12-hour prompt caching** (October 20, writes at 2.5x input), and the **Decisions API** (GA October 22). It also gave about three months' notice that the remaining GPT-4o, GPT-4o-mini, GPT-4.1, and GPT-4.1-mini snapshots, and fine-tunes of them, shut down January 14, 2027. **Google** made **Gemini 4 Argon** GA (October 13, `gemini-4-argon`) at $2/$10 through November 30 and $4/$20 from December 1, with implicit caching only; announced **Gemini 4 Carbon** (October 28) for a subset of Fairwind cyber defenders, with no model ID; and rerouted `gemini-3.7-flash` to 3.8 Flash and `gemini-3.5-flash` to 3.6 Flash (October 8, posted in its changelog), so a pinned model string kept working while the model behind it changed. **Meta** shipped **Muse Wonder** (October 12, `muse-wonder-1.0`), a closed flagship at $4/$20 per 1M on the Meta Model API, Opus 5.5's list price; the stronger Muse Wonder Full is sold only through Muse Code subscriptions, with no API. There is still no Grok 5. Open weights got a new license gate: **Mistral Large 4** (weights October 29) requires a separate commercial license for any Model-as-a-Service business, at any revenue, and **Meta Muse Spark Open** (October 15) gates MaaS above US$20M; StepFun's Step 5 Preview weights (around October 15), MiniMax-M3.1-Flash (October 23), and DeepSeek V4.1-Flash-1017 (October 17, MIT) also landed. Benchmarks reset again: **Artificial Analysis Intelligence Index v5.0** (October 27) is not comparable with v4.x, puts Gemini 4 Carbon (59, not publicly available) and Claude Opus 5.5 (58) on top, and has the best open-weight models at about 32. On the tbench.ai Terminal-Bench 4.0 leaderboard (entries added October 6), Opus 5.5 (64.85%) and Sonnet 5.5 (61.82%) now sit above GPT-6 Astra and GPT-6.1 Sol (tied at 58.18%). OpenAI's October 23 legacy shutdown happened on schedule, and Claude Sonnet 4.5 still retires November 30 on the Claude API (Bedrock keeps it to April 8, 2027).
 >
 > **Update (November 2 to 6):** On November 2, Google deprecated `gemini-2.5-pro` and `gemini-2.5-flash` on the Gemini API, reversing September's "not deprecated"; from December 1 (scheduled) they route to `gemini-3.8-flash` and `gemini-3.5-flash-lite` and bill at those rates. Anthropic released message threads in beta the same day and on November 3 extended its text watermark to Claude Mythos 5, Opus 4.7, and Sonnet 4.6. On November 5, OpenAI launched **GPT-6-Cyber** ($20/$100, Daybreak Red plus a separate model approval and IP allowlisting), a day after shipping `gpt-image-2.6-sunburst` and `-flare` at GPT Image 2.5 prices. Moonshot published the **Kimi K3.1 Pro** weights on November 4 under a custom license with a MaaS clause, Tencent released the full Hy4 the same day with weights promised but no date or license, and Ricursive's Apache 2.0 Ripple-65B Preview landed with no independent score yet. Artificial Analysis shipped **Intelligence Index v5.0.1** on November 3: Gemini 4 Carbon 60, Claude Opus 5.5 59, GPT-6 Astra 57, GPT-6.1 Sol 55, and DeepSeek V4.1 Flash 1017 (33) now tops AA's open-weights ranking alone only because AA still labels K3.1 Pro (46) proprietary despite its released weights. OpenAI's pricing page now dates GPT-5.6 Sol's promotional price to November 30, and Alibaba has not shipped Qwen4.
+>
+> **OpenAI update (November 17 to December 11, verified December 13, 2026):** OpenAI refreshed only the top two rungs of the GPT-6 ladder across two rapid releases. On November 17, **GPT-6.2 Astra** (`gpt-6.2-astra`) cut the Astra flagship rate by 20% from $10/$50 to **$8.00 / $40.00 per 1M** (cached input $0.40, 0.05x, down from 0.1x on GPT-6 Astra), alongside **GPT-6.2 Sol** (`gpt-6.2-sol`) at an unchanged **$2.00 / $10.00** ($0.10 cached). Twenty-four days later, on December 11, **GPT-6.3 Astra** (`gpt-6.3-astra`) succeeded 6.2 Astra at the same $8.00 / $40.00 rate, adding native audio and video token ingestion and **Persistent Mode** (beta in Codex and the Responses API), which swaps fixed effort dials for a deadline-driven horizon of up to 24 hours on a single task. On Artificial Analysis Intelligence Index v5.0.2, GPT-6.3 Astra scores 64 at `max` effort (63 in persistent reasoning) and GPT-6.2 Sol scores 57, matching the original September GPT-6 Astra score at a quarter of 6.3 Astra's input price. OpenAI versions the four tiers asymmetrically: the active lineup is `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra` ($1/$5), and `gpt-6-luna` ($0.10/$0.50); there is no `gpt-6.1-luna`, `gpt-6.2-terra`, `gpt-6.2-luna`, or `gpt-6.3` Sol, Terra, or Luna.
 
 ## Table of Contents
 
@@ -31,12 +33,12 @@ This chapter provides a comprehensive guide to the model landscape as of **Novem
 
 | Tier | Characteristics | Examples | Use Case |
 |------|-----------------|----------|----------|
-| **Frontier** | Highest capability ceiling; $4/$20 to $10/$50, or gated | Claude Fable 5.1, GPT-6 Astra, Claude Opus 5.5 ($4/$20), Gemini 4 Argon ($4/$20 from December 1), Meta Muse Wonder ($4/$20); gated: Gemini 4 Carbon, GPT-6 Rosalind, GPT-6-Cyber, Claude Mythos 5.1; subscription only: Muse Wonder Full | Hardest reasoning, long-horizon agents, ceiling-bound coding |
-| **Workhorse ($1 to $2 input)** | Near-frontier agentic quality at mid-tier price | Claude Sonnet 5.5, GPT-6.1 Sol, GPT-6 Sol ($2/$10), GPT-6.1 Terra ($1/$5), Grok 4.7 ($2/$6), Muse Spark 1.3 ($1.25/$4.25) | Production agents, coding at scale, the default routing tier |
+| **Frontier** | Highest capability ceiling; $4/$20 to $10/$50, or gated | GPT-6.3 Astra ($8/$40), Claude Fable 5.1 ($10/$50), Claude Opus 5.5 ($4/$20), Gemini 4 Argon ($4/$20 from December 1), Meta Muse Wonder ($4/$20); gated: Gemini 4 Carbon, GPT-6 Rosalind, GPT-6-Cyber, Claude Mythos 5.1; subscription only: Muse Wonder Full | Hardest reasoning, long-horizon agents, ceiling-bound coding |
+| **Workhorse ($1 to $2 input)** | Near-frontier agentic quality at mid-tier price | Claude Sonnet 5.5, GPT-6.2 Sol, GPT-6.1 Sol, GPT-6 Sol ($2/$10), GPT-6.1 Terra ($1/$5), Grok 4.7 ($2/$6), Muse Spark 1.3 ($1.25/$4.25) | Production agents, coding at scale, the default routing tier |
 | **Fast/Efficient** | Lowest cost per token, high volume | GPT-6 Luna, Claude Haiku 5.5 (under 100K-token prompts), Gemini 3.8 Flash, DeepSeek V4.1-Flash | Classification, extraction, routing, high-volume streaming |
-| **Previous Generation (still served)** | Well characterized, often superseded within weeks | Claude Opus 5 / Sonnet 5 / Fable 5, Claude Haiku 4.5, GPT-5.6 Sol / Terra / Luna, Claude Opus 4.8, Gemini 3.6 Flash | Workloads that value stable, already-evaluated behavior |
+| **Previous Generation (still served)** | Well characterized, often superseded within weeks | GPT-6.2 Astra, GPT-6 Astra, Claude Opus 5 / Sonnet 5 / Fable 5, Claude Haiku 4.5, GPT-5.6 Sol / Terra / Luna, Claude Opus 4.8, Gemini 3.6 Flash | Workloads that value stable, already-evaluated behavior |
 | **Small/Edge** | Private, edge, single GPU | Gemma 4 (12B, E4B), Qwen3.8-27B, IBM Granite 4.2, Muse Glimmer 30B | Local privacy, on-device, single-GPU serving |
-| **Reasoning-Heavy** | Extended internal reasoning at high effort | GPT-6 Astra (xhigh/max), Claude Fable 5.1, Claude Opus 5.5 at high effort, DeepSeek V4.1-Flash (effort 1-100) | Math, code debugging, multi-step logic |
+| **Reasoning-Heavy** | Extended internal reasoning at high effort | GPT-6.3 Astra (max or Persistent Mode), Claude Fable 5.1, Claude Opus 5.5 at high effort, DeepSeek V4.1-Flash (effort 1-100) | Math, code debugging, multi-step logic |
 
 The fast tier now has two prices to watch on the Anthropic side: Claude Haiku 5.5 matches GPT-6 Luna at $0.10/$0.50 below a 100,000-token prompt and costs 5x on the whole request above it, so prompt length decides which tier it really belongs to.
 
@@ -313,7 +315,37 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 
 **Status:** Still available, but at $3/$15 it now costs more than Sonnet 5.5 ($2/$10). Migrate unless your evals say otherwise.
 
-### GPT-6 Astra (OpenAI) - September 2026
+### GPT-6.3 Astra (OpenAI) - December 2026 NEW
+
+| Attribute | Value |
+|-----------|-------|
+| Model ID | `gpt-6.3-astra` |
+| Context Window | 1,050,000 tokens (922,000 max input, 128,000 max output); knowledge cutoff May 18, 2026 |
+| Input / Output Cost | $8.00 / $40.00 per 1M (up to 272K input); above 272K input the whole request bills at $16.00 / $60.00 |
+| Cache | Cached input $0.40 (0.05x, $0.80 above 272K); cache write $10.00 (30-minute TTL) or $20.00 (12-hour TTL) |
+| Service tiers | Fast 2x ($16.00 / $80.00, $0.80 cached); Batch API 50% off ($4.00 / $20.00, $0.20 cached); no Flex processing. Background completion windows discount standard rates by 30% (2-hour window) or 40% (8-hour window). Regional data residency and FedRAMP endpoints add 10% (capped at 10% if both apply) |
+| Multimodal | Text, Image, and native Audio and Video token ingestion (first Astra model to process audio and multi-frame video directly without external transcription or frame extraction) |
+| Reasoning and Persistent Mode | Standard reasoning efforts plus **Persistent Mode** (beta in Codex and the Responses API), which replaces fixed effort dials with a deadline-driven horizon of up to 24 hours on a single task |
+| Availability | OpenAI API (`v1/responses` and `v1/chat/completions`), Codex, ChatGPT (Plus, Pro, Business, Enterprise in Work and Codex views with roughly 3x higher usage caps), Amazon Bedrock, Microsoft Foundry |
+| Benchmarks | OpenAI-reported: Terminal-Bench 4.1 67.3% ($4.40 average cost per task), Terminal-Bench-Science 0.1 78.9%, Vals Index v2.3 71.7%, Vals Code Migration v1.1 89.6%, LVBench 90.6%, Sandbox Bench cyber target resolution 29.5% in standard reasoning and 40.9% in Persistent Mode. Independent: Artificial Analysis Intelligence Index v5.0.2 64 at `max` effort (second overall, averaging about $6.13 and 12.5 minutes per task) and 63 in its persistent-reasoning configuration |
+| Released | December 11, 2026 |
+
+**What it is:** OpenAI's new flagship reasoning model, keeping the $8/$40 price cut introduced by GPT-6.2 Astra on November 17 while adding native audio/video tokens, 25% faster serving on Standard and Fast API tiers (vendor-reported), and Persistent Mode. Three production details matter. First, **Persistent Mode** moves long-horizon loop control inside the provider harness: instead of stepping the model turn by turn, you hand Codex or the Responses API a deadline up to 24 hours, and the model runs iterative build, test, and alternative-path attempts autonomously. Second, **Flex is gone on 6.3 Astra**; latency-tolerant non-batch work uses background completion windows (30% off at 2 hours, 40% off at 8 hours) rather than a flat 50% Flex tier. Third, the 0.05x cache-read multiplier ($0.40 per 1M, down from $1.00 on the September GPT-6 Astra) brings long cached agent loops much closer to mid-tier economics, provided prompts stay below the 272K whole-request cliff.
+
+### GPT-6.2 Astra and GPT-6.2 Sol (OpenAI) - November 2026 NEW
+
+| Attribute | Value |
+|-----------|-------|
+| Model IDs | `gpt-6.2-astra` (superseded by `gpt-6.3-astra` on December 11), `gpt-6.2-sol` (current active Sol tier) |
+| Context Window | 1,050,000 tokens (128K max output) |
+| 6.2 Astra pricing | $8.00 / $40.00 per 1M; cached input $0.40 (0.05x); cache write $10.00 (30m) or $20.00 (12h); above 272K input $16.00 / $60.00 ($0.80 cached); Batch $4 / $20; Fast $16 / $80 |
+| 6.2 Sol pricing | $2.00 / $10.00 per 1M (unchanged from 6.1 Sol); cached input $0.10 (0.05x); cache write $2.50 (30m) or $5.00 (12h); above 272K input $4.00 / $15.00; Batch $1 / $5; Fast $4 / $20 |
+| Benchmarks | Independent: Artificial Analysis Intelligence Index 62 for GPT-6.2 Astra (`max`) and 57 for GPT-6.2 Sol (`max`) |
+| Released | November 17, 2026 |
+
+**Why it matters:** GPT-6.2 Astra reset the flagship tier from $10/$50 down to $8/$40 and cut Astra cache reads from 0.1x to 0.05x, though for new builds GPT-6.3 Astra supersedes it at the exact same rate card. **GPT-6.2 Sol remains the active $2/$10 workhorse** because December 11 refreshed only Astra. At 57 on the Artificial Analysis index (`max` effort), GPT-6.2 Sol matches the original September GPT-6 Astra ceiling score at one-fifth of that model's launch price. Watch the asymmetric model IDs when updating routers: OpenAI did not ship a 6.1 or 6.2 Luna, a 6.2 Terra, or a 6.3 Sol, Terra, or Luna, so the current four-tier OpenAI routing table pairs `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, and `gpt-6-luna`.
+
+### GPT-6 Astra (OpenAI) - September 2026, Superseded by GPT-6.2 and GPT-6.3 Astra
 
 | Attribute | Value |
 |-----------|-------|
@@ -365,7 +397,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 
 **What it is:** the middle rung OpenAI skipped in September, at half the price of GPT-6.1 Sol and Claude Sonnet 5.5 and half the GPT-5.6 Terra ($2/$12) it replaces. On AA v5.0 it sits 4 points behind GPT-6.1 Sol and 3 behind Sonnet 5.5, all at max effort. The catch is effort: AA scores it 38 at the default `medium` and 51 at `max`, so the headline number costs max-effort reasoning tokens. Like Astra, it is rated Critical for cybersecurity under OpenAI's Preparedness Framework, so check its usage terms before routing security work to it. For routers it is the obvious "try Terra before Sol" step, and a cheaper default than Sol for most agent traffic if it passes your evals.
 
-### GPT-6.1 Sol (OpenAI) - September 2026
+### GPT-6.1 Sol (OpenAI) - September 2026, Superseded by GPT-6.2 Sol
 
 | Attribute | Value |
 |-----------|-------|
@@ -1378,6 +1410,8 @@ Earlier monthly headlines, kept for context. Each describes the landscape as it 
 - Anthropic models overview: https://platform.claude.com/docs/en/about-claude/models/overview
 - Anthropic model deprecations: https://platform.claude.com/docs/en/about-claude/model-deprecations
 - OpenAI Platform models: https://developers.openai.com/api/docs/models
+- OpenAI GPT-6.3 Astra launch: https://openai.com/index/introducing-gpt-6-3-astra/
+- OpenAI GPT-6.2 Astra and Sol announcement: https://community.openai.com/t/gpt-6-2-astra-and-sol-are-now-available/1417531
 - OpenAI pricing and deprecations: https://developers.openai.com/api/docs/pricing and https://developers.openai.com/api/docs/deprecations
 - Google AI models and changelog: https://ai.google.dev/gemini-api/docs/models and https://ai.google.dev/gemini-api/docs/changelog
 - Meta Llama: https://www.llama.com/
@@ -1387,6 +1421,7 @@ Earlier monthly headlines, kept for context. Each describes the landscape as it 
 - Mistral AI: https://docs.mistral.ai/models/
 - Anthropic API version 2026-10-21 migration: https://platform.claude.com/docs/en/api/migration-2026-10-21
 - Artificial Analysis leaderboards and Intelligence Index methodology: https://artificialanalysis.ai/leaderboards/models and https://artificialanalysis.ai/methodology/intelligence-benchmarking
+- Artificial Analysis on GPT-6.3 Astra: https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence
 - Terminal-Bench 4.0: https://www.tbench.ai/news/terminal-bench-4-0 and leaderboard https://www.tbench.ai/leaderboard/terminal-bench/4.0
 - Scale SWE-Bench Pro v2: https://labs.scale.com/blog/swe-bench-pro-v2
 - ARC Prize on GPT-6 Astra: https://arcprize.org/blog/astra
