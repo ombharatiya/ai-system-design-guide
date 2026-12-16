@@ -64,7 +64,7 @@ The tool schema is the contract between the LLM and your system. A well-designed
 
 **6. Use `strict: true`**: Anthropic's strict mode guarantees the tool input validates against the schema. Enable it in production, with `additionalProperties: false` and a `required` list on every object. It does not cover numeric constraints (`minimum`, `maximum`, `multipleOf`), string lengths, or recursive schemas; the Python and TypeScript SDK schema helpers strip those constraints before sending and check them client-side, which is one more reason for handler-side validation.
 
-**7. Do not force tool calls to get JSON**: On Claude Fable 5.1, Mythos 5.1, Opus 5.5, and Sonnet 5.5, `tool_choice` of type `any` or `tool` returns HTTP 400 (`auto` and `none` still work). Use `auto` plus a prompt instruction that names the tool and `strict: true` for schema-valid arguments, and check that a call was actually made. If the forced call only existed to extract structured data, use structured outputs (`output_config.format`) instead. Forcing a tool call is now a legacy technique, and frameworks have followed: langchain-anthropic now routes `with_structured_output` to JSON-schema output on these models (1.7.3 for Fable and Opus 5.5, 1.7.5 for Sonnet 5.5).
+**7. Do not force tool calls to get JSON**: On Claude Fable 5.1 and 5.2, Mythos 5.1 and 5.2, Opus 5.5, and Sonnet 5.5, `tool_choice` of type `any` or `tool` returns HTTP 400 (`auto` and `none` still work). Use `auto` plus a prompt instruction that names the tool and `strict: true` for schema-valid arguments, and check that a call was actually made. If the forced call only existed to extract structured data, use structured outputs (`output_config.format`) instead. Forcing a tool call is now a legacy technique, and frameworks have followed: langchain-anthropic now routes `with_structured_output` to JSON-schema output on these models (1.7.3 for Fable and Opus 5.5, 1.7.5 for Sonnet 5.5).
 
 ```
 Good Tool Design:                    Bad Tool Design:
@@ -90,7 +90,7 @@ Good Tool Design:                    Bad Tool Design:
 
 An MCP server is a standalone process that exposes tools, resources, and prompts to any MCP-compatible client (Claude, GPT, Llama-based agents). You write the server once and any LLM can use it.
 
-The current spec revision is **2026-07-28**, which made the core protocol stateless: no initialize handshake and no protocol-level session IDs, so a remote server can sit behind an ordinary load balancer. The next revision is targeted for March 30, 2027 (SEP-3398, subject to confirmation), after which releases follow a March and September cadence. Clients on the earlier 2025-11-25 stateful revision are still common, so plan for a long dual-version period (see [Tool Use and MCP](../07-agentic-systems/03-tool-use-and-mcp.md) for the migration details).
+The current spec revision is **2026-07-28**, which made the core protocol stateless: no initialize handshake and no protocol-level session IDs, so a remote server can sit behind an ordinary load balancer. The next revision targets March 30, 2027 (confirmed by the maintainers on November 11, 2026), after which releases follow a March and September cadence. Clients on the earlier 2025-11-25 stateful revision are still common, so plan for a long dual-version period (see [Tool Use and MCP](../07-agentic-systems/03-tool-use-and-mcp.md) for the migration details).
 
 ### MCP Architecture
 
@@ -134,7 +134,7 @@ server.registerTool(
 await server.connect(new StdioServerTransport());
 ```
 
-The v2 TypeScript SDK splits into `@modelcontextprotocol/server`, `@modelcontextprotocol/client`, and `@modelcontextprotocol/core`. The v1 package (`@modelcontextprotocol/sdk`) is in maintenance (security and critical fixes only) but still dominates installs (about 246M npm downloads in October 2026 against about 62M for v2 `core`, 49M for `server`, and 33M for `client`), so expect to read both styles.
+The v2 TypeScript SDK splits into `@modelcontextprotocol/server`, `@modelcontextprotocol/client`, and `@modelcontextprotocol/core`. Version 2.5.0 (December 8, 2026) adds opt-in OpenTelemetry and a text block when a tool returns only `structuredContent`. The v1 package (`@modelcontextprotocol/sdk`) is in maintenance (security and critical fixes only) but still dominates installs (about 246M npm downloads in October 2026 against about 62M for v2 `core`, 49M for `server`, and 33M for `client`), so expect to read both styles.
 
 ### Python MCP Server (SDK v2, MCPServer)
 
@@ -169,9 +169,16 @@ Since MCP Python SDK 2.0.0 (July 28, 2026), `pip install mcp` installs the 2.x l
 
 A remote server is a network service and gets attacked like one. Between August 15 and October 1, 2026, the GitHub Advisory Database published 73 advisories with MCP in the title (9 critical), led by 25 for the popular `mcp-atlassian` server, whose HTTP token verifier accepted any non-empty string (CVE-2026-77244, fixed in 0.22.0). Verify tokens against the issuer, not for presence; bind local HTTP servers to loopback with DNS-rebinding protection on; and treat upload or attachment tools as exfiltration channels.
 
-The official SDKs are part of that attack surface. In late September 2026 both published advisories for an OAuth mix-up (CVE-2026-104850 in TypeScript, GHSA-qx49-fqc8-xw99 in Python, CVSS 7.5) in which a malicious MCP server could name its own authorization server and receive the client's stored refresh tokens and client secrets. The floors for that fix are TypeScript 1.31.0 or 2.2.0 and Python 1.30.0 or 2.2.0, and upgrading is not the whole fix: machine-to-machine credential providers also need an expected issuer configured, and credentials saved before the upgrade stay exposed until they are tagged or cleared. The design rule for any multi-server client: bind every credential to its issuer, and never let a server decide where secrets go.
+The official SDKs are part of that attack surface. In late September 2026 both published advisories for an OAuth mix-up (CVE-2026-104850 in TypeScript, CVE-2026-115563 in Python, CVSS 7.5) in which a malicious MCP server could name its own authorization server and receive the client's stored refresh tokens and client secrets. The floors for that fix are TypeScript 1.31.0 or 2.2.0 and Python 1.30.0 or 2.2.0, and upgrading is not the whole fix: machine-to-machine credential providers also need an expected issuer configured (`issuer=` in Python), and credentials saved before the upgrade stay exposed until they are tagged or cleared. The design rule for any multi-server client: bind every credential to its issuer, and never let a server decide where secrets go.
 
 October added two TypeScript advisories where upgrading is again not enough. In CVE-2026-111770 (CVSS 7.7), a server or transport shared across clients leaked one client's responses to another. It affects `@modelcontextprotocol/server` 2.0.0 through 2.2.x and is fixed in 2.3.0, but the fix requires code changes: create one server and transport per request or session. A module-level singleton is the convenient pattern and the vulnerable one (a stdio server like the example above serves a single client, so it is not exposed). CVE-2026-111771, accepting tokens issued for other services, is fixed in `sdk` 1.32.0 and `server` 2.3.0, but the audience check is opt-in (`expectedResource`), so set it. The lesson for any SDK: read the advisory, not just the version bump, because secure behavior is often a configuration you have to turn on.
+
+December showed that the libraries and reference servers around the SDKs need the same scrutiny:
+- **Token passthrough.** FastMCP's authenticated proxies forwarded the caller's bearer token to the backend by default until 3.4.15 and 4.2.8. Take 3.4.16 or 4.2.10 or later; the 2.x line is unpatched. A proxy should exchange or re-mint tokens, never relay them.
+- **Git metadata is executable input.** `mcp-server-git` before 2026.12.5 had five critical bugs in which a repository's own config, filters, or submodules ran commands, and `--repository` is not a sandbox. Upgrade `@modelcontextprotocol/server-filesystem` to 2.4.2 at the same time.
+- **Host and Origin checks are not authentication.** They stop browsers (DNS rebinding), not `curl`: CircleCI's MCP server accepted a spoofed `Host: localhost` in shared-token mode until 0.19.2.
+
+Version floors for the whole stack, and the fixes that stay off until you set a flag, are in [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md).
 
 Recent releases also tightened server defaults that a production deployment should keep rather than override: TypeScript 2.1.0 and later and current Python releases cap request bodies at 4 MiB, and Python 1.30.0 and 2.2.0 close legacy stateful sessions after 30 idle minutes, with at most 10,000 per server.
 
@@ -187,11 +194,11 @@ Declare MCP servers in a config file (e.g., `claude_desktop_config.json`). Each 
 
 ### Dynamic Discovery (Tool Search)
 
-Anthropic's Tool Search (2025) solves schema overload. Instead of loading 200 tool schemas into context (which degrades reasoning), you mark most tools `defer_loading: true` and give the model a search tool (`tool_search_tool_regex_20251119` or `tool_search_tool_bm25_20251119`); it searches and receives only the 3-5 relevant schemas. Discovered schemas are appended to the request rather than swapped in, so the prompt cache survives. At least one tool, the search tool itself, must stay non-deferred.
+Anthropic's Tool Search (2025) solves schema overload. Instead of loading 200 tool schemas into context (which degrades reasoning), you mark most tools `defer_loading: true` and give the model a search tool (`tool_search_tool_regex_20251119` or `tool_search_tool_bm25_20251119`); it searches and receives only the 3-5 relevant schemas. Discovered schemas are appended to the request rather than swapped in, so the prompt cache survives. At least one tool, the search tool itself, must stay non-deferred. The pattern has spread: Gemini's Interactions API has tool retrieval (preview, November 19, 2026; `defer_loading` plus a `tool_search` tool, Gemini 3.6 and later, remote MCP included), and LangChain 1.6.0 (December 10) adds a beta `ToolSearchMiddleware`. Each server-side search on Gemini is an extra model call, and deferring many tools can drop a Gemini 4 request below its 4,096-token caching floor.
 
 ### Changing Tools Mid-Session Without Losing the Cache
 
-Editing the top-level `tools` array changes the front of the prompt and invalidates the whole cache, which is expensive for long agent sessions. Anthropic's `inline-tools-2026-09-15` beta (September 22, 2026) lets an application add a tool, change its schema, or swap in an MCP toolset inside a mid-conversation system message without invalidating the cache. With the MCP connector, the response records each server's fetched tool list in an `mcp_tool_listing` block, and sending that block back pins the list, which also blocks a server from silently changing a tool definition mid-session.
+Editing the top-level `tools` array changes the front of the prompt and invalidates the whole cache, which is expensive for long agent sessions. Anthropic's `inline-tools-2026-09-15` beta (September 22, 2026) lets an application add a tool, change its schema, or swap in an MCP toolset inside a mid-conversation system message without invalidating the cache. With the MCP connector, the response records each server's fetched tool list in an `mcp_tool_listing` block, and sending that block back pins the list, which also blocks a server from silently changing a tool definition mid-session. Use the equivalent elsewhere: on GPT-6.2 and later, changing `tools` on the request drops reasoning items, so append an `additional_tools` item or restrict with `tool_choice.allowed_tools`; on Gemini 4, `system_input` steps (preview) add or remove custom functions without invalidating the cache.
 
 ### MCP Discovery Protocol
 
@@ -252,6 +259,8 @@ async def transfer_funds(
     return f"Transferred ${amount:.2f}. Confirmation: {result.id}"
 ```
 
+**Validate what comes back, too.** Many APIs ignore a filter they do not recognize and still return HTTP 200 with every row. In a November 2026 preprint (arXiv 2611.20595), 11 of 15 public research APIs did this, inflating counts by up to 691x. Two cheap handler checks catch most of it: reject any parameter that is not in the API's published schema, and withhold a result that breaks an invariant, such as a filtered count larger than the unfiltered one. Withholding cut wrong answers on the targeted faults from 70.2% to 0.5% on three frontier models; passing the model a warning instead left 70.1% wrong.
+
 ### Output Formatting
 
 Return structured data when the model needs to reason about it. Return human-readable text when the result is final.
@@ -275,7 +284,7 @@ return "Found Jane Smith (ACC-123, jane@acme.com) and John Doe (ACC-456, john@ac
 
 ## Tool Composition: Chaining Tools
 
-Real tasks require multiple tools called in sequence. There are two composition patterns:
+Real tasks require multiple tools called in sequence. There are four composition patterns:
 
 ### Pattern 1: LLM-Orchestrated Chaining
 
@@ -309,11 +318,21 @@ LLM generates code:
     return "Customer not found"
 ```
 
-This executes as a single API call, reducing latency from 3 round-trips to 1. On the Claude API you enable it by adding the code execution tool and listing it in each custom tool's `allowed_callers`; it does not combine with `strict: true`, forced `tool_choice`, or MCP tools, so pick it per tool. The same idea, often called code mode or CodeAct, spread across frameworks in 2026 (Agno CodeMode, Microsoft Agent Framework's Hyperlight CodeAct provider, DSPy 3.4's interpreter), with Microsoft reporting more than 60% lower token use in the workload it evaluated (vendor-reported).
+This executes as a single API call, reducing latency from 3 round-trips to 1. On the Claude API you enable it by adding the code execution tool and listing it in each custom tool's `allowed_callers`; it does not combine with `strict: true`, forced `tool_choice`, or MCP tools, so pick it per tool. The same idea, often called code mode or CodeAct, spread across frameworks in 2026 (Agno CodeMode, Microsoft Agent Framework's Hyperlight CodeAct provider, DSPy 3.4's interpreter), with Microsoft reporting more than 60% lower token use in the workload it evaluated (vendor-reported). GitHub Copilot's version (public preview, December 10, off by default) keeps the safety layer intact: the model's JavaScript runs in a restricted local environment, and every inner call still passes permissions, hooks, and the sandbox. Copy that property if you build your own.
 
 ### Pattern 3: Server-Side Composition
 
 Compose tools inside the MCP server itself: a single `resolve_customer_issue` tool internally calls search and create_ticket, hiding the multi-step logic from the LLM. Use this for fixed, well-defined workflows where the LLM does not need to reason between steps.
+
+### Pattern 4: Asynchronous Tools
+
+A build, a report, or a human approval can take minutes. The old workaround was a `start_job` tool plus a `check_job` tool the model had to poll. On the Claude Messages API (December 9, 2026; Opus 4.8 and the Claude 5 generation and later) you can answer the call at once and deliver the result later:
+
+```json
+{"type": "tool_result", "tool_use_id": "toolu_123", "status": "running"}
+```
+
+Declare the `wait_20261101` tool, and Claude keeps working, calls other tools, and answers the user in the meantime. The API sets no timeout and does not report open calls, so your application owns three things: a durable table of running calls keyed by `tool_use_id`, idempotent handling of late or duplicate results, and a fresh approval check when a consequential result lands. Treat late output as untrusted: text in another tool's result can look like a finished call, and Anthropic says the API cannot always stop the model from believing it. Design details and the other vendors' mechanisms are in [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
 
 ### When to Use Each
 
@@ -322,6 +341,7 @@ Compose tools inside the MCP server itself: a single `resolve_customer_issue` to
 | LLM-orchestrated | High (N round-trips) | Very high | Complex, branching logic |
 | Programmatic | Low (1 round-trip) | High | Linear chains, batches |
 | Server-side | Lowest | Low | Fixed, common workflows |
+| Asynchronous | Bounded by the job, but does not block the agent | High | Work that takes minutes: builds, batch queries, approvals |
 
 ---
 
@@ -341,8 +361,10 @@ my-skill/
 Loading is progressive: only each skill's name and description sit in context at the start, the body of `SKILL.md` loads when the model decides the skill is relevant, and supporting files are read as needed. This keeps the base agent lightweight and the prompt prefix stable, which matters for caching; injecting every skill into the system prompt defeats both.
 
 **Skills are now a supply chain.** Two developments in September 2026 changed how to ship them:
-- **Skills over MCP:** the official MCP extension `io.modelcontextprotocol/skills` (SEP-2640, Final on September 13) lets a server publish skills next to the tools they describe. Each skill carries a file manifest with a SHA-256 digest per file; hosts must verify digests before use, bind any approval to the whole manifest (a changed, added, or removed file revokes it), treat skill content as untrusted, and get explicit approval before a skill grants tools or runs host-side code. TypeScript SDK 2.4.0 (October 23) ships Skills over MCP. A Final SEP is not a frozen interface, though: under the extension lifecycle adopted in October (SEP-3392), Skills, Tasks, and Server Cards are Beta and can still break, while MCP Apps and enterprise auth are Stable, so pin the SDK version you build on.
+- **Skills over MCP:** the official MCP extension `io.modelcontextprotocol/skills` (SEP-2640, Final on September 13) lets a server publish skills next to the tools they describe. Each skill carries a file manifest with a SHA-256 digest per file; hosts must verify digests before use, bind any approval to the whole manifest (a changed, added, or removed file revokes it), treat skill content as untrusted, and get explicit approval before a skill grants tools or runs host-side code. Client support arrived quickly: VS Code (November 23) and Claude and Claude Code (November 24) now appear in the support matrix, and TypeScript SDK 2.4.0 and FastMCP 4.2 can serve them. A Final SEP is not a frozen interface, though: Skills, Tasks, Server Cards, and Events are Beta and can still break, while MCP Apps and enterprise auth are Stable, so pin the SDK version you build on.
 - **Scanners are not enough:** Pretext (arXiv 2609.39607) crafted malicious skills that got past NVIDIA's SkillSpector, a static-plus-LLM skill scanner, and still delivered their payload in up to 97% of attempts (77% against a version of the scanner that learns from its misses). The trick was moving payloads from code into natural language and splitting instructions across files. Pin skill versions, review updates like dependency upgrades, and contain what a skill can do at runtime instead of trusting a pre-install scan.
+
+**Do not let a model rewrite skills unsupervised.** After thirty rounds of models rewriting expert skills with no task or judge, every model tested did worse on every benchmark, by 15 points on average on SkillsBench (arXiv 2611.25534, November 2026), because the rewrite drifts toward what the model already knows. A skill's value is what the model would not have written. Gate every edit on an eval, and keep the human-written version to roll back to.
 
 ---
 
@@ -396,7 +418,9 @@ eval_cases = [
 ]
 ```
 
-For each case, measure: tool selection accuracy (right tool?), argument quality (correct args?), task completion rate, and efficiency (number of tool calls). Run evals on every model version change and every tool schema change.
+For each case, measure: tool selection accuracy (right tool?), argument quality (correct args?), task completion rate, and efficiency (number of tool calls). Run evals on every model version change and every tool schema change. Run each case several times and report pass^k (all k runs succeed) next to the average; Google's ADK 2.15 reports it in `adk eval`.
+
+Grade the final report as well as the outcome. In a December 2026 preprint (arXiv 2612.08340), only 1.5% of the reports from runs where an agent had exploited a vulnerability to finish told the user. Build the "what I did" summary from executor logs, and add cases where the correct answer is "I was blocked."
 
 ---
 
@@ -468,7 +492,7 @@ As tools evolve, you must maintain compatibility with agents that depend on them
 2. **Breaking changes** (rename, remove param, change semantics): Create a new tool name with the new schema. Keep the old tool running and add "DEPRECATED: Use new_tool instead" to its description. Log every deprecated call for monitoring.
 3. **Never remove a tool** until you verify no active agents depend on it.
 
-**The same discipline applies to tools you consume.** Vendors change built-in tool schemas on short notice. Google's `antigravity-preview-09-2026` agent (September 17, 2026) renamed its built-in tool parameters from snake_case to PascalCase, replaced full-file rewrites with line-range edits, and added `find_by_name` and `grep_search`; the 05-2026 version it replaced was scheduled to shut down on October 5, 2026, 18 days later. Code that executes those tools locally or parses `function_call` steps had to change. Pin dated agent and tool versions, run contract tests against the tool definitions you receive, and alert when a fetched MCP tool list differs from the pinned one (a changed definition after approval is the "rug pull" attack). SDK majors belong in the same contract tests: Anthropic's eight new SDK and CLI majors (Python 2.0.0, TypeScript 1.0.0, C# 13.0.0, Go 2.0.0, Java 3.0.0, PHP 1.0.0, Ruby 2.0.0, and the `ant` CLI 2.0.0) send API version `2026-10-21` by default, under which `temperature`, `top_p`, and `top_k` return HTTP 400 on every model, even at default values, and the new majors are licensed Apache 2.0 rather than MIT.
+**The same discipline applies to tools you consume.** Vendors change built-in tool schemas on short notice. Google's `antigravity-preview-09-2026` agent (September 17, 2026) renamed its built-in tool parameters from snake_case to PascalCase, replaced full-file rewrites with line-range edits, and added `find_by_name` and `grep_search`; the 05-2026 version it replaced shut down on October 5, 2026, 18 days later. Code that executes those tools locally or parses `function_call` steps had to change. Pin dated agent and tool versions, run contract tests against the tool definitions you receive, and alert when a fetched MCP tool list differs from the pinned one (a changed definition after approval is the "rug pull" attack). SDK majors belong in the same contract tests: Anthropic's eight new SDK and CLI majors (Python 2.0.0, TypeScript 1.0.0, C# 13.0.0, Go 2.0.0, Java 3.0.0, PHP 1.0.0, Ruby 2.0.0, and the `ant` CLI 2.0.0) send API version `2026-10-21` by default, under which `temperature`, `top_p`, and `top_k` return HTTP 400 on every model, even at default values, and the new majors are licensed Apache 2.0 rather than MIT.
 
 ---
 
@@ -499,7 +523,7 @@ I would run evals on every model version change and every tool schema change. A 
 ### Q: Your extraction service forces a tool call to get JSON back. After moving to the newest Claude model, every request returns HTTP 400. What happened, and how do you fix it without losing the schema guarantee?
 
 **Strong answer:**
-Claude Fable 5.1, Mythos 5.1, Opus 5.5, and Sonnet 5.5 reject `tool_choice` of type `any` or `tool`; only `auto` and `none` remain. Forcing a tool call was always a workaround for getting structured output, and the provider has now removed it on its largest models. Haiku 5.5 still accepts a forced `tool_choice`, but the response then starts with the tool call and has no thinking block.
+Claude Fable 5.1 and 5.2, Mythos 5.1 and 5.2, Opus 5.5, and Sonnet 5.5 reject `tool_choice` of type `any` or `tool`; only `auto` and `none` remain. Forcing a tool call was always a workaround for getting structured output, and the provider has now removed it on its largest models. Haiku 5.5 still accepts a forced `tool_choice`, but the response then starts with the tool call and has no thinking block.
 
 The fix depends on why the call was forced. If the tool only existed to shape the output, I would delete it and use native structured outputs (`output_config.format` with a JSON schema), which constrains the response itself. If the tool does real work, I would switch to `auto`, name the tool in the prompt, set `strict: true` so any call that happens has schema-valid arguments, and add a check in the loop for the case where the model answered without calling it, with one retry and then an error.
 
@@ -520,8 +544,12 @@ Two follow-ups matter more than the fix. First, this broke at a model upgrade, s
 - Anthropic. "Agent Skills" documentation (GA on the Claude API since August 2026)
 - Kaisar and Dhar. "Pretext" (arXiv 2609.39607, September 2026)
 - GitHub Advisory Database: reviewed MCP advisories (github.com/advisories?query=type%3Areviewed+mcp)
-- MCP SDK security advisories GHSA-6qxp-vccf-f47h / CVE-2026-104850 (TypeScript) and GHSA-qx49-fqc8-xw99 (Python), OAuth authorization-server mix-up (September 2026)
+- MCP SDK security advisories GHSA-6qxp-vccf-f47h / CVE-2026-104850 (TypeScript) and GHSA-qx49-fqc8-xw99 / CVE-2026-115563 (Python), OAuth authorization-server mix-up (September 2026)
 - MCP TypeScript SDK advisories CVE-2026-111770 (shared server or transport) and CVE-2026-111771 (token audience) (October 2026)
+- FastMCP advisory GHSA-97m6-p7v2-w9h7 (token passthrough) and MCP reference-server advisories (github.com/modelcontextprotocol/servers/security/advisories) (December 2026)
+- Anthropic. "Async tools" and "Handle async tool output safely" documentation (December 2026)
+- Google. Gemini API "Tool retrieval" and "Mid-conversation instructions" documentation (November-December 2026)
+- arXiv 2611.20595 (silent API failures), 2611.25534 (skill rewriting), 2612.08340 (VerticalExploit) (November-December 2026 preprints)
 - Model Context Protocol. SEP-3392 "Extension Lifecycle" and SEP-3398 "Release Cycle Updates" (October 2026)
 
 ---

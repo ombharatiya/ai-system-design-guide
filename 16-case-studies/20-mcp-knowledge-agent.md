@@ -84,7 +84,7 @@ Each first-party MCP server validates that the token's `aud` claim matches the s
 
 ### 2. HTTP-based MCP by default; sandboxed STDIO only for legacy internal tools
 
-HTTP gives an explicit trust boundary (the network) and real OAuth enforcement, but only if the server checks tokens properly and nothing local is reachable through DNS rebinding, so every HTTP server binds to loopback or a private network, requires auth, and validates `Origin` and `Host`. A handful of legacy internal tools still ship as STDIO servers. Each runs in a dedicated container with no shared filesystem, no network access except to its own upstream API, a minimal user namespace, and a launch allowlist that pins the full command and arguments (the Chainlit bug was an allowlist that checked only the executable, so `npx -y -c <payload>` passed). IPC happens through a per-call unix-domain socket scoped to that container only. Containers also get an egress policy, not just isolation: in ToolHive (CVE-2026-58197) containerized MCP servers could reach host services through `host.docker.internal`.
+HTTP gives an explicit trust boundary (the network) and real OAuth enforcement, but only if the server checks tokens properly and nothing local is reachable through DNS rebinding, so every HTTP server binds to loopback or a private network, requires auth, and validates `Origin` and `Host`. Those header checks are not authentication: they stop browsers, not scripts. CircleCI's MCP server accepted unauthenticated callers who simply sent `Host: localhost` (CVE-2026-95858, critical, fixed in 0.19.2). A handful of legacy internal tools still ship as STDIO servers. Each runs in a dedicated container with no shared filesystem, no network access except to its own upstream API, a minimal user namespace, and a launch allowlist that pins the full command and arguments (the Chainlit bug was an allowlist that checked only the executable, so `npx -y -c <payload>` passed). IPC happens through a per-call unix-domain socket scoped to that container only. Containers also get an egress policy, not just isolation: in ToolHive (CVE-2026-58197) containerized MCP servers could reach host services through `host.docker.internal`.
 
 ### 3. Tool-argument content filter
 
@@ -111,7 +111,7 @@ Every tool call logs: user identity, tool name, arguments (hashed for PII), resu
 
 ### 7. Slack: official remote server, third-party auth
 
-The team first wrapped a STDIO Slack server in the sandbox above. Slack now runs an official remote MCP server (`https://mcp.slack.com/mcp`) over Streamable HTTP only (no SSE, no Dynamic Client Registration), with confidential OAuth 2.0 and per-tool scopes for a registered Slack app. Moving to it retired the wrapper but changed the auth topology. Slack's server accepts only Slack-issued tokens, so the gateway cannot mint audience-bound JWTs for it. Instead the credential broker holds each user's Slack token in a vault the agent never sees, records the issuer on every stored credential, and attaches the token only to calls routed to Slack. That is the defense against the OAuth mix-up the official MCP SDKs patched in September 2026 (CVE-2026-104850 in TypeScript, GHSA-qx49-fqc8-xw99 in Python), where a malicious server could name its own authorization server and collect stored refresh tokens and client secrets. See [Tool Use and MCP](../07-agentic-systems/03-tool-use-and-mcp.md#oauth-mix-up-the-multi-server-client-is-the-confused-deputy).
+The team first wrapped a STDIO Slack server in the sandbox above. Slack now runs an official remote MCP server (`https://mcp.slack.com/mcp`) over Streamable HTTP only (no SSE, no Dynamic Client Registration), with confidential OAuth 2.0 and per-tool scopes for a registered Slack app. Moving to it retired the wrapper but changed the auth topology. Slack's server accepts only Slack-issued tokens, so the gateway cannot mint audience-bound JWTs for it. Instead the credential broker holds each user's Slack token in a vault the agent never sees, records the issuer on every stored credential, and attaches the token only to calls routed to Slack. That is the defense against the OAuth mix-up the official MCP SDKs patched in September 2026 (CVE-2026-104850 in TypeScript, CVE-2026-115563 in Python), where a malicious server could name its own authorization server and collect stored refresh tokens and client secrets. See [Tool Use and MCP](../07-agentic-systems/03-tool-use-and-mcp.md#oauth-mix-up-the-multi-server-client-is-the-confused-deputy).
 
 ### 8. Per-MCP-server scoping
 
@@ -160,6 +160,8 @@ sequenceDiagram
 
 A compromised Confluence MCP server tries to call Snowflake using the same token. Mitigation: audience binding (RFC 8707) makes the call fail at Snowflake's resource-server check. We also rotate JWT signing keys every 12 hours and never issue tokens with audience wildcards. For the highest-value servers we are piloting DPoP sender-constrained tokens (RFC 9449, now in the MCP TypeScript client 2.1.0 ahead of the spec), so a stolen token is useless without its key.
 
+Token passthrough is the same failure without a compromise. FastMCP's authenticated proxies forwarded the caller's bearer token to the backend by default until 3.4.15 and 4.2.8 (GHSA-97m6-p7v2-w9h7, high; 2.x is not patched). Any Python server or proxy we build on it runs 3.4.16 or 4.2.10 at minimum, and a contract test asserts that the gateway's token never appears in a backend request.
+
 ### F2: IPI via Confluence page or Slack thread
 
 A user-readable Confluence page contains injected instructions. The agent obeys them and tries to call a write tool. Mitigation: output trust-tagging plus capability gating (Key Design Decision 4). We tested this with 800 red-team payloads pre-launch; the gating blocked 100 percent of high-risk attempted actions in our test set. We continue to red-team monthly.
@@ -182,7 +184,7 @@ An agent decomposes a single user prompt into 40 tool calls; the per-call rate l
 
 ### F7: MCP server or SDK upgrade incompatibility
 
-An upstream MCP server upgrades its schema; the agent's planning step uses the new schema; legacy MCP-client wrappers in production break. The protocol itself is mid-migration: 2025-11-25 stateful clients and 2026-07-28 stateless clients coexist, and `pip install mcp` now resolves to the 2.x SDK, where `FastMCP` became `MCPServer`. Mitigation: schema-pinning per agent version; SDK versions pinned explicitly; explicit MCP-server version compatibility tests in CI that exercise both protocol eras; staged rollout of new MCP-server versions. The calendar is now predictable: the next spec revision is targeted for March 30, 2027 (SEP-3398, with releases generally on the last Tuesday of March and September and SDK betas about 1.5 months ahead), so the team schedules compatibility work against the SDK beta rather than reacting to the release. It also checks extension maturity before depending on one: enterprise auth is Stable, while Tasks, Skills, and Server Cards are Beta and may still break.
+An upstream MCP server upgrades its schema; the agent's planning step uses the new schema; legacy MCP-client wrappers in production break. The protocol itself is mid-migration: 2025-11-25 stateful clients and 2026-07-28 stateless clients coexist, and `pip install mcp` now resolves to the 2.x SDK, where `FastMCP` became `MCPServer`. Mitigation: schema-pinning per agent version; SDK versions pinned explicitly; explicit MCP-server version compatibility tests in CI that exercise both protocol eras; staged rollout of new MCP-server versions. The calendar is now predictable: the maintainers confirmed March 30, 2027 as the target for the next revision, `2027-03-30` (releases fall on the last Tuesday of March and September, with SDK betas about 1.5 months ahead), so the team schedules compatibility work against the SDK beta rather than reacting to the release. It also checks extension maturity before depending on one: enterprise auth is Stable, while Tasks, Skills, Server Cards, and Events are Beta and may still break. Events is the one this team is watching, because it would let a new Jira ticket or Confluence edit wake the agent instead of a polling job; see [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
 
 ### F8: Compromised internal MCP server
 
@@ -192,9 +194,11 @@ An attacker gains access to one of our self-hosted MCP servers and tries to issu
 
 The September 22 mcp-atlassian advisories are the template: a token verifier that accepted any non-empty string (CVE-2026-77244, critical) and `upload_attachment` tools that read arbitrary server-local files and exfiltrated them as Jira or Confluence attachments. Mitigation: prefer vendor-maintained server code where it fits the auth model; for any community server in the self-hosted pool, pin it at or above the fixed release and subscribe to its advisories; run contract tests that send malformed, expired, wrong-audience, and wrong-issuer tokens and assert a 401; and do not expose upload or attachment tools to a read-only agent at all, because an attachment tool is an exfiltration channel.
 
+Pinning by version is not enough for community packages. `zotero-mcp-server` 0.18.1 (December 10, 2026) shipped a downloader after its maintainer's GitHub account was taken over, and the release carried valid PyPI provenance, because it went through the project's own workflow. Provenance shows where a package was built, not that its source is safe. Pin by hash and hold new releases for a cooldown period. The official reference servers need floors too: `mcp-server-git` 2026.12.5 and `server-filesystem` 2.4.2.
+
 ### F10: OAuth mix-up through a third-party server
 
-A malicious or compromised third-party MCP server names its own authorization server and tries to collect stored refresh tokens meant for another service. Mitigation: SDKs at or above the September fixes (TypeScript 1.31.0 or 2.2.0, Python 1.30.0 or 2.2.0); the broker binds each stored credential to its issuer and never sends it elsewhere; credentials stored before the upgrade were re-tagged or wiped and users re-consented.
+A malicious or compromised third-party MCP server names its own authorization server and tries to collect stored refresh tokens meant for another service. Mitigation: SDKs at or above the September fixes (TypeScript 1.31.0 or 2.2.0, Python 1.30.0 or 2.2.0), with one step the Python upgrade does not do for you: machine-to-machine providers must also pass `issuer=`; the broker binds each stored credential to its issuer and never sends it elsewhere; credentials stored before the upgrade were re-tagged or wiped and users re-consented.
 
 ## Operational Considerations
 
@@ -243,7 +247,7 @@ Auditors come quarterly. The pack we hand them: a sample of audit chain segments
 
 ### Migration plan for STDIO MCP servers
 
-Snowflake, Confluence, Jira, and Slack all run on HTTP MCP servers now (Slack through its official remote server). What remains on STDIO is a short list of legacy internal tools, sandboxed as described above, each with a migration ticket; new internal servers are built HTTP-native and stateless against the 2026-07-28 revision from day one. The SDK side has its own migration: clients and servers still on the v1 TypeScript or Python SDK needed the September security releases for the OAuth mix-up fix (TypeScript 1.31.0, Python 1.30.0, or the 2.2.0 lines), and the Python releases also added a 4 MiB request-body cap and reclamation of idle stateful sessions. October added two more TypeScript items that an upgrade alone does not finish: `server` 2.3.0 for the shared server and transport leak (which requires restructuring to one server per request or session) and the opt-in `expectedResource` audience check.
+Snowflake, Confluence, Jira, and Slack all run on HTTP MCP servers now (Slack through its official remote server). What remains on STDIO is a short list of legacy internal tools, sandboxed as described above, each with a migration ticket; new internal servers are built HTTP-native and stateless against the 2026-07-28 revision from day one. The SDK side has its own migration: clients and servers still on the v1 TypeScript or Python SDK needed the September security releases for the OAuth mix-up fix (TypeScript 1.31.0, Python 1.30.0, or the 2.2.0 lines), and the Python releases also added a 4 MiB request-body cap and reclamation of idle stateful sessions. October added two more TypeScript items that an upgrade alone does not finish: `server` 2.3.0 for the shared server and transport leak (which requires restructuring to one server per request or session) and the opt-in `expectedResource` audience check. December added a dependency item for the Python servers: `orjson` has critical unpatched flaws, one of which can change what a validly signed JWT payload parses to, so token claims are parsed with the standard `json` module. Floors and opt-in settings for the whole stack are in [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md).
 
 ## What Strong Interview Candidates Cover
 
@@ -263,7 +267,7 @@ Snowflake, Confluence, Jira, and Slack all run on HTTP MCP servers now (Slack th
 - IETF, [RFC 8707: Resource Indicators for OAuth 2.0](https://www.rfc-editor.org/rfc/rfc8707.html)
 - IETF, [OAuth 2.1 draft](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1)
 - MCP TypeScript SDK, [OAuth authorization-server mix-up advisory (GHSA-6qxp-vccf-f47h)](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-6qxp-vccf-f47h)
-- MCP Python SDK, [OAuth mix-up advisory (GHSA-qx49-fqc8-xw99)](https://github.com/modelcontextprotocol/python-sdk/security/advisories/GHSA-qx49-fqc8-xw99)
+- MCP Python SDK, [OAuth mix-up advisory, CVE-2026-115563 (GHSA-qx49-fqc8-xw99)](https://github.com/modelcontextprotocol/python-sdk/security/advisories/GHSA-qx49-fqc8-xw99)
 - MCP TypeScript SDK, [shared server and transport advisory, CVE-2026-111770 (GHSA-jm63-cq47-j5jp)](https://github.com/advisories/GHSA-jm63-cq47-j5jp)
 - MCP, [SEP-3398: Release Cycle Updates](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3398-release-cycle-updates.md)
 - [GitHub Advisory Database: reviewed MCP advisories](https://github.com/advisories?query=type%3Areviewed+mcp)
@@ -272,7 +276,7 @@ Snowflake, Confluence, Jira, and Slack all run on HTTP MCP servers now (Slack th
 - Google DeepMind, [CaMeL: Defending against indirect prompt injection](https://arxiv.org/abs/2503.18813)
 - Anthropic, [Agent safety best practices](https://docs.anthropic.com/en/docs/agents/safety)
 - [NIST National Vulnerability Database](https://nvd.nist.gov/)
-- [OWASP LLM Top 10](https://genai.owasp.org/llm-top-10/)
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/)
 - [Splunk SOC 2 logging patterns](https://www.splunk.com/en_us/blog/learn/soc-2-compliance.html)
 - [Open Policy Agent for gateway policy](https://www.openpolicyagent.org/docs/latest/)
 - Embrace the Red, [IPI demonstration blog series](https://embracethered.com/blog/)

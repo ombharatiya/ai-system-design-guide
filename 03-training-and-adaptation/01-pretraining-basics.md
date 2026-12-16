@@ -32,7 +32,14 @@ The model predicts the next token given the context. This simple objective, at s
 The focus has shifted from "More Data" to "Better Curriculum."
 
 ### Token Budgets at the Frontier
-Disclosed pretraining budgets for open models now run from about 15T to 45T tokens: Llama 3 used about 15T, DeepSeek-V3 14.8T, Qwen3 about 36T, Meta says the Llama 4 mixture was more than 30T, and Thinking Machines Lab's Inkling (July 2026) was pretrained on 45T multimodal tokens (vendor-reported). Closed labs (OpenAI, Anthropic, Google) do not publish token counts, so treat any specific figure for GPT, Claude, or Gemini as a guess. At this scale, **Deduplication** and **Quality Filtering** are the primary differentiators.
+Disclosed pretraining budgets for open models now run from about 15T to 45T tokens: Llama 3 used about 15T, DeepSeek-V3 14.8T, Qwen3 about 36T, Meta says the Llama 4 mixture was more than 30T, Thinking Machines Lab's Inkling (July 2026) was pretrained on 45T multimodal tokens, and Reflection says Beam 2.0 (pretraining finished, post-training still under way in December 2026) used 30.7T, up from 23.8T for Beam 1.0 (vendor-reported). Closed labs (OpenAI, Anthropic, Google) do not publish token counts, so treat any specific figure for GPT, Claude, or Gemini as a guess. At this scale, **Deduplication** and **Quality Filtering** are the primary differentiators.
+
+If you want to inspect or continue a real pretraining run, look for open *data*, not just open weights: Nex-N3-266B-Base (December 2026, Apache 2.0, 265.4B total / 13.8B active, 15.8T tokens) ships with a release of more than 500B pretraining tokens and a pre-annealing checkpoint meant for continued pretraining.
+
+### What Labs Now Disclose: Loss, Not Tokens
+In November 2026 OpenAI published base-model log-perplexity on a fixed snapshot of its internal codebase: about 0.99 for GPT-3.5, 0.91 for GPT-4, and below 0.8 now. METR's reading of that data (13 models) is that loss has fallen roughly 4 to 10 times faster since early 2026 than in 2022 to 2025, with a warning about overfitting to one dataset. Anthropic published its own curve on December 4. Two cautions:
+- **Never compare the values across labs.** The datasets and units differ.
+- **Loss is not a model-selection metric.** It misses what RL adds, and it is fragile even inside one lab: Reflection found that formatting choices changed some base-model rankings, and that holdouts split from the training corpus still looked memorized after fuzzy decontamination.
 
 ### Data Mixture Standard
 | Component | Percentage | Purpose |
@@ -97,7 +104,7 @@ Sudden jumps in loss that can ruin a training run.
 ### 2. Precision: BF16, FP8, and FP4
 - **BF16**: Still the stable default for most teams.
 - **FP8 mixed precision**: Standard at frontier scale since DeepSeek-V3 showed it at 671B (fine-grained block-wise scaling, higher-precision accumulation, sensitive ops kept in BF16/FP32); Meta trained Llama 4 in FP8. FP8 doubles peak tensor-core throughput on H100/B200, but end-to-end gains are smaller because not every op runs in FP8.
-- **FP4 (NVFP4 / MXFP4)**: The emerging frontier. NVIDIA trained a 12B model on 10T tokens in NVFP4 with results comparable to an FP8 baseline, using random Hadamard transforms and stochastic rounding (arXiv:2509.25149). NVIDIA rates a Vera Rubin NVL72 rack at 2,520 PFLOPS NVFP4 for training, and The Register reports Meta's MTIA 400 as a training-first part rated at 12 PFLOPS MXFP4. Expect FP4 pretraining recipes to spread through 2027; treat them as a recipe-and-kernel question, not a free 2x.
+- **FP4 (NVFP4 / MXFP4)**: The emerging frontier. NVIDIA trained a 12B model on 10T tokens in NVFP4 with results comparable to an FP8 baseline, using random Hadamard transforms and stochastic rounding (arXiv:2509.25149). NVIDIA rates a Vera Rubin NVL72 rack at 2,520 PFLOPS NVFP4 for training, and The Register reports Meta's MTIA 400 as a training-first part rated at 12 PFLOPS MXFP4. A shipped model that did it end to end is Thinking Machines' Inkling 2 Small (November 2026, 594B total / 17B active): NVFP4 forward passes in the expert layers and MXFP8 backward passes, from pretraining through RL. The reported speedup over all-MXFP8 was 8% wall-clock in pretraining and 20% in RL (vendor-reported). Treat FP4 training as a recipe-and-kernel question, not a free 2x.
 
 ---
 

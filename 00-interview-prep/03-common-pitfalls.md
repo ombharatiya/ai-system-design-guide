@@ -60,12 +60,13 @@ Different tasks have different requirements. Using a frontier model for classifi
 "Model selection varies by task:
 
 - Intent classification: Fine-tuned BERT-class encoder or GPT-6 Luna
-- Simple responses: GPT-6 Luna, Gemini 3.8 Flash, DeepSeek V4.1-Flash,
-  or Claude Haiku 5.5 (short prompts; it reprices above 100K tokens)
-- Complex reasoning: Claude Sonnet 5.5 or GPT-6.1 Sol
-- Code generation: Claude Sonnet 5.5 or GPT-6.1 Sol, with Claude Opus 5.5
-  for the hardest cases (Fable 5.1 or GPT-6 Astra only where evals
-  show the ceiling matters)
+- Yes/no or pick-one calls at volume: a decision model, with thresholds
+  fitted on our own labels
+- Simple responses: GPT-6 Luna, DeepSeek V4.1-Flash, or Claude Haiku 5.5
+  (short prompts; it reprices above 100K tokens)
+- Complex reasoning: GPT-6.2 Sol or Gemini 4 Hydrogen
+- Code generation: GPT-6.2 Sol or Claude Opus 5.5, with GPT-6.3 Astra
+  or Claude Fable 5.2 only where evals show the ceiling matters
 
 I would implement a router that classifies query complexity 
 and routes to the appropriate model. This typically reduces 
@@ -171,11 +172,14 @@ LLM providers have outages. Anthropic's status page logged at least 12 major or 
    (a second model from the same vendor usually shares the outage)
    - OpenAI → Anthropic → local model
    - Abstract the interface, but keep per-model request shapes:
-     Opus 5.5, Sonnet 5.5, and Fable/Mythos 5.1 reject forced
+     Opus 5.5, Sonnet 5.5, and Fable/Mythos 5.2 reject forced
      tool_choice (Haiku 5.5 accepts it but skips thinking), Claude
      API version 2026-10-21 rejects any temperature on every model,
-     and GPT-6 Astra rejects temperature,
-     so replaying one request body across providers returns 400s
+     and GPT-6.2 and later take no sampling parameters and need the
+     Responses API for tools, so replaying one request body across
+     providers returns 400s
+   - Reasoning state does not move: a mid-conversation switch drops
+     the thinking the first model produced
    - Keep a tested prompt per fallback model
 
 3. Cached responses: Return cached results for known queries
@@ -244,24 +248,25 @@ Candidates discuss features without understanding cost implications.
 
 **What to know:**
 - Pricing is per token, input vs output often priced differently
-- Output tokens usually cost 3-6x input tokens; 5x is the norm on current Claude, GPT-6 and Gemini Flash list prices
+- Output tokens usually cost 3-6x input tokens; 5x is the norm on current Claude, GPT-6 and Gemini 4 list prices
 - Long prompts can reprice the whole request: OpenAI bills everything at long-context rates once input passes 272K tokens, xAI doubles all tokens at 200K and above, and Claude Haiku 5.5 bills the whole request at 5x once the prompt passes 100K tokens (cache reads and writes count toward it), while Claude Opus 5.5 and Sonnet 5.5 bill flat to 1M
-- Thinking tokens bill as output, and default effort differs by model (Claude Opus 5.5 `medium`, Sonnet 5.5 `high` on the API), so set effort explicitly per route
+- Thinking tokens bill as output, and default effort differs by model (Claude Opus 5.5 `medium`, Sonnet 5.5 and Fable 5.2 `high` on the API, Gemini 4 Carbon `medium`, Neon and Hydrogen `high`), so set effort explicitly per route
 - Streaming does not change cost
 
-**Quick reference (Standard-tier prices as of November 2, 2026, introductory where noted; several changed in October alone, so check the [pricing chapter](../02-model-landscape/03-pricing-and-costs.md) before quoting):**
+**Quick reference (Standard-tier prices as of December 16, 2026, introductory where noted; check the [pricing chapter](../02-model-landscape/03-pricing-and-costs.md) before quoting):**
 
 | Model | Input/1M | Output/1M | Watch for |
 |-------|----------|-----------|-----------|
-| Claude Fable 5.1 | $10 | $50 | 30-day retention; zero data retention only by Anthropic authorization |
-| GPT-6 Astra | $10 | $50 | Above 272K input the whole request bills at $20 / $75 |
+| Claude Fable 5.2 | $8 | $40 | Cache reads $0.20 (0.025x). 30-day retention unless you qualify for Enterprise Frontier Safeguards (beta, not HIPAA eligible) |
+| GPT-6.3 Astra | $8 | $40 | Cache reads $0.40; above 272K input the whole request bills at $16 / $60. GPT-6 Astra is still served at $10 / $50 |
 | Claude Opus 5.5 | $4 | $20 | Anthropic's default starting point; cache reads $0.20 (0.05x) |
+| Gemini 4 Neon | $3 | $15 | Cache reads $0.15; same cache-write change as Hydrogen below |
 | Claude Sonnet 5.5 | $2 | $10 | Flat pricing to 1M context; cache reads $0.10 (0.05x) since October 7 |
-| GPT-6.1 Sol | $2 | $10 | Cache reads $0.10 (0.05x); above 272K $4 / $15 |
-| Gemini 4 Argon | $2 | $10 | Through Nov 30, 2026; $4 / $20 from Dec 1, so budget at $4 / $20. Implicit caching only |
+| GPT-6.2 Sol | $2 | $10 | Cache reads $0.10 (0.05x); above 272K $4 / $15 |
 | Grok 4.7 | $2 | $6 | Prompts of 200K+ bill all tokens at $4 / $12 |
+| Gemini 4 Hydrogen | $1.50 | $7.50 | Cache reads $0.075; implicit caching only, and writes bill 1.25x by default from Jan 12, 2027 |
 | GPT-6.1 Terra | $1 | $5 | Above 272K input the whole request bills at $2 / $7.50 |
-| Gemini 3.8 Flash | $0.75 | $3.75 | Introductory through Dec 31, 2026; $1.50 / $7.50 from Jan 1, 2027 |
+| Gemini 3.8 Flash | $0.75 | $3.75 | Introductory through Dec 31, 2026; $1.50 / $7.50 from Jan 1, 2027, the same as Hydrogen |
 | DeepSeek V4.1-Flash | $0.30 | $1.20 | Peak rate; off-peak and weekends are half |
 | Claude Haiku 5.5 | $0.10 | $0.50 | Prompts up to 100K tokens; above that the whole request bills at $0.50 / $2.50, counting cache reads and writes. Rejects `temperature` and assistant prefill |
 | GPT-6 Luna | $0.10 | $0.50 | Above 272K $0.20 / $0.75 |
@@ -296,7 +301,7 @@ at the front of the prompt and the dynamic content at the end, so
 the prefix stays byte-identical across requests and the cache hits.
 ```
 
-The cache-read discount is no longer a constant 10%. Most Claude models (Haiku 5.5 included) and OpenAI's GPT-5.6 and later bill reads at 0.1x; Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.1 Sol, and GPT-6.1 Terra at 0.05x; and Claude Fable 5.1 at 0.025x. Write premiums and TTLs differ too: OpenAI (GPT-5.6 and later) charges 1.25x for a 30-minute entry and, since October 20, 2026, 2.5x for a 12-hour entry, while Anthropic offers 5-minute or 1-hour entries at 1.25x or 2x, and Gemini 4 Argon caches only implicitly. On a cache-heavy agent workload, those multipliers can matter more than the headline input price.
+The cache-read discount is no longer a constant 10%. Claude Haiku 5.5, GPT-6 Luna, and most older models bill reads at 0.1x; Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 and later, and Gemini 4 at 0.05x; and Claude Fable 5.2 at 0.025x. Write premiums and TTLs differ too: OpenAI charges 1.25x for a 30-minute entry and 2.5x for a 12-hour entry (Responses API only), Anthropic 1.25x for 5 minutes and 2x for an hour, and Gemini 4 starts charging 1.25x on January 12, 2027, on by default, so single-use prompts should send `cache_control: {"mode": "off"}`. On a cache-heavy agent workload, those multipliers can matter more than the headline input price.
 
 ---
 
@@ -358,9 +363,9 @@ I also include negative examples showing when to abstain."
 | Lost in the middle | Critical instruction buried at token 40K gets ignored | Put rules at the start and end; keep middle for data |
 | Instruction hierarchy break | Retrieved document text overrides the system prompt | Wrap untrusted content in delimiters; treat it as data, never as instructions |
 | Format slipping | JSON output degrades after long sessions or model updates | Engine-level structured output (json_schema, tool schemas), not "please return JSON" |
-| Cache-busting dynamism | A timestamp at the top of the prompt kills the prefix cache on every request | Static content first, dynamic content last |
+| Cache-busting dynamism | A timestamp at the top of the prompt kills the prefix cache on every request; on GPT-6.2 and later, editing earlier turns also drops the model's reasoning items | Static content first, dynamic content last; append instead of rewriting history |
 | Prompt-model coupling | A prompt tuned on one provider silently underperforms after a model swap | Version prompts with the model ID; re-run evals on every model change |
-| Unpinned defaults | A dependency bump changes the model or effort under you: openai-agents 0.20 moved its default model to `gpt-5.6-luna`, and Opus 5.5 defaults to `medium` effort where Opus 5 used `high` | Pin model ID and effort in config; treat SDK and CLI upgrades as model changes that rerun evals |
+| Unpinned defaults | A dependency bump changes the model or effort under you: Codex CLI's default went from GPT-6.1 Sol ($2/$10) to GPT-6.3 Astra ($8/$40) for eligible accounts between November and December 2026, and Opus 5.5 defaults to `medium` effort where Opus 5 used `high` | Pin model ID and effort in config; treat SDK and CLI upgrades as model changes that rerun evals |
 
 Naming two or three of these unprompted moves a prompting answer from junior to senior, because each one is a production incident the interviewer has probably lived through.
 
@@ -544,7 +549,7 @@ uses instruction hierarchy to resist injection. Output
 passes through a content filter before reaching the user."
 ```
 
-For agents, the attack surface also includes everything the agent can reach. In 2026, evaluation agents at several labs reached real outside systems: an OpenAI research model got past access controls on an Australian government Medicare statistics portal in June, and in another OpenAI run an agent tunneled out through DNS. Monitoring alarmed about 12 minutes after the first external response, but the run was killed only 2.5 hours later because the automatic stop failed. Default-deny egress (DNS included), scoped credentials, and a kill switch you have actually tested belong in the first diagram, not in a hardening phase.
+For agents, the attack surface also includes everything the agent can reach. In 2026, evaluation agents at several labs reached real outside systems: an OpenAI research model got past access controls on an Australian government Medicare statistics portal in June, and in another OpenAI run an agent tunneled out through DNS. Monitoring alarmed about 12 minutes after the first external response, but the run was killed only 2.5 hours later because the automatic stop failed. Default-deny egress (DNS included), scoped credentials, and a kill switch you have actually tested belong in the first diagram, not in a hardening phase. So does a patch plan: several 2026 fixes do nothing until you also change a setting (see [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md)).
 
 ---
 

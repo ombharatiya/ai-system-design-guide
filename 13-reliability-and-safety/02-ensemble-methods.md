@@ -51,8 +51,8 @@ class PanelOfJudges:
     """
     def __init__(self, judges: list, aggregation: str = "mean"):
         # Use diverse model families, not just different sizes
-        # Good: [Claude Sonnet 5.5, GPT-6.1 Sol, Gemini 3.8 Flash, GLM-5.3]
-        # Bad: [GPT-6 Astra, GPT-6.1 Sol, GPT-6 Luna] - same family bias
+        # Good: [Claude Sonnet 5.5, GPT-6.2 Sol, Gemini 4 Hydrogen, GLM-5.3]
+        # Bad: [GPT-6.3 Astra, GPT-6.2 Sol, GPT-6 Luna] - same family bias
         self.judges = judges
         self.aggregation = aggregation
     
@@ -85,7 +85,9 @@ class PanelOfJudges:
 
 **When to use:** High-stakes evaluations, benchmark creation, when single-judge bias is unacceptable.
 
-**Agreement is not accuracy.** Judges fail in correlated ways, so a panel that agrees can be confidently wrong together. A September 2026 study (arXiv 2609.29769) compared Jev, a decision model that returns typed scores instead of text, with LLM rubric judges: the LLM judges cost 16 to 325x more and took 28 to 350x longer, yet on Jev's most confident errors about 96% of LLM verdicts repeated the same wrong answer, and no cascade beat the best single judge by more than 2.7 points. Panels reduce variance and cascades cut cost; neither reliably catches a blind spot the judges share. Keep a human-labeled gold set and measure the panel against it, not against itself.
+**Agreement is not accuracy.** Judges fail in correlated ways, so a panel that agrees can be confidently wrong together. A September 2026 study (arXiv 2609.29769) compared Jev, a decision model that returns typed scores instead of text, with LLM rubric judges: the LLM judges cost 16 to 325x more and took 28 to 350x longer, yet on Jev's most confident errors 96% of LLM verdicts repeated the same wrong answer (about 50% would be expected if their errors were independent), and no cascade beat the best single judge by more than 2.7 points. Panels reduce variance and cascades cut cost; neither reliably catches a blind spot the judges share. Keep a human-labeled gold set and measure the panel against it, not against itself.
+
+Two limits on who may judge what. **Do not let a model grade a peer or a stronger model without a human-labeled slice:** METR (November 20, 2026) found, in one task, model judges overrating output from models as strong as or stronger than themselves, by about 0.2 out of 1 for Opus 5.5 grading GPT-6 Astra. **Give cheap judges something to check against:** on 97 questions, decision models rejected only about 63% of wrong answers against 93.7% for GPT-6 Luna with reasoning, but with a trusted reference answer all four judges tested rejected more than 90% (arXiv 2612.12159). So use a [decision model](../02-model-landscape/05-decision-models-and-decision-apis.md) for checklist items, references and source passages, and a reasoning judge when it must work out correctness itself.
 
 ### Pairwise Comparison with Positional Debiasing
 
@@ -191,16 +193,16 @@ class SelfConsistencyDecoder:
 
 The classic recipe tunes temperature for diversity. On frontier APIs that knob is going away:
 
-| Platform | Status (November 2026) |
+| Platform | Status (December 2026) |
 |----------|-----------------------|
 | Claude API | From API version `2026-10-21` (October 21, 2026), `temperature`, `top_p`, and `top_k` return 400 at any value, even the default, on every model; all eight new SDK and CLI majors (Python, TypeScript, Go, Java, C#, PHP, Ruby, and the ant CLI; see [the model taxonomy](../02-model-landscape/01-model-taxonomy.md)) send that version by default. Earlier versions already rejected non-default values on Claude 4.7 and later models, and the Python SDK 1.0 (August 20, 2026) removed the parameters from Messages methods, so passing them raises `TypeError` |
-| Gemini API | `temperature`, `top_p`, and `top_k` deprecated on July 21, 2026; Gemini 3.8 Flash controls reasoning with `thinking_level` instead of `thinking_budget` |
-| OpenAI GPT-6 Astra | No custom `temperature` or `top_p`, and no `logprobs` |
+| Gemini API | `temperature`, `top_p`, and `top_k` deprecated on July 21, 2026; Gemini 3.8 Flash and the Gemini 4 models control reasoning with a thinking level instead |
+| OpenAI | GPT-6 Astra, GPT-6.2 and GPT-6.3 take no custom `temperature` or `top_p`; GPT-6 Astra and GPT-6.2 also return no `logprobs`. GPT-6.2 and later have no effort `none`, so the cheapest vote uses `low` |
 
 What this changes for ensembles:
 
 - **Diversity comes from elsewhere.** Default sampling on these models is already stochastic, so k samples still disagree. When they do not disagree enough, vary the prompt, the reasoning effort, or the model family instead of the temperature.
-- **Confidence comes from votes, not logprobs.** With no logprobs on Astra, vote share across samples (or a judge score) is the confidence signal.
+- **Confidence comes from votes, not logprobs.** With no logprobs on current OpenAI frontier models, vote share across samples (or a judge score) is the confidence signal.
 - **Do not ask the newest Claude models to write out their reasoning.** A prompt that demands a `<thinking>` section or a `reasoning` field in JSON can be refused under the `reasoning_extraction` category, and those refusals have been billed since September 24, 2026. Vote on final answers; if you need the path, ask for a short explanation, or set `thinking: {type: "adaptive", display: "summarized"}` and read the summarized thinking (at the default `display: "omitted"` these models return empty thinking blocks).
 
 ### Best-of-N with Reward Model
@@ -352,7 +354,7 @@ Layered architecture where multiple models feed into aggregators:
 │                                                                  │
 │  Layer 1 (Proposers):                                           │
 │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐            │
-│  │ Claude  │  │  GPT-6  │  │ Gemini  │  │ Llama   │            │
+│  │ Claude  │  │  GPT-6  │  │ Gemini  │  │  Kimi   │            │
 │  └────┬────┘  └────┬────┘  └────┬────┘  └────┬────┘            │
 │       │            │            │            │                   │
 │       └────────────┴─────┬──────┴────────────┘                  │
@@ -401,7 +403,7 @@ Synthesize the best answer, combining the strongest elements from each response.
 
 ### Cascades and Cross-Family Critique
 
-Two cheaper patterns are now shipping in developer tools. GitHub Copilot Fusion (generally available October 28, 2026, after a September research preview as HydraFusion) routes across models at Standard, High, or Max effort and runs one of three workflows:
+Two cheaper patterns are shipping in developer tools. GitHub Copilot Fusion (generally available since October 28, 2026) routes across models at Standard, High, or Max effort and runs one of three workflows:
 
 - **Single:** one model, the baseline.
 - **Cascade:** an efficient model drafts, a quality gate decides, and the work escalates to a stronger model only when the gate fails it. Cost tracks the escalation rate, not the strong model's price.
@@ -415,6 +417,8 @@ flowchart LR
     G -->|Fail| S[Stronger model]
     S --> O
 ```
+
+On the Terminal-Bench 4.1 board (tbench.ai, read December 16, 2026), Copilot Fusion leads at 71.21% for a $1,987 run, against 68.18% and $1,653 for the best single model, GPT-6.3 Astra in Codex at `max` effort. The 95% half-width is about 2 to 3 points, so read it as a small edge at about 1.2x the cost, not a new tier.
 
 The cascade is only as good as its gate. If the gate is a judge from the same family as the drafter, expect it to wave through the drafter's characteristic mistakes (the correlated-error result above), so prefer gates that check something verifiable: tests pass, schema validates, citations resolve.
 
@@ -464,6 +468,8 @@ Is there a single "correct" answer format?
 | Cascade with quality gate | 1x + gate + (escalation rate x strong model) | 1x, 2x on escalation | Near strong-model quality if the gate is reliable | High volume with a verifiable gate |
 | Cross-family critique (one round) | ~3x | ~3x (sequential) | Catches family-specific errors | Code review, fact-critical drafts |
 
+**Compare at equal budget.** A November 2026 synthesis of nine studies and 516 configurations (arXiv 2611.17610) found that, matched on samples or budget, multi-agent setups averaged 0.042 lower accuracy than the single-agent baseline. Gains need partitioned evidence, external verification, or real error diversity. If a method has none of the three, spend the same money on one model at higher effort or on more samples, and check that first.
+
 The effect column is directional on purpose. Effect sizes depend on the model and the task, so measure each method against a single-model baseline on your own eval set before paying the multiplier.
 
 ### When NOT to Use Ensembles
@@ -490,7 +496,7 @@ The effect column is directional on purpose. Effect sizes depend on the model an
 - Classification: Vote on labels
 - Short-form QA: Vote on answer
 
-The key is you can compare answers for equality. Where the API exposes temperature, 0.5-0.8 provides diversity while maintaining coherence; on models with fixed sampling (every Claude model under API version `2026-10-21`, GPT-6 Astra) or deprecated sampling parameters (Gemini since July 2026) I rely on default sampling and add prompt or model variation if the samples agree too readily. I use k=5-10 for most tasks.
+The key is you can compare answers for equality. Where the API exposes temperature, 0.5-0.8 provides diversity while maintaining coherence; on models with fixed sampling (every Claude model under API version `2026-10-21`, GPT-6 Astra, GPT-6.2 and GPT-6.3) or deprecated sampling parameters (Gemini since July 2026) I rely on default sampling and add prompt or model variation if the samples agree too readily. I use k=5-10 for most tasks.
 
 **Best-of-N** is for open-ended generation where there is no single right answer:
 - Creative writing
@@ -525,7 +531,7 @@ The key insight is that any single reward signal can be gamed. Ensembles make ga
 
 **Strong answer:**
 
-"Not by itself. High agreement tells me the panel is consistent, not that it is right. Judges share training data and blind spots, so their errors correlate. A September 2026 comparison of a cheap decision-model judge against LLM rubric judges (arXiv 2609.29769) found that on the cheap judge's most confident errors, about 96% of LLM verdicts repeated the same wrong answer, and cascades added at most 2.7 points over the best single judge.
+"Not by itself. High agreement tells me the panel is consistent, not that it is right. Judges share training data and blind spots, so their errors correlate. A September 2026 comparison of a cheap decision-model judge against LLM rubric judges (arXiv 2609.29769) found that on the cheap judge's most confident errors, 96% of LLM verdicts repeated the same wrong answer, and cascades added at most 2.7 points over the best single judge.
 
 **What I would check:**
 1. **Accuracy against a human-labeled gold set**, stratified by the criteria that matter. Agreement among judges is not a substitute.
@@ -546,8 +552,11 @@ If the panel is accurate on the gold set, 95% agreement means I can probably dro
 - Wang et al. "Mixture-of-Agents Enhances Large Language Model Capabilities" (2024)
 - Zheng et al. "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" (2023)
 - Wang et al. "Large Language Models are not Fair Evaluators" (2023)
-- Rao and Callison-Burch. "JEV vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769, 2026): https://arxiv.org/abs/2609.29769
-- GitHub changelog, HydraFusion in VS Code and the GitHub Copilot app (September 30, 2026): https://github.blog/changelog/2026-09-30-hydrafusion-in-vs-code-and-the-github-copilot-app
+- Rao and Callison-Burch. "Decision Models vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769, v3, 2026): https://arxiv.org/abs/2609.29769
+- "Decision Models Are Fast but Lenient Judges" (arXiv 2612.12159, 2026): https://arxiv.org/abs/2612.12159
+- METR, Q4 2026 capability update (November 20, 2026): https://metr.org/blog/2026-11-20-q4-2026-capability-update/
+- Multi-agent versus single-agent at matched budget (arXiv 2611.17610, 2026): https://arxiv.org/abs/2611.17610
+- Terminal-Bench leaderboard: https://www.tbench.ai/leaderboard
 - GitHub changelog, Copilot Fusion generally available (October 28, 2026): https://github.blog/changelog/2026-10-28-route-and-orchestrate-models-with-github-copilot-fusion/
 - Liu et al. "Scoring Higher, Answering Worse: Mitigating Reward Hacking in Rubric-Based RL via Protocol-Level Rubrics" (arXiv 2609.38847, 2026): https://arxiv.org/abs/2609.38847
 

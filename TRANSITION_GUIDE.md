@@ -103,7 +103,7 @@ Backend Engineer
 - Add evaluation pipeline with RAGAS or Phoenix
 - Deploy with proper cost controls and rate limiting
 - Read this repo: [07-agentic-systems](07-agentic-systems/), [09-frameworks-and-tools](09-frameworks-and-tools/), [14-evaluation-and-observability](14-evaluation-and-observability/)
-- Course: *AI Agents in LangGraph* (DeepLearning.AI, free)
+- Course: *Context Engineering* (DeepLearning.AI + Chroma, October 2026), which builds agent harnesses from scratch in Python, then *AI Agents in LangGraph* (DeepLearning.AI, free)
 
 #### Portfolio Project Ideas
 - Multi-tenant document Q&A service with access control
@@ -219,7 +219,7 @@ QA Engineer
 - Wire evaluators into a GitHub Actions workflow so evals run on every PR
 - Define quality gates (faithfulness > 0.85, format pass rate > 0.99)
 - Create a weekly eval report dashboard
-- Course: *AI Evals For Engineers & PMs* (Maven, Hamel + Shreya; paid, worth it for career transition)
+- Course: *AI Evals For Engineers & PMs* (Maven, Hamel + Shreya; $4,500 list for the cohort starting January 30, 2027, worth it for career transition)
 
 #### Portfolio Project Ideas
 - Open-source eval suite for a public LLM application
@@ -264,7 +264,7 @@ Product Manager
   - [01-foundations](01-foundations/): understand transformers conceptually
   - [02-model-landscape](02-model-landscape/): know which models exist and what they cost
   - [GLOSSARY.md](GLOSSARY.md): learn the vocabulary
-- Course: *AI for Everyone* (Coursera, Andrew Ng, free), designed for non-technical roles
+- Course: *AI for Everyone* (Coursera, Andrew Ng; about $49 with certificate, preview or financial aid available), designed for non-technical roles
 
 **Month 2: Own Error Analysis**
 - Ask your engineering team to set up Langfuse or LangSmith
@@ -356,6 +356,7 @@ DevOps / Platform Engineer
 | CI/CD pipelines | LLMOps pipelines (model eval, deployment gates) | 🔴 High |
 | Observability stacks | LLM-specific metrics (token throughput, TTFT) | 🔴 High |
 | Cost management | GPU cost optimization, spot instances for training | 🔴 High |
+| Patch management | Version floors, opt-in fixes, and transitive dependencies in the AI stack | 🔴 High |
 | Secret management | API key rotation for multiple LLM providers | 🟡 Medium |
 | N/A | vLLM / SGLang for self-hosted model serving (Hugging Face TGI is in maintenance mode) | 🟡 Medium |
 | N/A | Model versioning and registry | 🟡 Medium |
@@ -365,7 +366,7 @@ DevOps / Platform Engineer
 #### Your 90-Day Plan
 
 **Month 1: LLM Serving**
-- Deploy vLLM 0.32.0 or later (the security floor since October 18, 2026: 0.30.0 closed more than 20 advisories from August and September, including a model-load remote-code-execution bug, and 0.32.0 fixes two October CVEs that affect it; note that 0.32.0 requires Python 3.11 and no longer allows all CORS origins by default; if the host will load third-party model repositories, take v0.33.0 (November 2, 2026), which fixes GHSA-qrj2-j723-m6w8 but ships CUDA 13.0-only builds that need NVIDIA driver 580 or newer and turns on a `/v1/decisions` endpoint by default) serving a small Apache-2.0 model such as IBM Granite 4.2 8B. Read the model card's engine pin before you pick: IBM's Granite Switch 4.1 (October 2026) pins its optional vLLM backend to ">= 0.26.0, < 0.31.0", below that floor, which is the kind of conflict a CI check should catch
+- Deploy vLLM 0.35.0 (December 8, 2026), the security floor as of December 16: 37 advisories list it as the first fix, mostly denial of service. It ships CUDA 13 images, sizes the KV cache for you (so usually stop setting `gpu_memory_utilization`), and exposes `/v1/decisions` by default, which you should allowlist or block. "Driver 580 or newer" is not a security floor: use 580.196.11, 595.112.13, or 620.70.10 on data center GPUs. Even 0.35.0 still depends on `orjson`, which has unpatched critical bugs, so check transitive dependencies too ([Patching the AI Stack and Secure Defaults](12-security-and-access/03-patching-and-secure-defaults.md)). Serve a small Apache-2.0 model such as IBM Granite 4.2 8B, and read the model card's engine pin before you pick: a card that caps vLLM below the security floor is the kind of conflict a CI check should catch
 - Add Prometheus metrics: tokens/sec, latency P50/P95/P99, queue depth
 - Set up auto-scaling based on request queue
 - Read this repo: [04-inference-optimization](04-inference-optimization/), [11-infrastructure-and-mlops](11-infrastructure-and-mlops/)
@@ -451,7 +452,7 @@ Data Eng        2–4 mo       $165–210K    RAG Data, Fine-tuning Data
 EM              6–12 mo      $200–280K    AI Engineering Manager
 ```
 
-*Salaries are US market estimates based on Levels.fyi and LinkedIn data, May 2026. Ranges vary significantly by company, location, and experience level. For a later anchor, levels.fyi's self-reported US median for AI Engineer was $160K on October 2, 2026.*
+*Salaries are US market estimates based on Levels.fyi and LinkedIn data, May 2026. Ranges vary significantly by company, location, and experience level. For a later anchor, levels.fyi's self-reported US median for AI Engineer was $160K on November 5, 2026.*
 
 ---
 
@@ -468,11 +469,12 @@ Use this when you're ready to go deep:
 | Prompt engineering | [05-prompting-and-context](05-prompting-and-context/) | Everyone needs this |
 | RAG pipeline | [06-retrieval-systems](06-retrieval-systems/) | Backend / Data Eng path |
 | Agentic systems | [07-agentic-systems](07-agentic-systems/) | Backend / Senior AI Eng path |
+| Classifiers, gates, and routers | [Decision Models and Decision APIs](02-model-landscape/05-decision-models-and-decision-apis.md) | Backend / QA path |
 | Memory & state | [08-memory-and-state](08-memory-and-state/) | All engineers building agents |
 | LangGraph, CrewAI, Claude Code | [09-frameworks-and-tools](09-frameworks-and-tools/) | Practical tool selection |
 | Document parsing | [10-document-processing](10-document-processing/) | Data Eng / RAG path |
 | GPU infra, LLMOps | [11-infrastructure-and-mlops](11-infrastructure-and-mlops/) | DevOps / Platform path |
-| Multi-tenant security | [12-security-and-access](12-security-and-access/) | Backend / PM path |
+| Multi-tenant security, patching | [12-security-and-access](12-security-and-access/) | Backend / DevOps / PM path |
 | Guardrails, red teaming | [13-reliability-and-safety](13-reliability-and-safety/) | QA / Red Team path |
 | RAGAS, LangSmith, evals | [14-evaluation-and-observability](14-evaluation-and-observability/) | QA / PM / all roles |
 | Design patterns | [15-ai-design-patterns](15-ai-design-patterns/) | Senior level preparation |
@@ -493,7 +495,7 @@ Use this when you're ready to go deep:
 | **Backend** | ChatGPT Prompt Engineering for Devs (DL.AI, free) | Building & Evaluating RAG (DL.AI, free) | AI Agents in LangGraph (DL.AI, free) |
 | **Frontend** | ChatGPT Prompt Engineering for Devs (DL.AI, free) | Building Systems with ChatGPT API (DL.AI, free) | Evaluating & Debugging GenAI (DL.AI + W&B, free) |
 | **QA** | AI Evals Guide in this repo (free) | Quality & Safety for LLM Apps (DL.AI, free) | AI Evals For Engineers & PMs (Maven, Hamel + Shreya, paid) |
-| **PM** | AI for Everyone (Coursera, free) | AI Evals Guide Chapter 3 (free) | AI Evals For Engineers & PMs (Maven, Hamel + Shreya, paid) |
+| **PM** | AI for Everyone (Coursera, about $49; preview available) | AI Evals Guide Chapter 3 (free) | AI Evals For Engineers & PMs (Maven, Hamel + Shreya, paid) |
 | **DevOps** | Efficiently Serving LLMs (DL.AI, free) | Evaluating & Debugging GenAI (DL.AI + W&B, free) | Machine Learning in Production (Coursera) |
 | **Data Eng** | Building & Evaluating RAG (DL.AI, free) | Finetuning LLMs (DL.AI, free) | AI Evals Guide in this repo (free) |
 | **EM** | Generative AI with LLMs (Coursera) | AI Agents in LangGraph (DL.AI, free) | CS294 LLM Agents (Berkeley, free) |
@@ -514,7 +516,7 @@ Use this when you're ready to go deep:
 
 5. **Assuming the model is the bottleneck.** In most production AI systems, the bottleneck is retrieval quality, prompt design, or data quality. The model is rarely the problem.
 
-6. **Using "latest" in model version strings in production.** Pin exact versions, and pin reasoning effort too. Silent model updates will break your product: Claude Opus 5.5 changed its default effort from `high` to `medium`, and coding tools such as Codex CLI and Claude Code swapped their default models with ordinary releases in September 2026.
+6. **Using "latest" in model version strings in production.** Pin exact versions, and pin reasoning effort too. Silent model updates will break your product: Claude Opus 5.5 changed its default effort from `high` to `medium`, and Codex CLI moved its default from a $2/$10 model to an $8/$40 one in a December 2026 point release.
 
 7. **Over-agenting.** Starting with a 5-agent system when a single well-prompted call would work. Start simple, add complexity only when needed.
 
@@ -527,6 +529,9 @@ The entry-level door into AI-exposed work has narrowed sharply since 2022, and b
 - **Indeed Hiring Lab (September 17, 2026):** in the most AI-exposed occupations, the entry-level share of job postings fell from 29% in 2021 to 10% in 2026, while the senior share rose from 22% to 47%. Most of the apparent AI pay premium is that shift in seniority mix.
 - **US Census Bureau (working paper CES-WP-26-56, September 2026):** after late 2022, initial earnings for graduates of the most AI-exposed majors, led by computer science, fell about 13% relative to the least-exposed majors, an effect the authors compare to graduating into a large recession.
 - **Federal Reserve Bank of Dallas (September 22, 2026):** each 10-point increase in a major's share of automatable tasks was associated with a 1.7-point lower chance of employment in Texas within a year of graduating.
+- **Indeed Hiring Lab (November 18, 2026, all occupations):** senior postings rose 19.2% from January 2025 to September 2026 while entry and mid-level postings each fell about 4%, and 50.4% of the class of 2025 were underemployed a year after graduating. Indeed calls the evidence that AI caused the slowdown "still mixed."
+
+Demand itself is strong: AI-related postings reached a record 7.8% of US postings in Indeed's data to November 13, 2026.
 
 For a career switcher this cuts in your favor. Hiring has tilted toward people who already know how production systems fail, so **move laterally into an AI role at your current level instead of restarting as a junior**: lead with the systems you have shipped and add the AI-specific skills on top.
 
@@ -541,16 +546,16 @@ The breakout hybrid role of 2026 is the **Forward Deployed Engineer (FDE)**, an 
 1. **GitHub portfolio**: One polished end-to-end project beats 10 toy projects
 2. **Write a blog post**: Describing one real problem you solved and how (error analysis, eval pipeline, RAG latency fix)
 3. **Contribute to open source**: OpenHands, LlamaIndex, DSPy, RAGAS. Even documentation PRs get you noticed.
-4. **Use this repo's interview prep**: [00-interview-prep/01-question-bank.md](00-interview-prep/01-question-bank.md) has 193 questions with strong answers
+4. **Use this repo's interview prep**: [00-interview-prep/01-question-bank.md](00-interview-prep/01-question-bank.md) has 203 questions with strong answers
 5. **Get a mock interview or a mentor**: a career switch goes faster with someone who has sat on the other side of the table. Om offers 1:1 mock AI system design interviews and transition mentorship on [EngineBogie](https://enginebogie.com/u/ombharatiya) and [Topmate](https://topmate.io/ombharatiya)
 
 **What to say in interviews:**
 - Name specific decisions: "I chose Qdrant over Pinecone because of X" (not "I built a RAG system")
 - Cite failure modes you've encountered and how you fixed them
-- Know at least one benchmark by heart (Terminal-Bench 4.0 or SWE-Bench Pro's private set, RAGAS scores, TTFT for your serving setup), and say which effort level and harness produced the number
+- Know at least one benchmark by heart (Terminal-Bench 4.1 or SWE-Bench Pro's private set, RAGAS scores, TTFT for your serving setup), and say which effort level and harness produced the number
 - Show you think about eval and cost, not just features
 
-**Check the AI-tool policy for every round, in writing.** Policies split: Meta runs an AI-assisted coding round, Anthropic's candidate guidance rules out AI assistance in live interviews and take-homes unless it says otherwise, and Google is piloting Gemini in one round for some junior to mid-level roles. Some companies are also moving final rounds back on site. See [AI tools in the loop](00-interview-prep/06-job-market-trends-2026.md#ai-tools-in-the-loop-check-the-policy-per-round).
+**Check the AI-tool policy for every round, in writing.** Policies split: Meta says many of its interviews now include a built-in AI assistant and expects you to use it, Anthropic's candidate guidance rules out AI assistance in live interviews and take-homes unless it says otherwise, and Google is piloting Gemini in one round for some junior to mid-level roles. Some companies are also moving final rounds back on site. See [AI tools in the loop](00-interview-prep/06-job-market-trends-2026.md#ai-tools-in-the-loop-check-the-policy-per-round).
 
 ---
 

@@ -32,7 +32,15 @@ The differences are mostly stack-shaped: one targets Python services that alread
 
 ### Current State
 
-[Pydantic AI](https://ai.pydantic.dev/) shipped v1.0 in September 2025 and **v2.0.0 stable on June 23, 2026** after seven betas (the v2 beta forked from v1.100.0); it reached **2.66.0 on Nov 4, 2026**, while 1.x patch releases continue (1.107.10, same day) ([PyPI release history](https://pypi.org/project/pydantic-ai/#history)). Treat 2.66.0 / 1.107.10 as the floor: they fix two high advisories, GHSA-m5vj-8mcw-82qx (the `web_fetch_tool` local fallback re-indented JSON on the event loop before applying the content limit, so a nested document within the download limit could expand hundreds of times and block the loop) and GHSA-mfx5-pc32-32m8 (the `private_key` pattern in Pydantic AI Harness secret redaction backtracked exponentially; fixed in `pydantic-ai-harness` 0.66.0), plus medium issues including an SSRF cloud-metadata blocklist that missed Tencent Cloud's 169.254.0.23. A separate advisory the same day, GHSA-mgmv-r532-pg36 (fixed in 2.60.0), let a credential in an MCP server URL path reach chat frontends through MCP Apps events, so put MCP credentials in headers, never in URLs. In-process fetch and redaction helpers are attack surface like any other tool. Minor releases land several times a week and can change behavior: 2.62.0 (Oct 27) prefixes hosted MCP capabilities' tool names with the service by default (configurable with `tool_prefix`), which breaks allowlists and evals keyed on the old names. The library is built by the team behind Pydantic itself, which also runs [Pydantic Logfire](https://pydantic.dev/logfire). It is open source under MIT.
+[Pydantic AI](https://ai.pydantic.dev/) shipped v1.0 in September 2025 and **v2.0.0 stable on June 23, 2026**; it reached **2.81.0 on Dec 11, 2026**, while 1.x still gets patch releases ([PyPI release history](https://pypi.org/project/pydantic-ai/#history)). The library is built by the team behind Pydantic itself, which also runs [Pydantic Logfire](https://pydantic.dev/logfire). It is open source under MIT. 2.81.0 also deprecates the `clai` command-line tool in favor of a new coding agent, Pax.
+
+**Security floor: 2.80.0 (or 1.107.12 on 1.x), plus `pydantic-ai-harness` 0.80.0** (Dec 9, 2026). The fixes read like a list of ways an agent framework leaks:
+
+- A page opened by the harness browser tools could reach loopback, private and link-local addresses past the egress policy (CVE-2026-148141, high).
+- Credentials that a hook added to tool arguments reached MCP App frontends (CVE-2026-148142).
+- Client-supplied provider file URLs were read with the app's own credentials (CVE-2026-148247, the one that also affects 1.x).
+
+Keep MCP credentials in headers, never in URLs or tool arguments, and enforce egress outside the process: an in-process policy is one redirect away from being bypassed. Minor releases land several times a week and can change behavior. 2.62.0 (Oct 27), for example, prefixes hosted MCP tool names with the service by default, which breaks allowlists and evals keyed on the old names.
 
 V2 is **harness-first**: a *capability* is a composable unit that bundles tools, lifecycle hooks, instructions and model settings, and a first-party Pydantic AI Harness library supplies more of them, including `StepPersistence` for save and resume. Breaking and behavior changes to check when upgrading from 1.x:
 
@@ -49,6 +57,7 @@ Key surface area:
 - Native OpenTelemetry tracing, exported either to Logfire or any OTLP collector.
 - `pydantic_evals` for declarative eval suites with LLM-judge and code-graded scorers.
 - A `Graph` API for explicit state machines when the simple `Agent` loop is not enough.
+- `DecisionModel` (2.x), which puts six [decision-model](../02-model-landscape/05-decision-models-and-decision-apis.md) backends (OpenAI, Google, TypeSafe, Cloudflare and OpenRouter among them) behind one typed interface and can escalate to a language model on low confidence.
 
 ### Why Teams Pick It
 
@@ -90,7 +99,7 @@ Three properties make this attractive in production:
 
 The [Pydantic AI evals docs](https://ai.pydantic.dev/evals/) describe a typical loop where the same Pydantic model used for the production schema is used for both the LLM output type and the eval scorer's `expected_output`.
 
-**Structured output on the newest models**: Claude Fable 5.1, Opus 5.5 and Sonnet 5.5 reject forced tool choice, and GPT-6 Astra needs the Responses API for tools. Any framework output mode built on a forced tool call has to adapt, so after a model upgrade, check which output mode your version uses. Pydantic AI 2.52.0 marks those Claude models with `supports_forced_tool_choice=False`: the forcing it infers for an output tool (as in the sample above) falls back to `auto`, while an explicit `tool_choice='required'` raises a `UserError`. Pydantic AI's `NativeOutput` marker requests the provider's native JSON-schema output instead of a tool call.
+**Structured output on the newest models**: Claude Fable 5.1 and 5.2, Opus 5.5 and Sonnet 5.5 reject forced tool choice, and GPT-6 Astra and the GPT-6.2 models need the Responses API for tools. Any framework output mode built on a forced tool call has to adapt, so after a model upgrade, check which output mode your version uses. Pydantic AI marks these Claude models (Fable 5.1, Opus 5.5 and Sonnet 5.5 since 2.52.0) with `supports_forced_tool_choice=False`: the forcing it infers for an output tool (as in the sample above) falls back to `auto`, while an explicit `tool_choice='required'` raises a `UserError`. Pydantic AI's `NativeOutput` marker requests the provider's native JSON-schema output instead of a tool call.
 
 ### When Pydantic AI Is the Right Choice
 
@@ -111,9 +120,11 @@ The [Pydantic AI evals docs](https://ai.pydantic.dev/evals/) describe a typical 
 
 ### Current State
 
-[Mastra](https://mastra.ai/) was founded by the team behind Gatsby (graduated YC W25), announced a **$13M seed** from Y Combinator, Paul Graham, Gradient and 120+ other investors on October 8, 2025 ([Mastra announcement](https://mastra.ai/blog/seed-round)), and **shipped v1.0 on January 20, 2026**. `@mastra/core` reached **1.81.0 on Oct 30, 2026**, with about **29.3K GitHub stars** and about **8.2M npm downloads** in October 2026 ([mastra-ai/mastra](https://github.com/mastra-ai/mastra)).
+[Mastra](https://mastra.ai/) was founded by the team behind Gatsby (graduated YC W25), announced a **$13M seed** from Y Combinator, Paul Graham, Gradient and 120+ other investors on October 8, 2025 ([Mastra announcement](https://mastra.ai/blog/seed-round)), and **shipped v1.0 on January 20, 2026**. `@mastra/core` reached **1.89.0 on Dec 10, 2026**; it had about **29.3K GitHub stars** in early November and about **8.2M npm downloads** in October ([mastra-ai/mastra](https://github.com/mastra-ai/mastra)).
 
 **License**: Mastra moved from Elastic License v2 to **Apache 2.0** on July 9, 2025. Everything outside `ee/` directories is Apache 2.0; code in `ee/` directories is under the source-available Mastra Enterprise Edition License. Check which packages you import before embedding Mastra in a commercial product.
+
+**Two upgrade notes.** 1.89.0 fixes session auto-approve turning itself back **on** after a session rebuild, but a session you had switched off before upgrading returns to on once more, so re-check approval settings after the bump. And `@mastra/platform-workspace` 2.0.0, shipped with 1.88.0 (Dec 9), removes the Railway backend and leaves E2B as the only one.
 
 Key surface area:
 
@@ -223,7 +234,7 @@ A useful heuristic: if the longest thing on the page is the tool list, pick Pyda
 
 ## Production References
 
-Adoption signals as of early November 2026, plus public case studies:
+Adoption signals from October 2026, plus public case studies:
 
 - **Pydantic AI**
   - About 5.4M PyPI downloads in the 30 days to Nov 1, 2026, roughly on par with DSPy and about twice CrewAI's count (download counts are inflated by CI and transitive installs; read them as relative signals).
@@ -250,7 +261,7 @@ No, though the overlap has grown. Mastra builds on top of the Vercel AI SDK for 
 ### Q: Pydantic AI 2.0 changed what the `openai:` model prefix means. Why should a staff engineer care about a one-line default like that?
 
 **Strong answer:**
-Because nothing in my code changed and the wire protocol did. In v2, `openai:gpt-6.1-sol` goes through the Responses API instead of Chat Completions (`openai-chat:` keeps the old path). That can change tool-call formatting, how reasoning items and caching behave, which parameters are accepted, and what my traces record, and v2 also moved default instrumentation to new `gen_ai` attributes, so dashboards can silently go blank. It is the same class of break as an SDK changing its default model. The defense is the same too: pin the framework version, run the eval suite and a trace-shape check on every upgrade, and set behavior-defining options explicitly instead of inheriting defaults.
+Because nothing in my code changed and the wire protocol did. In v2, `openai:gpt-6.2-sol` goes through the Responses API instead of Chat Completions (`openai-chat:` keeps the old path). That can change tool-call formatting, how reasoning items and caching behave, which parameters are accepted, and what my traces record, and v2 also moved default instrumentation to new `gen_ai` attributes, so dashboards can silently go blank. It is the same class of break as an SDK changing its default model. The defense is the same too: pin the framework version, run the eval suite and a trace-shape check on every upgrade, and set behavior-defining options explicitly instead of inheriting defaults.
 
 ### Q: What does "typed agent framework" actually buy you in production?
 
@@ -262,9 +273,12 @@ Three things. First, **fewer bad inputs leak through**. The LLM-facing schema is
 ## References
 
 - Pydantic AI v2.0.0 release notes (Jun 23, 2026): https://github.com/pydantic/pydantic-ai/releases/tag/v2.0.0
+- Pydantic AI 2.80.0 release notes (security fixes, Dec 9, 2026): https://github.com/pydantic/pydantic-ai/releases/tag/v2.80.0
+- Pydantic AI decision models: https://pydantic.dev/docs/ai/models/decision/
 - Pydantic AI documentation: https://ai.pydantic.dev/
 - Pydantic AI evals: https://ai.pydantic.dev/evals/
 - Mastra repository: https://github.com/mastra-ai/mastra
+- Mastra releases: https://github.com/mastra-ai/mastra/releases
 - Mastra blog, license change from ELv2 to Apache 2.0 (Jul 2025): https://mastra.ai/blog/apache-license
 - Mastra documentation: https://mastra.ai/
 - Mastra. "Announcing our $13m seed round from YC, pg, Gradient, Amjad, Guillermo, Balaji, and 120+ others" (Oct 8, 2025): https://mastra.ai/blog/seed-round

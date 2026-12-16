@@ -164,12 +164,12 @@ At frontier labs the values check can come first, and it is not only a final-rou
 - Tell me about a time shipping speed and safety pulled in different directions.
 
 **What they look for:**
-- A view in your own words, not a recited mission statement. Read the company's recent safety publications and form an opinion on at least one
+- A view in your own words, not a recited mission statement. Read the company's recent safety publications and form an opinion on at least one. Anthropic's December 10, 2026 risk update is a good test: it raised its own rating of risk from automated AI R&D from "low" to "uncertain" and delayed pretraining its next frontier model until January. Would you have made that call?
 - A risk named concretely, with a mechanism, a signal, and a control. One example of that shape, applied to a product you might build, is an over-agreeable assistant that tells users what they want to hear: the mechanism (optimizing for user approval), a signal (how often it agrees with prompts built on a known false premise), and a control (a release gate on that rate, plus product choices that do not reward compulsive use)
 - Specific, respectful disagreement. Agreeing with everything reads as unprepared, and contrarianism for effect reads worse
 - A speed-versus-safety story where you paid a real cost and set the exit criterion that let work resume ([Theme 5](#theme-5-responsible-ai) and [Example 6](#example-6-raising-a-concern-that-was-dismissed) show the shape)
 
-Worked spoken answers for both themes, and for the other rounds candidates reported, mostly between June and November 2026, are in the question bank's [Questions From Recent Interview Reports](01-question-bank.md#questions-from-recent-interview-reports). For the per-company loop shapes and AI-tool rules, see [What candidates reported](06-job-market-trends-2026.md#what-candidates-reported-june-to-november-2026).
+Worked spoken answers for both themes, and for the other rounds candidates reported, mostly between June and November 2026, are in the question bank's [Questions From Recent Interview Reports](01-question-bank.md#questions-from-recent-interview-reports). For the per-company loop shapes and AI-tool rules, see [What candidates reported](06-job-market-trends-2026.md#what-candidates-reported-june-to-december-2026).
 
 ---
 
@@ -213,7 +213,7 @@ Strong answer elements:
 
 ### Past-Project Technical Deep Dive
 
-A behavioral round can turn into a design review of your own work. Google's interview pilot (reported by Business Insider in May 2026 and confirmed by Google; junior to mid-level roles on select US teams) adds a technical design discussion of a past project to its Googleyness and Leadership round. Prepare at least one story you can defend at whiteboard depth.
+A behavioral round can turn into a design review of your own work. Google's interview pilot (reported by Business Insider in May 2026 and confirmed by Google; junior to mid-level roles on select US teams) adds a technical design discussion of a past project to its Googleyness and Leadership round. Palantir candidates also report behavioral scoring inside technical rounds and being asked to explain trade-offs to a non-technical person (about August 2026). Prepare at least one story you can defend at whiteboard depth.
 
 **Q: Walk me through the architecture of something you built. What would you change today?**
 
@@ -480,6 +480,7 @@ Save these for the recruiter call or after an offer signal; asking them shows yo
 - What separates this level from the next one up here? Can you give an example of someone who made that jump?
 - How did the team handle compensation during the last market shift?
 - For private companies: how often have employees been able to sell vested shares, and on what terms?
+- For newly public companies: which date and price set my grant, does any lock-up or trading window apply to me, and how do refreshers work now that the stock is listed?
 - For AI-specialized roles: is there a separate track or premium for AI-critical skills, and how is it reviewed as the market moves?
 
 ---

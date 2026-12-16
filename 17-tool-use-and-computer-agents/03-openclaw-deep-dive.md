@@ -30,11 +30,11 @@ OpenClaw is:
 - **A personal AI agent**: Not a chatbot, but an autonomous agent that acts on your behalf
 - **Self-hosted**: Runs on your machine, VPS, or Raspberry Pi, so you control your data
 - **Messaging-native**: Lives in chat apps you already use (WhatsApp, Telegram, Slack, Discord, Signal, iMessage, Teams, and 20+ others)
-- **LLM-agnostic**: Works with Claude, GPT, Gemini, Muse Spark, DeepSeek, or local models (recent releases added GPT-6.1 Sol, GPT-6 Astra, Fable 5.1 and Muse Spark 1.3)
+- **LLM-agnostic**: Works with Claude, GPT, Gemini, Muse Spark, DeepSeek, or local models (fall 2026 releases added GPT-6.1 Sol, GPT-6 Astra, Fable 5.1 and Muse Spark 1.3; check the release notes for anything newer)
 - **Skill-extensible**: About 50 bundled skills (bundled plugins ship more), a public registry (ClawHub), and a simple format for writing custom ones
 - **Open source**: MIT-licensed, with about 394K GitHub stars and 83K forks in early November 2026
 - **Foundation-governed**: Stewarded by the OpenClaw Foundation, an independent 501(c)(3) that employs the core team and signs releases. There is no paid tier, hosted service or token, and the README says OpenAI is "a donor, not an owner" (Amazon, Red Hat, NVIDIA and GitHub are among the other donors and infrastructure supporters)
-- **Two release trains**: Calendar-versioned builds (2026.9.7 on September 30, 2026) and gateway-only extended-stable builds that the project treats as its LTS line (2026.8.35 on October 2). Pin production gateways to the extended-stable train
+- **Two release trains**: Calendar-versioned builds (2026.12.12 on December 15, 2026) and gateway-only extended-stable builds that the project treats as its LTS line (2026.11.33 on December 14). Pin production gateways to the extended-stable train, and treat 2026.11.4 (calendar) or 2026.10.33 (extended-stable) as the security floor (see [Critical Security Warnings](#critical-security-warnings))
 
 ```
 # The simplest way to start (macOS / Linux / WSL2)
@@ -317,7 +317,7 @@ The official provider plugins (Anthropic, OpenAI, Google, DeepSeek, Ollama and m
     defaults: {
       model: {
         primary: "anthropic/claude-sonnet-5-5",
-        fallbacks: ["openai/gpt-6-sol", "deepseek/deepseek-flash"],  // deepseek-flash = V4.1-Flash
+        fallbacks: ["openai/gpt-6.1-sol", "deepseek/deepseek-flash"],  // deepseek-flash = V4.1-Flash
       },
     },
   },
@@ -343,10 +343,10 @@ Two details that bite. For Ollama, use the native URL (`http://localhost:11434`)
 
 | Provider | Best For | Trade-offs |
 |----------|----------|------------|
-| Anthropic (Claude) | Complex reasoning, coding tasks, long-context (Sonnet 5.5 and Opus 5.5 bill flat to 1M); Haiku 5.5 ($0.10/$0.50 per 1M for prompts up to 100K tokens) for cheap utility and routing calls | Higher cost at the top: Opus 5.5 lists at $4/$20 per 1M tokens and Fable 5.1 at $10/$50. Thinking cannot be disabled on Opus 5.5. Haiku 5.5 bills the whole request at $0.50/$2.50 once the prompt passes 100K tokens, counting cache reads and writes, which a long-history agent crosses without noticing |
-| OpenAI (GPT-6 family) | General-purpose; GPT-6 Luna ($0.10/$0.50) for cheap routing, GPT-6.1 Terra ($1/$5, October 26) in the middle, GPT-6 Sol or GPT-6.1 Sol ($2/$10) as the workhorse | Requests above 272K input tokens are billed entirely at long-context rates |
-| Google (Gemini) | Budget-conscious testing, generous free tier; Gemini 3.8 Flash at an introductory $0.75/$3.75 through December 31, 2026; Gemini 4 Argon (GA October 13) for harder tasks at $2/$10 through November 30, 2026 | Flash doubles to $1.50/$7.50 on January 1, 2027 and Argon to $4/$20 on December 1, 2026; Argon supports only implicit caching; it scores 50 on the Artificial Analysis Intelligence Index v5.0 against 58 for Opus 5.5 |
-| DeepSeek | Cheapest hosted option: V4.1-Flash (`deepseek-flash`) at $0.30/$1.20 per 1M in peak hours and half that off-peak; V4-Pro still served at $1.32/$3.96 peak; 1M context; best for high-volume cache-friendly workloads | Peak windows (01:00-04:00 and 06:00-10:00 UTC, weekdays) double the price; legacy model names are served by newer models, so pin and verify; MIT weights also self-hostable |
+| Anthropic (Claude) | Complex reasoning, coding tasks, long-context (Sonnet 5.5 and Opus 5.5 bill flat to 1M); Haiku 5.5 ($0.10/$0.50 per 1M for prompts up to 100K tokens) for cheap utility and routing calls | Higher cost at the top: Opus 5.5 lists at $4/$20 per 1M tokens and Fable 5.2 at $8/$40. Thinking cannot be disabled on either. Haiku 5.5 bills the whole request at $0.50/$2.50 once the prompt passes 100K tokens, counting cache reads and writes, which a long-history agent crosses without noticing |
+| OpenAI (GPT-6 family) | General-purpose; GPT-6 Luna ($0.10/$0.50) for cheap routing, GPT-6.1 Terra ($1/$5) in the middle, GPT-6.2 Sol ($2/$10, November 17) as the workhorse | Requests above 272K input tokens are billed entirely at long-context rates. GPT-6.2 models call tools only through the Responses API and reject sampling parameters, so confirm your OpenClaw build supports them; GPT-6.1 Sol costs the same |
+| Google (Gemini) | Testing on a free tier; Gemini 3.5 Flash-Lite ($0.30/$2.50) for cheap calls; Gemini 4 Hydrogen ($1.50/$7.50, GA November 12) as the mid tier, Neon ($3/$15) for harder interactive work | Gemini 3.8 Flash doubles to $1.50/$7.50 on January 1, 2027, the same price as Hydrogen, which scores 54 against 31 on the Artificial Analysis Intelligence Index v5.0.2 (Opus 5.5: 59). Gemini 4 caches implicitly only, and from January 12, 2027 cache writes bill at 1.25x input unless you opt out. `gemini-4-argon` requests route to Carbon at $4/$20 on the Gemini API |
+| DeepSeek | Low-cost hosted open-weight option: V4.1-Flash (`deepseek-flash`, build 1214 since December 14, 2026) at $0.30/$1.20 per 1M in peak hours and half that off-peak, with cache reads at $0.006 peak and $0.003 off-peak (GPT-6 Luna and Haiku 5.5 list lower input and output prices but charge $0.01 for cache reads); V4-Pro still served at $1.32/$3.96 peak; 1M context; best for high-volume cache-friendly workloads | Peak windows (01:00-04:00 and 06:00-10:00 UTC, weekdays) double the price; the `deepseek-flash` name was moved to the new build in place, so use a dated build to pin behavior; MIT weights also self-hostable |
 | Local (Ollama) | Privacy-critical, offline use | Requires powerful hardware, lower quality |
 
 ### Model Routing Within OpenClaw
@@ -367,7 +367,7 @@ You can configure different models for different agents, allowing cost optimizat
       },
       reminders: {
         workspace: "~/.openclaw/workspace-reminders",
-        model: "google/gemini-3.8-flash",  // Cheap for simple tasks
+        model: "google/gemini-3.5-flash-lite",  // Cheap for simple tasks
       },
     },
   },
@@ -491,7 +491,9 @@ With `network: "none"` (the Docker backend's default), a sandboxed sub-agent can
 
 **Loopback is the first line of defense**: Host installs bind the Gateway to loopback, so network reachability does much of the security work. If the Gateway sits behind an improperly configured reverse proxy that forwards all requests to localhost, every external caller arrives from loopback, and anything the Gateway grants to local connections it now grants to the internet. Container images bind to an exposed interface and rely on the generated gateway token instead. Always keep gateway authentication on for remote deployments, and remember the project supports one trusted operator per gateway, not mutually hostile tenants.
 
-**Skill supply chain**: The community skills catalog has had incidents with malicious packages. Always review third-party skills before installation. Pin skill versions, and pin them by content, not by ref: Plugin4Shell (AIR Security, September 2026) showed that agents installing a SHA-pinned plugin could resolve to attacker code: a repo owner could create a branch named after the SHA and make it the default, and the agents never verified the commit they actually checked out. The MCP skills extension (`io.modelcontextprotocol/skills`; SEP final September 13, 2026, Beta under the new extension lifecycle, and shipped in TypeScript SDK 2.4.0 on October 23) takes the same view: a SHA-256 file manifest, where any changed, added or removed file revokes approval. Use the sandbox for untrusted skills.
+**Skill supply chain**: The community skills catalog has had incidents with malicious packages. Always review third-party skills before installation. Pin skill versions, and pin them by content, not by ref: Plugin4Shell (AIR Security, September 2026) showed that agents installing a SHA-pinned plugin could resolve to attacker code: a repo owner could create a branch named after the SHA and make it the default, and the agents never verified the commit they actually checked out. The MCP skills extension (`io.modelcontextprotocol/skills`, Beta) takes the same view: a SHA-256 file manifest, where any changed, added or removed file revokes approval. Use the sandbox for untrusted skills.
+
+**Delegation can undo an agent's restrictions**: In GHSA-pw3x-g8v8-fvj2 (November 19, 2026, CVSS 8.8), a restricted agent could change persistent configuration through the `openclaw` tool without approval, and so switch on host command execution. It affects 2026.9.2 up to 2026.10.33 and 2026.11.1 up to 2026.11.4, and is fixed in 2026.11.4 and extended-stable 2026.10.33. Per-agent tool limits only hold if the agent cannot reach the configuration that defines them, so after upgrading, diff `openclaw.json` against a known-good copy.
 
 ### Hardening Checklist
 
@@ -501,7 +503,7 @@ With `network: "none"` (the Docker backend's default), a sandboxed sub-agent can
 [x] Configure channel allowlists (do not leave open)
 [x] Keep DM pairing on; approve senders explicitly
 [x] Enable sandbox for sub-agents and cron jobs (mode: "non-main" or "all")
-[x] Pin the gateway to the extended-stable release train
+[x] Pin the gateway to the extended-stable release train (2026.10.33 or later)
 [x] Use environment variables for API keys, never hardcode
 [x] Put Gateway behind authenticated reverse proxy for remote access
 [x] Review all third-party skills before installation
@@ -658,7 +660,7 @@ Two costs grow with history. Attention compute grows quadratically with context 
 - **Limit context window**: 100K tokens is enough for most tasks
 - **Start new conversations**: Long history accumulates hundreds of messages; restart periodically
 - **Disable unused skills**: Each loaded skill adds to the context budget
-- **Keep the prefix cacheable**: Put SOUL.md, AGENTS.md and skill descriptions first and keep them stable between turns. Cache reads cost 0.1x input on most Claude models (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.1) and 0.1x on OpenAI's GPT-5.6 and GPT-6 models (0.05x on GPT-6.1 Sol and GPT-6.1 Terra), so a warm prefix is close to free and a cold one is billed at full input price
+- **Keep the prefix cacheable**: Put SOUL.md, AGENTS.md and skill descriptions first and keep them stable between turns. Cache reads cost 0.05x input on Opus 5.5, Sonnet 5.5, GPT-6.1 and later, and Gemini 4, 0.025x on Fable 5.2, and 0.1x on most other models, so a warm prefix is close to free and a cold one is billed at full input price. On GPT-6.2 and later, editing earlier turns also drops the model's saved reasoning, so append corrections instead of rewriting history
 
 ### Skill Optimization
 
@@ -677,7 +679,7 @@ Each enabled skill adds context the agent must evaluate on every turn. If you ha
 
 ### Latency Reduction
 
-1. **Reduce thinking**: The `thinkingDefault` setting controls internal reasoning. For real-time interactions, skipping chain-of-thought cuts response time substantially. The newest Claude models no longer let you switch it off (Opus 5.5 always thinks; Sonnet 5.5's lowest setting is `between_tools`, and `disabled` returns HTTP 400), so lower the effort level instead or route latency-sensitive agents to a model that allows it
+1. **Reduce thinking**: The `thinkingDefault` setting controls internal reasoning. For real-time interactions, skipping chain-of-thought cuts response time substantially. The newest Claude models no longer let you switch it off (Opus 5.5 and Fable always think; Sonnet 5.5's lowest setting is `between_tools`, and `disabled` returns HTTP 400), so lower the effort level instead or route latency-sensitive agents to a model that allows it
 2. **Use faster models**: Route simple tasks (reminders, lookups) to smaller models
 3. **Co-locate providers**: Use an LLM provider and region close to your server
 4. **Monitor with Docker**: `docker stats` on the gateway container for real-time resource usage
@@ -822,6 +824,8 @@ The incident was not a security event. It was a product-policy event with securi
 | **GitHub stars (Nov 2026)** | ~394K | ~260K | ~154K (issues and plugins repo; not open source) | ~69K |
 | **Best for** | Multi-channel personal AI assistant | Personal agent that learns over time | Software development | Coding with low-cost models |
 | **Weakest at** | Predictability, enterprise use | Platform reach | Non-coding tasks | Maturity (a months-old rewrite) |
+
+Hermes Agent reached 1.0.0 on December 8, 2026 (1.0.4 on December 14). Anyone on 0.20.1 through 0.21.0 should upgrade to 0.21.1 or later: CVE-2026-144411 (CVSS 7.2) let any allowed chat user run host shell commands through `/goal gate add`. It is the same lesson as OpenClaw's delegation bug: in a messaging agent, everyone on the channel allowlist is close to an operator.
 
 ### Choosing the Right Tool
 
@@ -1054,6 +1058,8 @@ Three levels: (a) per-user message rate limiting at the Gateway, (b) per-agent t
 - OpenClaw Configuration Reference: https://docs.openclaw.ai/gateway/configuration
 - OpenClaw Multi-Agent Routing: https://docs.openclaw.ai/concepts/multi-agent
 - OpenClaw Sandboxing: https://docs.openclaw.ai/gateway/sandboxing
+- OpenClaw advisory GHSA-pw3x-g8v8-fvj2: https://github.com/openclaw/openclaw/security/advisories/GHSA-pw3x-g8v8-fvj2
+- Hermes Agent advisory GHSA-8hwc-9vw4-p6q9 (CVE-2026-144411): https://github.com/advisories/GHSA-8hwc-9vw4-p6q9
 - OpenClaw Docker Install: https://docs.openclaw.ai/install/docker
 - Milvus Blog: Complete Guide to OpenClaw: https://milvus.io/blog/openclaw-formerly-clawdbot-moltbot-explained-a-complete-guide-to-the-autonomous-ai-agent.md
 - DigitalOcean: What is OpenClaw: https://www.digitalocean.com/resources/articles/what-is-openclaw

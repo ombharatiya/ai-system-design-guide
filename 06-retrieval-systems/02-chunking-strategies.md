@@ -86,7 +86,7 @@ The tradeoff against Anthropic-style contextual prefixes: embedder-side context 
 ### 3. PDF/Layout Chunking
 - **Strategy A, parse then chunk**: Use a layout-aware parser (Docling, MinerU, Cohere Parse, or an open parsing VLM) that emits reading-order blocks, with tables, figures and sidebars as separate typed elements. Chunk on those block boundaries so charts and sidebars never get mixed into body text.
 - **Strategy B, skip text chunking**: Embed each page image directly with a late-interaction model (ColPali family). Layout survives because the page *is* the unit. See [Multi-Modal RAG](12-multimodal-rag.md).
-- **Agent-facing pattern**: For agentic RAG, consider giving the agent stable block locators instead of pre-cut chunks. MinerU 4.0 (September 16, 2026) returns locators of the form `doc:{id}/tier:{tier}/page:{page}/block:{block}` and reads long documents progressively (the first 10 pages plus a continuation), so the agent navigates the document and citations point at a verifiable block.
+- **Agent-facing pattern**: For agentic RAG, consider giving the agent stable block locators instead of pre-cut chunks. MinerU 4.x (since September 16, 2026) returns locators of the form `doc:{id}/tier:{tier}/page:{page}/block:{block}` and reads long documents progressively (the first 10 pages plus a continuation), so the agent navigates the document and citations point at a verifiable block. Version 4.4.0 (December 8, 2026) also splits long pages by default, so re-check any stored page or block IDs when you upgrade.
 
 ---
 
@@ -110,7 +110,7 @@ The cost is one LLM call per chunk at ingestion (cheap with prompt caching of th
 - [Anthropic. "Introducing Contextual Retrieval" (Sep 2024)](https://www.anthropic.com/news/contextual-retrieval)
 - [Günther et al. "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models" (2024)](https://arxiv.org/abs/2409.04701)
 - [Voyage AI. "voyage-context-4" (June 2026)](https://blog.voyageai.com/2026/06/29/voyage-context-4/)
-- [MinerU 4.0 release notes (Sep 2026)](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.0.0-released)
+- MinerU release notes: [4.0 (Sep 2026)](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.0.0-released) and [4.4 (Dec 2026)](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.4.0-released)
 - [Smith and Troynikov. "Evaluating Chunking Strategies for Retrieval" (Chroma, July 2024)](https://www.trychroma.com/research/evaluating-chunking)
 - [LangChain. "Text splitter integrations" (docs)](https://docs.langchain.com/oss/python/integrations/splitters)
 - [LlamaIndex. "Node Parser Modules" (docs, semantic and hierarchical parsers)](https://developers.llamaindex.ai/python/framework/module_guides/loading/node_parsers/modules/)

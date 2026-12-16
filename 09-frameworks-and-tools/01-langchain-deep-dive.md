@@ -2,7 +2,7 @@
 
 LangChain is no longer just a "prompting library." It has matured into a **Modular Ecosystem** for building production-grade LLM applications. LangGraph (which graduated to v1.0 in October 2025 and is the default runtime for all LangChain agents) handles the stateful orchestration. **LCEL (LangChain Expression Language)** remains the fastest way to build composable chains.
 
-Version snapshot, with release dates because these numbers move monthly: `langchain` 1.4.9 (Nov 4, 2026), `langchain-core` 1.7.6 (Nov 5, 2026; 1.7.5 standardized model refusal content blocks), `langgraph` 1.2.20 (Nov 5, 2026). On the JS side, `langchain` 1.6.1 and `@langchain/core` 1.3.4 (Nov 3) and `@langchain/langgraph` 1.7.0 (Nov 5). Plan the Python bump now: `langchain` 1.4.8 and `langchain-core` 1.7.4 (Nov 2) warn that Python 3.10 support ends in `langchain-core` 1.8.0 and `langchain` 1.5.0, since Python 3.10 reached end of life on October 1, 2026.
+Version snapshot as of December 16, 2026, because these numbers move monthly: `langchain` 1.7.0 (Dec 15), `langchain-core` 1.9.5, `langgraph` 1.3.3 (Dec 12). Python 3.10 is gone: `langchain` 1.5.0 and `langchain-core` 1.8.0 (both Nov 11) and `langgraph` 1.3.0 (Dec 8) require Python 3.11, so a 3.10 service is frozen on `langchain` 1.4.x and `langchain-core` 1.7.x until it moves.
 
 ## Table of Contents
 
@@ -58,10 +58,13 @@ LangChain has first-class support for **MCP (Model Context Protocol)**, and sinc
 
 ### 3. Output Parsers and Structured Output
 While early systems used regex, modern code uses `.with_structured_output()`, which increasingly maps to the provider's **native JSON-schema structured output** rather than a tool call. The older trick of forcing a single tool call to get JSON is being retired:
-- Claude Fable 5.1, Opus 5.5 and Sonnet 5.5 return HTTP 400 for `tool_choice` of type `any` or `tool`. `langchain-anthropic` 1.7.3 (Sep 22, 2026) routes `with_structured_output` to `method="json_schema"` for Fable and Opus 5.5, and 1.7.5 (Sep 29) adds Sonnet 5.5.
-- GPT-6 Astra rejects custom `temperature`, `top_p` and `logprobs`, and its tool calling requires the Responses API. `langchain-openai` 1.6.3 (Sep 21) handles those constraints and exposes the inferred Responses API routing.
+- Claude Fable 5.1 and 5.2, Opus 5.5 and Sonnet 5.5 return HTTP 400 for `tool_choice` of type `any` or `tool`. `langchain-anthropic` 1.7.3 (Sep 22, 2026) routes `with_structured_output` to `method="json_schema"` for Fable and Opus 5.5, and 1.7.5 (Sep 29) adds Sonnet 5.5.
+- GPT-6 Astra and the GPT-6.2 models reject custom `temperature`, `top_p` and `logprobs`, and their tool calling requires the Responses API. `langchain-openai` 1.6.3 (Sep 21) handles those constraints for GPT-6 Astra and exposes the inferred Responses API routing.
 
 The lesson is not specific to LangChain: any wrapper that hard-codes sampling parameters or forced tool calls breaks on the newest frontier models, so upgrade partner packages before you upgrade model IDs.
+
+### 4. Decision Models
+`langchain-core` 1.8.0 (Nov 11, 2026) adds `BaseDecisionModel`, a base class for models that answer typed yes/no, choice and score questions with a probability instead of generating text. Two beta middlewares use it: `ModelRouterMiddleware` picks the model per request, and `AutoModeMiddleware` blocks tool calls the decision model scores below 0.5. Both moved from `langchain-typesafe` into `langchain` 1.5.0, where the `classifier` argument is now required, so you choose the provider. Treat 0.5 as a placeholder: fit the threshold on your own labeled tool calls, per model. Background and provider comparison are in [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
 
 ---
 
@@ -81,7 +84,7 @@ The ecosystem has finished its long migration from the monolithic `langchain` im
 | Package | Purpose | Direct Dependencies |
 |---------|---------|---------------------|
 | `langchain-core` | Runnables, prompts, output parsers, tool abstractions | Pydantic, `tenacity`, almost nothing else |
-| `langchain` | `create_agent`, middleware, reference retrievers, MCP adapter (`langchain.mcp`, since 1.4.0) | `langchain-core` |
+| `langchain` | `create_agent`, middleware, reference retrievers, MCP adapter (`langchain.mcp`, since 1.4.0), decision-model routing and tool-search middleware (beta) | `langchain-core` |
 | `langgraph` | Stateful graph orchestration, checkpointing, time-travel | `langchain-core` |
 | `langchain-openai`, `langchain-anthropic`, `langchain-google-vertexai`, etc. | Provider partner packages | `langchain-core` + the provider SDK |
 | `langchain-community` | Long tail of integrations (kept available, no longer recommended in production paths) | Lots |
@@ -130,7 +133,7 @@ const CreateInvoice = v.object({
 
 const llm = new ChatAnthropic({ model: "claude-sonnet-5-5" });
 // @langchain/anthropic defaulted to a forced tool call as of 1.5.12, which
-// Fable 5.1, Opus 5.5 and Sonnet 5.5 reject with a 400: ask for native JSON-schema output.
+// Fable 5.1 and later, Opus 5.5 and Sonnet 5.5 reject with a 400: ask for native JSON-schema output.
 const structured = llm.withStructuredOutput(toJsonSchema(CreateInvoice), {
   method: "jsonSchema",
 });
@@ -155,7 +158,7 @@ Recommended posture:
 - **Application services**: `langchain-core` + the partner packages you actually call + `langgraph` if you have a multi-step workflow. Skip `langchain` (the package, not the brand) unless you are explicitly using a built-in retriever or legacy chain.
 - **Notebooks and prototypes**: `langchain` is fine for the convenience.
 
-The version pin matters. `langchain-core >= 1.0` is the supported floor for new code. Under LangChain's release policy, LangChain 0.3 and LangGraph 0.4 are in maintenance mode (security patches and critical fixes only) **until December 2026**, and the 1.x line is LTS until 2.0 ships. If you still run 0.3 in production, schedule the 1.x migration now: after December 2026 even security patches stop.
+The version pin matters. `langchain-core >= 1.0` is the supported floor for new code. Under LangChain's release policy, LangChain 0.3 and LangGraph 0.4 are in maintenance mode (security patches and critical fixes only) **until December 2026** (the policy page gives no day), and the 1.x line is LTS until 2.0 ships. If you still run 0.3 in production, plan as if no patches arrive from January 2027, and migrate.
 
 ### Migration Notes for Existing Code
 
@@ -164,6 +167,9 @@ The version pin matters. `langchain-core >= 1.0` is the supported floor for new 
 - Output parsers that depend on Pydantic v1 must be ported. `langchain-core` v1.0 dropped the v1 shim ([release notes](https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.0.0)).
 - `langchain-core` 1.6.4 (Sep 21, 2026) deprecates the chat message history classes. Conversation state belongs in LangGraph checkpointers.
 - `langchain-core` 1.7.0 (Oct 22, 2026) and `@langchain/core` 1.3.0 stream tool-call arguments as `tool-call-delta` slices instead of snapshots of the arguments so far. `.tool_calls` and the assembled message are unchanged, but anything that reads raw stream events mid-call, including custom stream transformers and older LangGraph SDK clients, must be updated first; pin `langchain-core<1.7` (or `@langchain/core<1.3.0`) to hold back.
+- `langchain-core` 1.9.0 (Dec 3, 2026) gives every message an `lc_` ID by default. Snapshot tests and `msg.id is None` checks break.
+- `stream_events(version="v3")` is deprecated in LangGraph 1.3.3 (Dec 12) and goes away in 1.4.0; use `stream()` with `stream_mode` and `version="v2"`. `create_agent(transformers=)` is deprecated in `langchain` 1.7.0 and removed in 2.0.
+- Upgrade to `langchain` 1.7.0 if you rely on `PIIMiddleware`. Before it, `apply_to_output=True` redacted output only after raw text had reached streams and checkpoints. The fix has a cost: with that option on, the model no longer streams tokens. Tool-call arguments, `structured_response` and traces still hold raw text.
 - Code that imported `langchain-mcp-adapters` can move to `langchain.mcp` on 1.4+; keep the adapter pinned until you have tested elicitation and auth flows against your servers.
 
 ---
@@ -183,14 +189,15 @@ The key is to **Import only Core**. I use `langchain-core` for the abstractions 
 ### Q: A structured-extraction chain worked on Claude Opus 5 and started failing with HTTP 400 after the team switched the model ID to Opus 5.5. What happened, and what is the fix?
 
 **Strong answer:**
-The chain was almost certainly getting structured output by **forcing a tool call** (`tool_choice` of type `tool` or `any`), which was the standard framework trick for two years. Fable 5.1, Opus 5.5 and Sonnet 5.5 reject forced tool choice with a 400, and thinking cannot be switched off on Opus 5.5 either. The immediate fix is to upgrade `langchain-anthropic` (1.7.3 reroutes `with_structured_output` to native JSON-schema output for Fable and Opus 5.5; 1.7.5 adds Sonnet 5.5) or call `with_structured_output(..., method="json_schema")` explicitly. The explicit form is the safer habit, because not every integration reroutes: the JS `@langchain/anthropic` defaulted to a forced tool call as of 1.5.12, so there you pass `method: "jsonSchema"` yourself. The process fix matters more: a model ID is a dependency, so a model swap goes through the same eval gate as a package upgrade, and partner packages get upgraded before the model ID changes, not after. I would also grep the codebase for hard-coded `temperature` and `tool_choice`, because GPT-6 Astra rejects custom sampling parameters, and under Anthropic API version `2026-10-21` (the default in the October SDK majors) every Claude model returns 400 for `temperature`, `top_p` or `top_k`, even at default values.
+The chain was almost certainly getting structured output by **forcing a tool call** (`tool_choice` of type `tool` or `any`), which was the standard framework trick for two years. Fable 5.1 and later, Opus 5.5 and Sonnet 5.5 reject forced tool choice with a 400, and thinking cannot be switched off on Opus 5.5 either. The immediate fix is to upgrade `langchain-anthropic` (1.7.3 reroutes `with_structured_output` to native JSON-schema output for Fable and Opus 5.5; 1.7.5 adds Sonnet 5.5) or call `with_structured_output(..., method="json_schema")` explicitly. The explicit form is the safer habit, because not every integration reroutes: the JS `@langchain/anthropic` defaulted to a forced tool call as of 1.5.12, so there you pass `method: "jsonSchema"` yourself. The process fix matters more: a model ID is a dependency, so a model swap goes through the same eval gate as a package upgrade, and partner packages get upgraded before the model ID changes, not after. I would also grep the codebase for hard-coded `temperature` and `tool_choice`, because GPT-6 Astra and the GPT-6.2 and later models reject custom sampling parameters, and under Anthropic API version `2026-10-21` (the default in the October SDK majors) every Claude model returns 400 for `temperature`, `top_p` or `top_k`, even at default values.
 
 ---
 
 ## References
 - LangChain. `RunnableSequence` reference (LCEL composition with the `|` operator): https://reference.langchain.com/python/langchain-core/runnables/base/RunnableSequence
-- LangChain. "Release policy" (LangChain 0.3 and LangGraph 0.4 maintenance until December 2026): https://docs.langchain.com/oss/python/release-policy
+- LangChain. "Release policy" (LangChain 0.3 and LangGraph 0.4 maintenance until December 2026; Python support): https://docs.langchain.com/oss/python/release-policy
 - LangChain. `langchain==1.4.0` release notes (MCP in core, Sep 3, 2026): https://github.com/langchain-ai/langchain/releases/tag/langchain%3D%3D1.4.0
+- LangChain. Releases (`langchain` 1.5.0 to 1.7.0, `langchain-core` 1.8.0 to 1.9.x): https://github.com/langchain-ai/langchain/releases
 - Anthropic. "What's new in Claude Sonnet 5.5" (forced `tool_choice` returns 400): https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5
 - LangChain. "LangChain and LangGraph Agent Frameworks Reach v1.0 Milestones" (Oct 22, 2025): https://www.langchain.com/blog/langchain-langgraph-1dot0
 

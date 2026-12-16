@@ -221,31 +221,32 @@ No approximation, exact search.
 
 | Database | Type | Best For | Pricing Model |
 |----------|------|----------|---------------|
-| **Pinecone** | Managed cloud (serverless standard); BYOC GA September 23, 2026 (data plane in your AWS, GCP or Azure account) | Easy start, scale, managed SLAs; BM25 full-text search GA September 9, 2026 | Storage plus read and write units |
-| **Qdrant** | Open source / Cloud (Rust, high-perf) | Self-hosted control, strong filtered search; vendor benchmarks cite ~12ms p99 at 10M vectors; 1.20 (October 2026) adds BM25 scoring on the full-text index, a `code` tokenizer, and per-element nested payload indexes | Per GB (cloud) or free |
-| **Weaviate** | Open source / Cloud | Native hybrid (BM25 + dense + metadata) in a single query, MMR diversity and Boost API (GA in 1.39), multimodal; 1.40 (October 2026) makes namespaces GA as a licensed feature, stops creating an implicit legacy vector index (auto-schema creates a `default` named vector), and defaults the vectorizer to none, so schemas that relied on the old defaults change on upgrade | Per dimension-hour |
-| **Milvus** | Open source / Cloud (Zilliz) | Distributed scale; 3.0 (July 2026) adds External Collections over Parquet, Iceberg, Lance and Vortex in object storage, plus online column backfill | Free (self-host) or Zilliz Cloud |
-| **turbopuffer** | Managed, object-storage-first | Many cold namespaces (per-tenant indexes) at low cost; native embedding GA September 29, 2026 | Usage-based |
-| **Chroma** | Open source (Apache 2.0) | Prototyping, local dev, embedded use, self-hosted or embedded only: Chroma's October 23, 2026 notice says Chroma Cloud stops accepting writes on December 7, 2026 and stops serving reads on December 22, 2026 | Free (self-host) |
+| **Pinecone** | Managed cloud (serverless standard); BYOC GA September 23, 2026 (data plane in your AWS, GCP or Azure account) | Easy start, scale, managed SLAs; BM25 full-text search GA September 9, 2026; API version 2026-10 is stable since December 12, with breaking changes for dedicated read capacity and new SDK majors | Storage plus read and write units |
+| **Qdrant** | Open source / Cloud (Rust, high-perf) | Self-hosted control, strong filtered search; vendor benchmarks cite ~12ms p99 at 10M vectors; 1.20 (October 2026) adds BM25 scoring on the full-text index, a `code` tokenizer, and per-element nested payload indexes. Run 1.20.4 (December 15); see [Patching](#patching) | Per GB (cloud) or free |
+| **Weaviate** | Open source / Cloud | Native hybrid (BM25 + dense + metadata) in a single query, MMR diversity and Boost API (GA in 1.39), multimodal; 1.40 (October 2026) makes namespaces GA as a licensed feature, stops creating an implicit legacy vector index (auto-schema creates a `default` named vector), and defaults the vectorizer to none, so schemas that relied on the old defaults change on upgrade. 1.41 (November 23) has no breaking changes; shard rebalancing and property reindexing are still preview | Per dimension-hour |
+| **Milvus** | Open source / Cloud (Zilliz) | Distributed scale; 3.0 (July 2026) adds External Collections over Parquet, Iceberg, Lance and Vortex in object storage, plus online column backfill. Run 3.0.7 with the admin setting in [Patching](#patching) | Free (self-host) or Zilliz Cloud |
+| **turbopuffer** | Managed, object-storage-first | Many cold namespaces (per-tenant indexes) at low cost; native embedding GA September 29, 2026; native reranking and sharding (up to 256 TB per namespace) are GA too | Usage-based |
+| **Chroma** | Open source (Apache 2.0) | Prototyping, local dev, embedded use, self-hosted or embedded only. Chroma Cloud is closing: the write cutoff was December 7, 2026 and reads stop December 22, 2026 (scheduled), so export now | Free (self-host) |
 
 ### General-Purpose (Plugin/Extension)
 
 | Database | Type | Best For | Pricing Model |
 |----------|------|----------|---------------|
-| **pgvector (0.8.7)** | PostgreSQL extension | Small scale, existing PG (HNSW + IVFFlat). Patch to 0.8.7 (October 1, 2026): it fixes CVE-2026-103484, an IVFFlat build overflow that any role allowed to create an index can trigger | Compute only |
-| **Elasticsearch (9.5)** | Search engine | Hybrid via the `rrf` and `linear` retrievers, DiskBBQ quantized vectors, `semantic_text` fields that embed automatically at ingest | License-based |
+| **pgvector (1.0.0)** | PostgreSQL extension | Small scale, existing PG (HNSW + IVFFlat). 1.0.0 (December 8, 2026) turns HNSW iterative scans on by default, raises default IVFFlat probes from 1 to `sqrt(lists)`, and drops Postgres 13 and 14. 0.8.7 stays the security floor | Compute only |
+| **Elasticsearch (9.6)** | Search engine | Hybrid via the `rrf` and `linear` retrievers, DiskBBQ quantized vectors, `semantic_text` fields that embed automatically at ingest | License-based |
+| **OpenSearch (3.10)** | Search engine | Hybrid queries that normalize and combine scores in the query body, no search pipeline needed (November 16, 2026); run 3.10.1 or later | Free (self-host) or managed |
 | **MongoDB Atlas Vector Search** | Document DB | Existing Mongo shops; Automated Embedding GA August 13, 2026 (Atlas embeds and re-embeds documents with Voyage models on write) | Atlas cluster pricing |
 
 ### Where the Market Moved in 2026
 
-Three shifts change how you evaluate an engine:
+Four shifts change how you evaluate an engine:
 
 1. **Embedding moved into the database.** MongoDB Atlas Automated Embedding (GA), turbopuffer native embedding (GA; turbopuffer cites Readwise cutting median embedding latency 8x by embedding in parallel with query execution), Elasticsearch `semantic_text`, and Milvus 3.0's Hugging Face Inference Providers integration all remove the separate embed-and-sync pipeline. The cost is coupling: the vendor now picks the model version, so ask how a model change triggers re-embedding before you adopt it.
 2. **The index moved toward the lakehouse.** Milvus 3.0 External Collections query Parquet, Iceberg, Lance and Vortex data in place (zero-copy, read-only), and turbopuffer's September 30 "RIP, vector database" post describes a v3 storage design where the ANN index becomes a secondary index rather than the primary data layout (announced; it passes CI but is not in production yet, and the scale figures in the post are the vendor's). The argument shifts from "which vector DB" to "index in place over object storage, or copy into a serving store."
 3. **Low-bit quantization spread across vendors** (see [above](#low-bit-and-rotation-based-quantization)), changing the RAM budget for HNSW sizing.
-4. **The migration path moved inside Postgres.** Pinecone's pg_pinecone (October 27, 2026, Apache 2.0) is a Postgres extension for tables that already have pgvector columns: each table picks a reversible engine (native, which runs in Postgres with no network calls or Pinecone account; pgvector, which uses your existing HNSW or IVFFlat index; or remote, which syncs to a Pinecone serverless index in the background) and runs BM25, vector or hybrid search from SQL. "Start on pgvector, migrate later" becomes a per-table switch with Postgres as the system of record. The price is a superuser extension (PostgreSQL 17 or 18, `shared_preload_libraries` for remote mode), which many managed Postgres plans will not allow, and the published performance figures are Pinecone's own, from one instance type and a 1M-vector dataset.
+4. **The migration path moved inside Postgres.** Pinecone's pg_pinecone (October 27, 2026, Apache 2.0; 0.15.0 as of December 15, so still pre-1.0) is a Postgres extension for tables that already have pgvector columns: each table picks a reversible engine (native, which runs in Postgres with no network calls or Pinecone account; pgvector, which uses your existing HNSW or IVFFlat index; or remote, which syncs to a Pinecone serverless index in the background) and runs BM25, vector or hybrid search from SQL. "Start on pgvector, migrate later" becomes a per-table switch with Postgres as the system of record. The price is a superuser extension (PostgreSQL 17 or 18, `shared_preload_libraries` for remote mode), which many managed Postgres plans will not allow, and the published performance figures are Pinecone's own, from one instance type and a 1M-vector dataset.
 
-The same month taught the opposite lesson: a managed store can disappear on short notice. Chroma's October 23, 2026 wind-down notice gave Chroma Cloud users about six weeks until writes stop (December 7) and two more weeks until reads stop (December 22); open-source ChromaDB continues under Apache 2.0, and the notice says Replit will keep contributing to it (Dealroom reports Replit is acquiring Chroma; reported, not vendor-confirmed). Put an export path and the re-embed and re-index cost into the selection criteria, not just features.
+The same month taught the opposite lesson: a managed store can disappear on short notice. Chroma signed a definitive agreement to join Replit and gave Chroma Cloud users, in an October 23, 2026 notice, about six weeks until writes stopped (December 7) and two more until reads stop (December 22). Open-source Chroma continues under Apache 2.0. Put an export path and the re-embed and re-index cost into the selection criteria, not just features.
 
 ---
 
@@ -296,6 +297,10 @@ results = client.query_points(
 **Performance impact:** Filtering happens during search, not after. Pre-filtered indices are faster but less flexible.
 
 **Why metadata filtering is often the bottleneck:** In naive vector search, we find the "Top K" nearest neighbors and THEN filter by metadata. If the filter is very restrictive, we might find 0 results after filtering. Specialized databases now use **Pre-Filtering with HNSW**, traversing the graph but only considering nodes that satisfy the boolean metadata constraint. This requires specialized bitmasks or hardware acceleration (SIMD) to keep latencies low.
+
+**pgvector changed its answer.** The classic objection to pgvector was that a filtered HNSW query could return fewer rows than you asked for. Since 1.0.0 (December 8, 2026), iterative scans are on by default: the index keeps scanning until enough rows pass the filter or it hits its scan limit. You pay in latency on very selective filters. If your query also filters on distance, the upgrade notes warn of a regression: rewrite it with a materialized CTE or set `hnsw.iterative_scan = off`.
+
+**Treat filter values as untrusted input.** The tenant filter is a security control, so it has an injection surface. LangChain4j's CVE-2026-145153 (December 4, 2026) let callers who control non-string filter values read other tenants' vectors or delete rows in its pgvector, Milvus, MongoDB Atlas, Chroma and MariaDB stores. Take `tenant_id` from the session, never from the request body or a model's tool arguments, and validate the type of every other filter value.
 
 **Disk-Native Metadata:** Modern DBs tier data between RAM and disk per component. Qdrant 1.19 replaced the old `on_disk` and `always_ram` flags with one `memory` setting (pinned, cached or cold) that applies to vectors, HNSW graphs, sparse and payload indexes, so complex filters (e.g., full-text + geo + vector) run without holding every payload index in RAM.
 
@@ -393,8 +398,8 @@ def estimate_resources(
     vector_size = dimensions * 4  # float32
     total_vector_storage = num_vectors * vector_size
 
-    # Index overhead (HNSW ~1.5x)
-    index_overhead = total_vector_storage * 1.5
+    # HNSW graph plus allocator overhead: ~12-19% at 1,536 dims, more at low dims
+    index_overhead = total_vector_storage * 0.2
 
     # Metadata
     metadata_storage = num_vectors * metadata_size_bytes
@@ -477,11 +482,25 @@ class VectorDBMaintenance:
 
 ### Patching
 
-Treat the vector store like any other database on the CVE feed. pgvector 0.8.7 (October 1, 2026) fixes CVE-2026-103484, a buffer overflow during IVFFlat index builds that can lead to code execution for any database role allowed to create an index; earlier 2026 patches fixed a parallel HNSW build overflow (0.8.2) and possible index corruption during HNSW vacuuming (0.8.3). On managed Postgres, confirm the provider has shipped 0.8.7, and do not grant `CREATE INDEX` to application roles in multi-tenant schemas.
+Treat the vector store like any other database on the CVE feed. Floors as of December 16, 2026:
 
-For Milvus, the floor is **3.0.5** (October 30, 2026). 3.0.5 fixes upserts on CMEK-enabled collections writing the delete part (primary keys and timestamps) to the WAL unencrypted, which quietly breaks an encryption-at-rest claim; 3.0.4 (October 26) upgraded Go and golang.org/x/net for several CVEs and, with authorization on, made client telemetry admin APIs root-only and hid import job details from users without Import permission. 3.0.3 (October 14) rejects malformed sparse vectors in Search and HybridSearch that could cause a heap out-of-bounds write on the query node, and it stops DescribeCollection from showing metadata of collections the caller cannot access (3.0.1 had already fixed unauthenticated access through streaming gRPC calls on the external proxy port). Budget for the 3.0.3 breaking changes in the same upgrade: the legacy `/api/v1/*` routes on the metrics port are gone (point health probes at `/healthz` or `/livez`), and binlog imports now need the cluster-level `ImportBinlog` privilege. Qdrant 1.20 changes a security default in the other direction: `service.enforce_internal_auth` is now on whenever an API key is configured, so verify internal cluster traffic carries credentials before you roll it out.
+| Engine | Run | Why |
+|---|---|---|
+| pgvector | 0.8.7 as the floor; 1.0.0 is current and lists no security fix | CVE-2026-103484: a buffer overflow during IVFFlat builds that can lead to code execution for any role allowed to create an index |
+| Milvus | 3.0.7 (or 2.6.28 on 2.6) **plus a setting** | An unauthenticated management API on port 9091 can switch authentication off (CVSS 9.8) |
+| Qdrant | 1.20.4; at least 1.20.3 for any cluster | 1.20.3 fixes collection data deleted when a standalone node joins a cluster, deleted points returning after snapshot transfer, and silently stale replicas |
+| OpenSearch | 3.10.1 or 2.19.8 | Bundled JDK update for CVE-2026-114938, a remote code execution bug in OpenJDK 17 and later. Check the JDK under every JVM search engine you run |
 
-The trust store is part of the patch surface too. After weak private keys were found on eight eMudhra intermediate CAs in October 2026, Mozilla and Chrome distrusted them and moved to drop the emSign ECC Root CA - G3 root, and Weaviate shipped patch releases on its 1.36 to 1.40 lines between October 22 and 28. Rebuild vector-store and client images on refreshed base images, and expect TLS to fail to any endpoint that chains only to the removed root.
+**Milvus: upgrading alone does not fix it.** Anyone who can reach port 9091 on MixCoord or a standalone node can rewrite cluster config, including turning authorization off (GHSA-v48h-wg8v-4qxq, November 24, 2026; 2.6.16 to 2.6.24 and 3.0.0 to 3.0.2 are affected). The fix ships switched off: set `common.security.adminAuthEnabled` (3.0.3 and later) or `common.security.managementMetricsOnly` (2.6.25 and later), and keep 9091 on a trusted network either way. If the port was ever exposed, review credentials and persisted config too, because an attacker's change survives the upgrade. This opt-in pattern now recurs across the AI stack; see [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md).
+
+**Upgrades that change behavior:**
+- **Milvus 3.0.7** raises the default Bounded-consistency staleness (`common.gracefulTime`) from 5 to 60 seconds, so a RAG app that writes a document and expects to find it seconds later may not. 3.0.7 also turns on Import V3 by default once every DataNode, StreamingNode and DataCoord runs 3.0.7, and it cannot be disabled after it activates, so test imports in staging first. 3.0.6 fixed queries that could miss rows, including primary-key lookups. The legacy `/api/v1/*` routes on the metrics port went away in 3.0.3: point health probes at `/healthz` or `/livez`.
+- **Qdrant 1.20** turns `service.enforce_internal_auth` on whenever an API key is configured, so verify that internal cluster traffic carries credentials first.
+- **pgvector 1.0.0** changes recall and latency through its new defaults. Re-run your ANN recall test, and check that your Postgres is 15 or newer.
+
+Two more habits: on managed Postgres, confirm the provider has shipped the patched pgvector and do not grant `CREATE INDEX` to application roles; and patch clients as well as servers. Pinecone's December 2026 Node and Go SDKs fix ways an API key could reach logs (rotate keys that may have leaked), and the `chromadb` 1.5.9 package still depends on `orjson`, which has critical unpatched memory bugs and no fixed release.
+
+The trust store is part of the patch surface too. In October 2026, Mozilla and Chrome distrusted eight eMudhra intermediate CAs with weak private keys and moved to drop the emSign ECC Root CA - G3 root; Weaviate shipped patch releases on its 1.36 to 1.40 lines in response. Rebuild vector-store and client images on refreshed base images, and expect TLS to fail to any endpoint that chains only to the removed root.
 
 ### Monitoring
 
@@ -531,14 +550,14 @@ def alert_rules():
 
 | Provider | Model | Example: 10M vectors, 1536 dims |
 |----------|-------|--------------------------------|
-| Pinecone | Serverless (Node.js SDK v9, Go SDK v7 and Terraform provider v5, September to October 2026, can no longer create pod-based indexes; existing pods keep working, and Pinecone Local, the Docker emulator, reached end of life October 7, so CI tests need a separate project or a mock) | ~$70-150/month serverless |
+| Pinecone | Serverless (current SDKs can no longer create pod-based indexes, though existing pods keep working; Pinecone Local, the Docker emulator, reached end of life October 7, 2026, so CI tests need a separate project or a mock) | ~$70-150/month serverless |
 | Qdrant Cloud | Per GB | ~$50/month (20GB) |
 | Weaviate Cloud | Per dimensions | ~$100/month |
 | Zilliz (Milvus) | Per CU | ~$75/month |
 
 ### Managed RAG Pipelines (Build vs. Buy)
 
-A newer option skips the vector database decision entirely: a managed pipeline that parses, chunks, embeds, indexes and retrieves, billed by ingested tokens, storage and queries. Cloudflare AI Search went GA on October 1, 2026; on November 2 Cloudflare postponed billing to December 1, 2026 (prices unchanged) and raised the default sync interval from 6 to 24 hours, so set it explicitly if new documents must be searchable sooner:
+A newer option skips the vector database decision entirely: a managed pipeline that parses, chunks, embeds, indexes and retrieves, billed by ingested tokens, storage and queries. Cloudflare AI Search went GA on October 1, 2026, with billing from December 1. Its default sync interval is 24 hours, so set it explicitly if new documents must be searchable sooner:
 
 | Meter | Price | Included per month (Workers plans) |
 |---|---|---|
@@ -557,7 +576,7 @@ def estimate_self_hosted_cost(
     dimensions: int,
     cloud: str = "aws"
 ) -> dict:
-    storage_gb = (vectors * dimensions * 4 * 2.5) / 1e9  # 2.5x for index
+    storage_gb = (vectors * dimensions * 4 * 1.2) / 1e9  # float32 vectors plus HNSW graph
 
     # Instance sizing: an in-RAM HNSW index must fit in memory with headroom
     if storage_gb < 12:
@@ -753,8 +772,11 @@ results = index.query(vector=query, namespace=tenant_id)
 - [Milvus 3.0.0 release notes (July 2026)](https://github.com/milvus-io/milvus/releases/tag/v3.0.0)
 - [Qdrant 1.19 release (Aug 2026)](https://qdrant.tech/blog/qdrant-1.19.x/)
 - [Weaviate 1.39 release (Aug 2026)](https://weaviate.io/blog/weaviate-1-39-release)
-- [Qdrant 1.20.0 release notes (Oct 2026)](https://github.com/qdrant/qdrant/releases/tag/v1.20.0), [Weaviate 1.40.0 release notes (Oct 2026)](https://github.com/weaviate/weaviate/releases/tag/v1.40.0), and [Milvus release notes (3.0.3 to 3.0.5, Oct 2026)](https://milvus.io/docs/release_notes.md)
-- [Chroma Cloud wind-down notice (Oct 2026)](https://www.trychroma.com/cloud-wind-down)
+- [Qdrant 1.20.0 release notes (Oct 2026)](https://github.com/qdrant/qdrant/releases/tag/v1.20.0), [Weaviate 1.40.0 release notes (Oct 2026)](https://github.com/weaviate/weaviate/releases/tag/v1.40.0), and [Milvus release notes](https://milvus.io/docs/release_notes.md)
+- [Milvus management API advisory, GHSA-v48h-wg8v-4qxq (Nov 2026)](https://github.com/milvus-io/milvus/security/advisories/GHSA-v48h-wg8v-4qxq)
+- [pgvector changelog (1.0.0, Dec 2026)](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md), [Qdrant 1.20.3 release notes (Dec 2026)](https://github.com/qdrant/qdrant/releases/tag/v1.20.3), and [Weaviate 1.41.0 release notes (Nov 2026)](https://github.com/weaviate/weaviate/releases/tag/v1.41.0)
+- [LangChain4j filter injection, CVE-2026-145153 (Dec 2026)](https://github.com/advisories/GHSA-cc9q-jj3c-vxv8)
+- [Chroma. "Chroma joins Replit" (Oct 2026)](https://www.trychroma.com/blog/chroma-joins-replit) and [Chroma Cloud wind-down notice](https://www.trychroma.com/cloud-wind-down)
 - [pg_pinecone repository (Oct 2026)](https://github.com/pinecone-io/pg_pinecone) and [Pinecone 2026 release notes](https://docs.pinecone.io/release-notes/2026)
 - [Elasticsearch release notes](https://www.elastic.co/docs/release-notes/elasticsearch)
 - [turbopuffer. "RIP, vector database" (Sep 2026)](https://turbopuffer.com/blog/rip-vector-database)

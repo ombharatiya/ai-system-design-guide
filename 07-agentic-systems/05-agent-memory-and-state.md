@@ -1,6 +1,6 @@
 # Agent Memory and State
 
-Memory is what allows an agent to learn and maintain context over time. Agent memory has matured from "Chat History" into a **Multi-Tiered Cognitive Architecture** with four named layers (Working, Episodic, Semantic, Procedural), each with its own write pattern, latency budget, and failure modes. Production systems (Mem0, Letta, Anthropic Memory Tool + Skills, Zep/Graphiti, LangMem) now treat memory selection as a first-class architecture decision. The 2026 shift to watch: several of them converged on **file-based memory** that the agent navigates by path (Letta's MemFS, Claude's memory tool, coding-agent instruction files), while the market-leading library dropped its graph store.
+Memory is what allows an agent to learn and maintain context over time. Agent memory has matured from "Chat History" into a **Multi-Tiered Cognitive Architecture** with four named layers (Working, Episodic, Semantic, Procedural), each with its own write pattern, latency budget, and failure modes. Production systems (Mem0, Letta, Anthropic Memory Tool + Skills, Zep/Graphiti, LangMem) now treat memory selection as a first-class architecture decision. The 2026 shift to watch: several of them converged on **file-based memory** that the agent navigates by path (Letta's MemFS, Claude's memory tool, coding-agent instruction files), while the market-leading library dropped its graph store. Late-2026 evaluations add a warning: memory's effect on success is inconsistent and varies widely between seeds, so measure it against a no-memory control.
 
 The 2026 research wave shaping this chapter: A-MEM (NeurIPS 2025), HippoRAG (multi-hop graph retrieval), Multi-Layered Memory Architectures, HaluMem (operation-level memory hallucination benchmark), MINJA / MemoryGraft (query-only memory poisoning attacks), and TTT-E2E (a multi-lab effort spanning Stanford, Berkeley, UCSD, NVIDIA, and Astera), a test-time-training approach that compresses context into weights.
 
@@ -57,6 +57,8 @@ Production agents no longer just store the "Messages"; they store the **State Ob
 - **KV Cache Tiling**: For long-running agents, we use **Prefix Caching** to keep the "System Instruction" and "Standard Tools" warm in GPU memory, only swapping the dynamic task state.
 - **Offloading Large Results**: Tool outputs are the fastest way to flood working memory. Agno 3.0 (August 2026) writes any tool result over 16,000 characters to a file store and replaces it in context with an envelope plus `read_result` and `search_result` tools, so the agent pulls back only what it needs.
 - **Notes Instead of One Summary**: An experimental Codex feature that shipped with GPT-6 Astra keeps searchable notes across context windows rather than compressing history into a single summary. It is a vendor-shipped alternative to summary compaction for long-horizon work: instead of one lossy summary, the agent keeps an index it can query.
+- **Reread Notes After Every Compaction**: On Epoch AI's EBR-bench (December 7, 2026), eight unscored practice games added 7.2 objectives for Gemini 4 Carbon and 4.4 for Claude Fable 5.2. Epoch links the gain partly to agents that almost always reread their notes after compaction, where earlier models forgot about 15% of the time. Make the reread a harness step rather than a hope.
+- **Append, Don't Edit**: On GPT-6.2 and later, changing earlier conversation items (shortening an old tool result, rewriting a rule) makes the API drop the affected reasoning items, and Claude Fable 5.2 rejects a prefix that no longer matches its thinking blocks. Pruning working memory now costs reasoning continuity as well as cache hits. [Context Engineering](../05-prompting-and-context/05-context-engineering.md) has the mechanics.
 
 ---
 
@@ -96,6 +98,8 @@ Examples:
 
 Procedural memory is especially important for agentic systems because many tasks are not just about remembering facts. They require following the right sequence of actions.
 
+**Keep rules and memories in different files.** Claude Code made the split explicit in 2.1.348 (December 15, 2026): `MEMORY.md` is no longer presented to the model as instructions to follow exactly, and strict rules belong in `CLAUDE.md`. Notes the agent wrote about itself are evidence; rules a human approved are policy. And do not let a model rewrite skills on its own: after thirty rounds of rewriting expert skills with no task or judge, every tested model got worse on every benchmark, by 15 points on average on SkillsBench (arXiv 2611.25534, November 2026).
+
 ---
 
 ## Tradeoffs: Where Does Fact X Go?
@@ -119,7 +123,7 @@ The first-order decision is not "which tier" but *"who pays the cost of being wr
 - **L1 dominates *latency cost***: TTFT scales with context size; longer working memory means slower first token. KV-cache pressure pushes premium accelerator memory toward saturation.
 - **L2 dominates *storage cost* at scale**: append-only logs grow linearly with usage. The [Day-30 problem](https://cipherbuilds.ai/blog/day-30-agent-memory-problem) describes how unpruned episodic stores rot agent quality after a month.
 - **L3 dominates *write-amplification cost***: every turn potentially triggers extract, dedupe, conflict resolve. Mem0's design explicitly trades retrieval speed for write-time work.
-- **L4 dominates *governance cost***: a bad skill propagates to every future invocation. Anthropic's [Dreams](https://www.mindstudio.ai/blog/what-is-claude-dreaming-anthropic-agent-memory) research preview acknowledges this by writing consolidation output to a separate memory store instead of editing the live one, which leaves room for review before promotion.
+- **L4 dominates *governance cost***: a bad skill propagates to every future invocation. Anthropic's [Dreams](https://platform.claude.com/docs/en/managed-agents/dreams) research preview acknowledges this by writing consolidation output to a separate memory store instead of editing the live one, which leaves room for review before promotion.
 
 ### The graduation rule
 
@@ -143,6 +147,16 @@ Curation timing is now a named design axis, with real systems at each point:
 
 The research result worth citing: Just-in-Time Memory beat the strongest write-time memory baseline by 16.2, 16.3, and 3.9 success-rate points on ALFWorld, WebShop, and tau2-bench, and even an untrained curator was competitive. Read-time curation wins when what is relevant depends on the task you have not seen yet; write-time extraction wins when reads are hot and latency-bound.
 
+### Link every lesson to its evidence
+
+Distilled notes drop the information you need to tell a general rule from a one-off. Three late-2026 results point to the same design:
+
+- **WikiTrace** (arXiv 2611.14320, November 2026) stores each lesson with a link to a summary of why its run passed or failed and to the raw trajectory, so the agent can check a lesson before using it. It beat existing memory approaches on five agentic benchmarks and reduced memory-induced degradation.
+- **Anthropic's component study** (November 6, 2026, vendor-reported) found that "record only failures" rules cost Opus 5 and Opus 4.7 much of their memory gain. A wiki built by offline consolidation scored 61% with search, against 53% for search alone and 48% for the wiki alone, so consolidation complements the raw record rather than replacing it. That result rests on 25 questions over one corpus.
+- **PRO-LONG**, the winning paper in ARC Prize 2026 (results December 4), gave the agent a complete record plus code to search it, let it write a simulator to test moves against, and added 18 points on average over 25 public ARC-AGI-3 games.
+
+The rule: keep the raw log, let the agent search it with code, and treat every distilled note as a pointer into that log with a scope and an expiry.
+
 ---
 
 ## Production Implementations
@@ -154,10 +168,10 @@ The named systems differ less on "what they store" and more on *write discipline
 | **[Mem0](https://github.com/mem0ai/mem0)** | Cross-session personalization at scale | Since v2.0.0 (April 16, 2026): single-pass, ADD-only extraction (one LLM call per `add()`, hash dedup, no update or delete pass) and hybrid retrieval that fuses semantic similarity, BM25, and entity boosting into one score. Entity links live in a parallel collection inside your existing vector store, which let Mem0 delete its Neo4j, Memgraph, Kuzu, and Apache AGE graph drivers. Reports 92.5 on LoCoMo and 94.4 on LongMemEval after the redesign ([benchmarks](https://mem0.ai/blog/ai-memory-benchmarks-in-2026)); its 2025 paper reported a 26% relative gain over OpenAI's built-in memory on an LLM-judge metric (all vendor-reported). SDK v2.2.1 (September 25). | 8K char per-memory cap (not for documents); cloud-first posture creates data sovereignty friction; open-source extraction is append-only, so merging and supersession moved to the paid Dream feature (Pro and Enterprise only, since August 4). |
 | **[Letta (formerly MemGPT)](https://github.com/letta-ai/letta)** | Long-running autonomous agents where coherence is the product | Archived its MemGPT-era server on August 16, 2026; active development is the letta-code harness and the TypeScript Agent SDK. All agents now use **MemFS**: long-term memory is a git repository of Markdown files with YAML frontmatter, edited with ordinary file tools. Root files load into the system prompt every turn; directories with their own `MEMORY.md` index stay out of context until the agent navigates to them. | No vector index by default (keyword search via an optional mod), so recall depends on a well-organized tree; teams on the old core / recall / archival paging API must migrate. |
 | **[Anthropic Memory Tool + Skills](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)** | Filesystem-mounted L3 and L4 in one substrate | Memory at `/memories/`; Skills as `SKILL.md` packages plus optional scripts (out of beta on the Claude API since August 19, 2026); Managed Agents mount memory at `/mnt/memory/` per session with immutable versioning (April 23, 2026 GA), and since August 19 memory stores also sync into self-hosted sandboxes. The Dreams research preview consolidates a store offline into a new output store. | Filesystem semantics push complexity to the agent (the agent must structure its own directories well). |
-| **[Zep + Graphiti](https://github.com/getzep/graphiti)** | Temporal facts where "when did this become true?" matters | Open-source temporal knowledge graph. Each fact edge carries two timelines: `valid_at` / `invalid_at` (when the fact was true in the world) and `created_at` / `expired_at` (when the graph recorded it and when it was superseded). Beats MemGPT 94.8% to 93.4% on DMR. Bitemporal queries enable "what did we believe on March 12?" vs "what is true now?" | Heavier write path (graph extraction, dedup, conflict resolution) than vector-only stores. |
+| **[Zep + Graphiti](https://github.com/getzep/graphiti)** | Temporal facts where "when did this become true?" matters | Open-source temporal knowledge graph. Each fact edge carries two timelines: `valid_at` / `invalid_at` (when the fact was true in the world) and `created_at` / `expired_at` (when the graph recorded it and when it was superseded). Beats MemGPT 94.8% to 93.4% on DMR. Bitemporal queries enable "what did we believe on March 12?" vs "what is true now?" | Heavier write path (graph extraction, dedup, conflict resolution) than vector-only stores. Run 0.32.1 (November 24) or later: before 0.32.0 a lookup by episode UUID could cross tenant groups. 1.0.0rc1 (December 9) makes `group_id` mandatory everywhere. |
 | **[LangMem + LangGraph](https://langchain-ai.github.io/langmem/)** | When you want all four memory types with LangGraph orchestration | Supports episodic, semantic, *and* procedural. Procedural memory in LangMem lets the agent update its own system prompt based on feedback. Background extraction runs out-of-band. | LangGraph-coupled; less attractive if you are not on the LangChain stack. |
 | **[OpenAI ChatGPT Memory](https://openai.com/index/memory-and-new-controls-for-chatgpt/)** | Consumer-grade chat continuity, not production-grade agent memory | Two-layer architecture: explicit "saved memories" plus lightweight conversation summaries pre-injected into context. Skips a retrieval step at inference for low latency. | Loses precision vs Mem0-style retrieval. No fine-grained programmatic API for enterprise integration. |
-| **Cursor / Devin Desktop (formerly Windsurf)** | Codebase-aware L2/L3 for software engineering agents | Codebase indexed on project open; `@`-mentions for explicit context. Windsurf's auto-generated Cascade "Memories" were a migration item when Cascade was removed in September 2026: a wizard moves them into Devin Local, the editor's only agent since then. | Domain-locked to code. Not a general-purpose memory layer, and the product churn shows why memory you depend on should be exportable. |
+| **Grok Build (formerly Cursor) / Devin Desktop (formerly Windsurf)** | Codebase-aware L2/L3 for software engineering agents | Codebase indexed on project open; `@`-mentions for explicit context. Windsurf's auto-generated Cascade "Memories" were a migration item when Cascade was removed in September 2026: a wizard moves them into Devin Local, the editor's only agent since then. | Domain-locked to code. Not a general-purpose memory layer, and the product churn shows why memory you depend on should be exportable. |
 | **[Cognition Devin](https://cognition.ai/blog/devin-sonnet-4-5-lessons-and-challenges)** | Repo-scoped engineering agents | Repository wiki auto-indexed every few hours; explicit compacting/summarization preferred over model-managed state. Devin Search is an agentic codebase memory query interface. | Opinionated to engineering workflows. |
 
 **Generative Agents (Park et al. 2023)** remains the reference architecture cited in every survey. The recency / importance / relevance retrieval formula (`alpha_recency * recency + alpha_importance * importance + alpha_relevance * relevance`, each normalized to [0,1] with importance rated 1-10 by an LLM) is still in production use across most of the systems above.
@@ -172,7 +186,7 @@ Anthropic's message threads beta (November 2, 2026, header `message-threads-2026
 
 ## Failure Modes and Mitigations
 
-Production memory systems have seven recurring failure modes. Knowing them by name is the difference between a junior and staff-level architecture conversation.
+Production memory systems have eight recurring failure modes. Knowing them by name is the difference between a junior and staff-level architecture conversation.
 
 ### 1. Memory poisoning via prompt injection
 
@@ -245,6 +259,16 @@ Correct, relevant memories can still make the agent worse. MemTrapBench (arXiv 2
 - Evaluate end-to-end task success with and without memory injected, not only retrieval quality.
 - Gate injection: after retrieval, decide whether the memory is decision-relevant for this task before it enters context.
 - Frame injected memories as past context, not instructions. The paper's AdaptiveMem inference-time instruction reduces the traps while preserving scores on standard memory benchmarks.
+- Test memory across at least five seeds, with a no-memory control and a policy change mid-stream. In DejaVuBench (arXiv 2612.10884, December 2026; nine models, streams of 6M to 35M new tokens) external memory cut exploration cost but did not consistently improve success, and pass-rate standard deviation across seeds reached 41 points with memory against at most 5 without. The failures included task-specific notes reused as general rules and stale notes after a policy change. One good run proves nothing.
+
+### 8. Lost writes to shared memory
+
+Parallel agents that edit the same page overwrite each other. In Anthropic's component study (vendor-reported), agents building one shared page kept only 41 of 57 contract facts; one writer per page, told to quote terms word for word, kept all 57 (both changes deserve credit).
+
+**Mitigations:**
+- One owner per memory page; everyone else proposes changes to the owner.
+- Append-only logs for parallel writers, merged by a single consolidation job.
+- Version checks on write, so an update against a stale copy fails instead of silently winning.
 
 ---
 
@@ -267,7 +291,7 @@ Conflicting memories (e.g., the user said "I like blue" last week but says "I li
 ### Q: Why is the "Context Window" alone insufficient for a staff-level Agent architecture?
 
 **Strong answer:**
-First, **Cost and Latency**: cache reads now cost 0.025x to 0.1x of base input, so a fully cached 1M-token prefix is no longer absurd (about $0.10 to $0.25 per turn on current Claude models: Sonnet 5.5 at $0.10 per 1M cached tokens since October 7, Opus 5.5 at $0.20, Fable 5.1 at $0.25). But misses bill at the full rate, OpenAI bills the whole request at long-context rates once input passes 272K, Claude Haiku 5.5 bills the whole request at 5x once the prompt passes 100K tokens (cache reads and writes count toward that length), and prefill latency still grows with length. Second, **Signal-to-Noise**: Large context windows suffer from context rot: the model gets distracted by irrelevant historical turns, and MemTrapBench showed that even relevant memories can distort reasoning. A Staff-level architecture uses **Selective Memory Retrieval** (RAG over history) to only pull in the 3-5 most relevant historical interactions, keeping the Reasoning Engine focused on the current sub-goal.
+First, **Cost and Latency**: cache reads now cost 0.025x to 0.1x of base input, so a fully cached 1M-token prefix is no longer absurd (about $0.10 to $0.20 per turn on current Claude models: Sonnet 5.5 at $0.10 per 1M cached tokens, Opus 5.5 and Fable 5.2 at $0.20). But misses bill at the full rate, OpenAI bills the whole request at long-context rates once input passes 272K, Claude Haiku 5.5 bills the whole request at 5x once the prompt passes 100K tokens (cache reads and writes count toward that length), and prefill latency still grows with length. Second, **Signal-to-Noise**: Large context windows suffer from context rot: the model gets distracted by irrelevant historical turns, and MemTrapBench showed that even relevant memories can distort reasoning. A Staff-level architecture uses **Selective Memory Retrieval** (RAG over history) to only pull in the 3-5 most relevant historical interactions, keeping the Reasoning Engine focused on the current sub-goal.
 
 ### Q: How would you design procedural memory for a production AI agent?
 
@@ -328,7 +352,7 @@ The trap to avoid is implicit consolidation through decay weights alone. It work
 
 **Strong answer:**
 
-I take it seriously rather than assuming a bug, because MemTrapBench (August 2026) found exactly this across five memory frameworks: correct, relevant memories caused reasoning fixation and belief distortion, and every strategy underperformed no memory. First I split the eval: retrieval quality, injection decisions, and end-to-end task success with and without memory, sliced by task type. Usually memory helps on personalization and continuity tasks and hurts on fresh reasoning tasks where a past answer anchors the model. Then I add an injection gate: retrieve candidates, but only inject when a cheap classifier or rule says the memory is decision-relevant to this task, and frame it as past context with a timestamp, not as instruction. I also consider moving curation to read time (Just-in-Time Memory style), so what is injected is selected for the current task rather than extracted at write time. Success is measured as task success with memory minus task success without it, per task class, and that delta goes on the dashboard next to recall.
+I take it seriously rather than assuming a bug, because MemTrapBench (August 2026) found exactly this across five memory frameworks: correct, relevant memories caused reasoning fixation and belief distortion, and every strategy underperformed no memory. First I split the eval: retrieval quality, injection decisions, and end-to-end task success with and without memory, sliced by task type. Usually memory helps on personalization and continuity tasks and hurts on fresh reasoning tasks where a past answer anchors the model. Then I add an injection gate: retrieve candidates, but only inject when a cheap classifier or rule says the memory is decision-relevant to this task, and frame it as past context with a timestamp, not as instruction. I also consider moving curation to read time (Just-in-Time Memory style), so what is injected is selected for the current task rather than extracted at write time. Success is measured as task success with memory minus task success without it, per task class, and that delta goes on the dashboard next to recall. I run each arm over at least five seeds, because DejaVuBench (December 2026) saw pass rates with memory vary by up to 41 points (standard deviation) between seeds, so a single comparison can point either way.
 
 ### Q: Your agent's memory store has 50M memories across 10K tenants. How do you guarantee cross-tenant isolation and what's your blast radius if isolation fails?
 
@@ -336,7 +360,7 @@ I take it seriously rather than assuming a bug, because MemTrapBench (August 202
 
 The architecture has five isolation layers:
 
-1. **Physical separation at the store layer**: per-tenant collections or shards, not metadata-filtered shared indexes. The shared-index-with-tenant-id pattern fails open under bugs, including encoding bugs: LangGraph's Postgres and SQLite stores joined namespace labels with "." so `("tenant.bob",)` and `("tenant", "bob")` collided, letting a caller who controlled a label read or delete another namespace's items (CVE-2026-115883, October 21, 2026; see [LangGraph persistence](../09-frameworks-and-tools/02-langgraph-orchestration.md#persistence-and-checkpointing)). Derive the tenant key from verified identity, never from a label the caller supplies.
+1. **Physical separation at the store layer**: per-tenant collections or shards, not metadata-filtered shared indexes. The shared-index-with-tenant-id pattern fails open under bugs, including encoding bugs: LangGraph's Postgres and SQLite stores joined namespace labels with "." so `("tenant.bob",)` and `("tenant", "bob")` collided, letting a caller who controlled a label read or delete another namespace's items (CVE-2026-115883, October 21, 2026; see [LangGraph persistence](../09-frameworks-and-tools/02-langgraph-orchestration.md#persistence-and-checkpointing)). CrewAI's default LanceDB memory had a similar hole, a filter injection that let an authenticated user read or delete other scopes when the app built scopes from tenant-influenced input (fixed in 1.15.29). Derive the tenant key from verified identity, never from a label the caller supplies.
 2. **Enforcement via service-account scoping**: the application code cannot opt out of tenant scope; the database role does not have visibility to other tenants.
 3. **Separate KV-cache prefix per tenant**: prevents cached prompts from leaking between tenants.
 4. **Per-tenant encryption keys**: cross-namespace bytes are unreadable even if returned by a bug.
@@ -385,7 +409,8 @@ The right framing: TTT-E2E moves memory governance from the storage layer to the
 - [MemGPT: Towards LLMs as Operating Systems (arXiv 2310.08560)](https://arxiv.org/abs/2310.08560)
 - [Anthropic Memory Tool documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)
 - [Anthropic: Introducing Agent Skills (October 2025)](https://www.anthropic.com/news/skills)
-- [Claude Dreams: offline memory consolidation (third-party explainer)](https://www.mindstudio.ai/blog/what-is-claude-dreaming-anthropic-agent-memory)
+- [Claude Dreams: offline memory consolidation (research preview documentation)](https://platform.claude.com/docs/en/managed-agents/dreams)
+- [Anthropic: The components of agent memory (November 2026)](https://www.anthropic.com/research/components-of-agent-memory)
 - [Zep: Temporal Knowledge Graph Architecture (arXiv 2501.13956)](https://arxiv.org/abs/2501.13956)
 - [Graphiti GitHub](https://github.com/getzep/graphiti)
 - [LangMem documentation](https://langchain-ai.github.io/langmem/)
@@ -403,6 +428,11 @@ The right framing: TTT-E2E moves memory governance from the storage layer to the
 - [Rethinking Memory Mechanisms of Foundation Agents (Feb 2026 survey)](https://arxiv.org/abs/2602.06052)
 - [Position: Episodic Memory is the Missing Piece (arXiv 2502.06975)](https://arxiv.org/pdf/2502.06975)
 - [Just-in-Time Memory: read-time curation of raw trajectories (arXiv 2609.27334, Sep 2026)](https://arxiv.org/abs/2609.27334)
+- [WikiTrace: lessons linked to their trajectories (arXiv 2611.14320, Nov 2026)](https://arxiv.org/abs/2611.14320)
+- [DejaVuBench: external memory over long work streams (arXiv 2612.10884, Dec 2026)](https://arxiv.org/abs/2612.10884)
+- [Skills rewritten without feedback (arXiv 2611.25534, Nov 2026)](https://arxiv.org/abs/2611.25534)
+- [Epoch AI: EBR-bench, learning from practice (Dec 2026)](https://epoch.ai/data-insights/ebr-bench-learning-from-practice)
+- [ARC Prize 2026 results and analysis (Dec 2026)](https://arcprize.org/blog/arc-prize-2026-results-analysis)
 - [MemTrapBench: memory-induced cognitive traps (arXiv 2608.20202, Aug 2026)](https://arxiv.org/abs/2608.20202)
 
 ### Safety, Poisoning, and Hallucinations

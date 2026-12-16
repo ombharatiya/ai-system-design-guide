@@ -130,7 +130,7 @@ flowchart LR
 
 - **The win is goodput, not peak throughput**: the request rate that meets both the TTFT and inter-token-latency SLOs. Prefill bursts stop stalling in-flight decodes. (vLLM's September 2026 disaggregated-serving guide frames it this way.)
 - **The cost is KV transfer**: Llama-3.1-70B in BF16 stores 320 KiB per token, so a 10K-token prompt hands decode about 3 GB, roughly 65 ms at 400 Gb/s added to TTFT. Short prompts often are not worth it; NVIDIA Dynamo 1.5 added a conditional bypass that sends them straight to decode.
-- **Cross-chip versions** put prefill on HBM GPUs and decode on SRAM or wafer-scale parts for premium-latency tiers: NVIDIA Rubin plus Groq 3 LPX (in production), AMD Helios plus Cerebras (announced, via Cerebras Cloud), and an Intel plus SambaNova blueprint.
+- **Cross-chip versions** put prefill on HBM GPUs and decode on SRAM or wafer-scale parts for premium-latency tiers: NVIDIA Rubin plus Groq 3 LPX (in production), AWS Trainium3 plus the SRAM-based decode chip in Trainium3SR (limited preview since December 1, 2026; Amazon reports up to 2,200 output tok/s on its Ergo model, against 400+ on Trainium3 alone), AMD Helios plus Cerebras (announced, via Cerebras Cloud), and an Intel plus SambaNova blueprint.
 - **Models are now designed around the split**: DeepSeek V4.1-Flash activates 8B parameters per token in prefill and 16B in decode.
 
 ---
@@ -245,12 +245,12 @@ Everything above still applies to self-hosted engines: vLLM, SGLang and llama.cp
 | Provider | What changed |
 |----------|--------------|
 | Anthropic | Since API version `2026-10-21` (October 21, 2026), any `temperature`, `top_p` or `top_k` returns 400 on every Claude model, even at its default value; all eight new SDK and CLI majors (Python, TypeScript, Go, Java, C#, PHP, Ruby and the ant CLI) send that version by default. Before it, the 400 applied to non-default values on Claude 4.7 and later models, and Python SDK 1.0 (August 20, 2026) had already removed the parameters from the Messages method signatures. On Bedrock the new version works only for Claude 4.7 and later. |
-| Google | Deprecated `temperature`, `top_p` and `top_k` in the Gemini API on July 21, 2026. Gemini 3.8 Flash replaces `thinking_budget` with `thinking_level` (`low`, `medium` default, `high`). |
-| OpenAI | GPT-6 Astra (September 3, 2026) accepts no custom `temperature` or `top_p` and returns no logprobs. |
+| Google | Deprecated `temperature`, `top_p` and `top_k` in the Gemini API on July 21, 2026. Gemini 3.8 Flash replaces `thinking_budget` with `thinking_level` (`low`, `medium` default, `high`). Gemini 4 Carbon (November 10, 2026) ignores the three sampling parameters rather than rejecting them, so a stale config fails silently. Gemini 4 Neon and Hydrogen add `xhigh` and default to `high`. |
+| OpenAI | GPT-6 Astra (September 3, 2026) accepts no custom `temperature` or `top_p` and returns no logprobs. GPT-6.2 (November 17) and GPT-6.3 Astra (December 11) take no sampling parameters either, and they drop the `none` effort level: the range is `low` to `max`. |
 
 The control surface is now **reasoning effort** (or thinking level), not the sampler. What that changes:
-- **Determinism**: code that sets `temperature=0` "for reproducibility" now breaks or is being phased out (a 400 on every Claude model under the current API version, unsupported on GPT-6 Astra, deprecated on Gemini), and it never guaranteed bit-identical output anyway. Batched GPU serving, MoE routing and floating-point reduction order make outputs vary run to run unless the engine runs a deterministic, batch-invariant mode at some throughput cost.
-- **Confidence signals**: logprob-based scoring for routing, abstention or human escalation does not work on Astra. Use calibrated classifiers, verifier passes or structured self-assessment instead, or a decision model that returns a typed answer with a probability (OpenAI's Decisions API, or native endpoints in vLLM and SGLang; see [Research Radar theme 16](../RESEARCH-RADAR.md#16-decision-models-typed-answers-with-probabilities)). Calibrate those probabilities on your own data: early papers find decision models underconfident.
+- **Determinism**: code that sets `temperature=0` "for reproducibility" now breaks or is being phased out (a 400 on every Claude model under the current API version, unsupported on GPT-6 Astra and GPT-6.2 and later, deprecated or ignored on Gemini), and it never guaranteed bit-identical output anyway. Batched GPU serving, MoE routing and floating-point reduction order make outputs vary run to run unless the engine runs a deterministic, batch-invariant mode at some throughput cost.
+- **Confidence signals**: logprob-based scoring for routing, abstention or human escalation does not work on these models. Use calibrated classifiers, verifier passes or structured self-assessment instead, or a decision model that returns a typed answer with a probability; see [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md). Fit those probabilities on your own labels, per question: decision models are miscalibrated in a direction that depends on the model and the question.
 - **Diversity**: best-of-n variety now comes from prompt variation, different models or the provider's own sampling, not from raising temperature.
 - **Abstraction layers**: wrappers that hard-code sampling parameters break when you switch to these models. Keep provider-specific parameters behind a thin, per-model config.
 
@@ -306,11 +306,11 @@ Result: if the target accepts 4, it adds 1 of its own: 5 tokens for one
         large forward pass (plus the drafter's cost)
 ```
 
-| Method | Where drafts come from | Status (October 2026) |
+| Method | Where drafts come from | Status (December 2026) |
 |--------|------------------------|-----------------------|
 | Draft model | Separate small model with the same tokenizer | Still supported; needs a matched small model |
 | EAGLE-3 | Lightweight head trained on the target's hidden states | Common choice for models without built-in heads |
-| MTP heads | Multi-token-prediction modules shipped with the model | DeepSeek V3 onward; MiMo-V2.6-Pro (5-layer MTP, 7 tokens per pass); Qwen3.8-Flash-Next (4B MTP module) |
+| MTP heads | Multi-token-prediction modules shipped with the model | DeepSeek V3 onward; MiMo-V2.6-Pro (5-layer MTP, 7 tokens per pass); Qwen3.8-Flash-Next (4B MTP module); Qwen4-35B-A3B (2B MTP) |
 | DSpark | DeepSeek's drafter, bundled in the checkpoint | DeepSeek-V4-Flash-DSpark and V4-Pro-DSpark (June 27, 2026) are the same checkpoints with a draft module attached; vLLM `method: "dspark"` with 7 speculative tokens |
 | DFlash 2 | Block-diffusion drafter that proposes a whole block in parallel | Inco AI, August 18, 2026; 2.7x to 3.4x on Qwen3.8-27B (vendor-reported); merged into SGLang, vLLM and llama.cpp August 19-27 |
 | N-gram, prompt lookup, suffix decoding | Substrings of the prompt or prior output | No extra model; strong for RAG, code edits and agent loops that repeat text |
@@ -320,8 +320,10 @@ Medusa heads, the 2024 favorite, are gone from vLLM: v0.33.0 (November 2, 2026) 
 **The batch-size catch.** Speculation spends extra compute to save bandwidth-bound decode steps. At low concurrency that compute is free; at high concurrency the GPU is already busy and every rejected draft token is waste, which is why the classic advice was "turn it off at large batch." vLLM's **adaptive verification** (August 14, 2026; extended in v0.30 to MTP, EAGLE-3 and DFlash drafters) scores each draft position's survival probability and admits only a global top-B set of draft slots per step. On DeepSeek-V4-Pro-0813 the first of 7 draft tokens survives over 70% of the time and the last under 10%; vLLM reports speculation staying beneficial up to concurrency 256.
 
 **Operational consequences:**
-- Publishers now ship drafters with the weights, so self-host throughput estimates should assume speculation is on, and eval parity checks should run through the same speculative path you serve.
+- Publishers now ship drafters with the weights (Tencent bundled a DFly2 drafter with both Hy4 releases in November 2026), so self-host throughput estimates should assume speculation is on, and eval parity checks should run through the same speculative path you serve.
 - MLPerf Inference v6.1 (September 2026) allows speculative decoding in the gpt-oss-120b Interactive scenario, so results on that test may include it.
+
+- Speculation widens the attack surface. A vLLM advisory (GHSA-55m4-88pw-2875, CVSS 7.5) let structured output combined with speculative decoding crash the engine on Model Runner V1; 0.34.0 fixed it.
 
 See [Speculative Decoding](../04-inference-optimization/03-speculative-decoding.md) for the full treatment.
 
@@ -373,11 +375,12 @@ For reasoning models, hidden thinking tokens stream before the first visible tok
 ### Speed Is a Priced Tier
 
 Providers now sell speed separately from the model:
-- **OpenAI**: Fast tier (renamed from Priority on July 30, 2026) at 2x Standard (2.5x on GPT-5.5); Ultrafast at 6x, GA on GPT-6 Astra since September 29, 2026 and on GPT-6.1 Sol for all API users since October 8 ($12/$60 per 1M). OpenAI previewed GPT-5.6 Sol Ultrafast on Cerebras at up to 750 output tok/s for select customers.
-- **Anthropic**: fast mode on Claude Opus 5.5 at $8/$40 per 1M (2x standard), out of research preview since October 15 and offered on the Claude API, Claude Models on Google Cloud (Anthropic managed), and Foundry's Azure-hosted deployments.
-- **Diffusion LMs** replace token-by-token decode with parallel refinement: Inception reports Mercury 2.5 at 1,107 tok/s on NVIDIA GPUs, at $0.20/$0.75 per 1M list.
+- **OpenAI**: Fast tier (renamed from Priority on July 30, 2026) at 2x Standard (2.5x on GPT-5.5); Ultrafast at 3x on GPT-6.2 through February 28, 2027 (GPT-6.2 Sol: $6/$30 per 1M), then 6x from March 1. GPT-6.1 Sol and GPT-6 Astra stay at 6x, and GPT-6.3 Astra has no Ultrafast at all, so a model upgrade can remove your speed tier.
+- **Anthropic**: fast mode at 2x standard on Claude Opus 5.5 ($8/$40 per 1M) and, since November 9, 2026, Claude Fable 5.2 ($16/$80, up to 2.5x output speed per Anthropic). Platform coverage differs by model, so check before you design around it.
+- **Slower for less**: OpenAI's background completion windows (public beta since November 17, 2026) cost 0.7x for a 2-hour target and 0.6x for 8 hours, and unlike Batch they cover the follow-up requests of a tool-calling agent. See [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
+- **Diffusion LMs** replace token-by-token decode with parallel refinement: Inception reports Mercury 2.5 at 1,107 tok/s on NVIDIA GPUs (Inception is shutting down this API after December 28, 2026).
 
-Latency is now a routing dimension: send the user-facing turn to a fast tier and background agent steps to Standard or Batch.
+Latency is now a routing dimension: send the user-facing turn to a fast tier, background agent runs to a 2-hour or 8-hour window, and independent offline calls to Batch.
 
 ### Total Latency
 
@@ -406,6 +409,8 @@ Higher batch sizes increase throughput but may increase per-request latency.
 Peak throughput and batch-1 speed both mislead on their own. **Goodput** is the request rate that meets your TTFT and ITL SLOs at the same time. When comparing engines or accelerators, compare **throughput-versus-interactivity Pareto curves** at your SLO, on traffic shaped like yours.
 
 SemiAnalysis's AgentX scenario (multi-turn, long-context agent traffic with high prefix reuse) shows how much the operating point matters. On DeepSeek V4 Pro it reports Vera Rubin NVL72 at about 67x GB300's throughput per TCO at 170 tok/s per user under ownership-cost assumptions, but only 62% more tokens than GB300 NVL72 at an 80 tok/s P90 SLA on 3-year rental pricing (analyst-reported). Same hardware, same model: a 67x headline or a 1.6x result, depending on the interactivity target and the cost basis you pick. The first independent run, Artificial Analysis's AA-AgentPerf (October 15, 2026), measured Rubin at only 1.14x to 1.45x GB300's peak throughput per megawatt depending on the model, with larger leads only at high per-user speeds. Ask for the whole curve, and who measured it, before accepting any accelerator claim.
+
+MLPerf now reports this way too. MLPerf Endpoints v1.0 (first results November 9, 2026) measures a live API endpoint and publishes a curve of at least 7 points for agentic workloads and 8 for others, instead of one peak number. Check each result's status: the Kimi K3 entry NVIDIA cites for more than 10x GB300 NVL72's throughput per watt, at 50 tokens/s per user, is labeled provisional.
 
 ---
 
@@ -507,7 +512,7 @@ async for event in sse_client.stream("/generate"):
 - Handle connection drops gracefully
 - Consider buffering for very fast generation
 - Some frameworks buffer by default; disable for streaming
-- Fail over only before the first token reaches the client; after that, a retry on another backend duplicates or contradicts output already shown. Gateways now implement this directly (Envoy AI Gateway 1.1's `streamIdleTimeout` moves to the next backend if no first token arrives)
+- Fail over only before the first token reaches the client; after that, a retry on another backend duplicates or contradicts output already shown. Gateways now implement this directly (Envoy AI Gateway 1.1's `streamIdleTimeout` moves to the next backend if no first token arrives). The exception is migration inside one deployment: with its Sidecar, NVIDIA Dynamo 1.7 moves in-flight requests to another worker running the same model when an engine dies
 
 ---
 
@@ -535,8 +540,8 @@ Unlike static batching, continuous batching injects new requests as soon as any 
 **Prefix Caching (vLLM automatic prefix caching, SGLang RadixAttention):**
 Caches the KV tensors of common prefixes (system prompts, tool definitions, few-shot examples, prior agent turns).
 - **TTFT reduction**: Prefill for the shared prefix is skipped, so savings scale with the shared fraction of the prompt. Agent loops with long, stable prefixes benefit most.
-- **Mechanism**: vLLM hashes fixed-size KV blocks into a chain keyed by everything before them; SGLang stores prefixes in a radix tree. Evicted blocks can spill down a tier chain: GPU HBM, then host DRAM, then disk, object storage or peer nodes.
-- **Security**: A shared prefix cache is a cross-tenant timing side channel, because a hit returns faster than a miss. Salt cache keys per tenant (vLLM `cache_salt`) and keep the engine patched: vLLM advisory GHSA-935w-9g4m-p28p, fixed in 0.30.0, found tool-continuation turns on one API path dropping the salt. Treat vLLM 0.32.0 as the floor (0.33.0 on hosts that load third-party repositories); the full advisory list and current floors live in [Serving Infrastructure](../04-inference-optimization/06-serving-infrastructure.md#operational-posture).
+- **Mechanism**: vLLM hashes fixed-size KV blocks into a chain keyed by everything before them (the default block grew from 16 to 64 tokens in 0.34.0, November 2026, so recheck any KV-aware router or external KV store that assumes 16); SGLang stores prefixes in a radix tree. Evicted blocks can spill down a tier chain: GPU HBM, then host DRAM, then disk, object storage or peer nodes.
+- **Security**: A shared prefix cache is a cross-tenant timing side channel, because a hit returns faster than a miss. Salt cache keys per tenant (vLLM `cache_salt`) and keep the engine patched: vLLM advisory GHSA-935w-9g4m-p28p, fixed in 0.30.0, found tool-continuation turns on one API path dropping the salt. As of December 16, 2026 treat vLLM 0.35.0 as the floor: 37 advisories name it as the patched version, including one where an integer wrap in CUDA kernels could expose another user's rows in the same batch (only once tokens times hidden size reaches 2^32). Even 0.35.0 still depends on orjson, which has unpatched critical bugs and no fixed release, so check transitive dependencies too (see [Patching the AI Stack](../12-security-and-access/03-patching-and-secure-defaults.md)). The full advisory list and current floors live in [Serving Infrastructure](../04-inference-optimization/06-serving-infrastructure.md#operational-posture).
 
 ### Multi-LoRA Serving
 
@@ -612,11 +617,12 @@ class RequestMetrics:
     cost_usd: float
 
 def calculate_cost(metrics: RequestMetrics) -> float:
-    # USD per 1M tokens, standard tier list prices as of November 2026.
+    # USD per 1M tokens, standard tier list prices as of December 2026.
     # Ignores cache-write premiums, batch discounts and long-context surcharges
     # (OpenAI above 272K input; Claude Haiku 5.5 above a 100K-token prompt).
     pricing = {
-        "gpt-6-sol": {"input": 2.00, "cached": 0.20, "output": 10.00},
+        # On GPT-6.2+, top-level `instructions` bill uncached even on a cache hit
+        "gpt-6.2-sol": {"input": 2.00, "cached": 0.10, "output": 10.00},
         "claude-sonnet-5-5": {"input": 2.00, "cached": 0.10, "output": 10.00},
     }
     rates = pricing[metrics.model]
@@ -679,7 +685,7 @@ Typical production settings:
 
 The key insight is that these work together. Temperature reshapes the distribution; top-p truncates it.
 
-The 2026 caveat: many hosted reasoning models no longer accept these parameters (under API version `2026-10-21` the Claude API rejects them on every model, even at default values; Google deprecated them in the Gemini API in July 2026; and GPT-6 Astra does not support them). On those models reasoning effort is the main lever, and the sampler settings are the provider's choice. The table above still holds for self-hosted engines.
+The 2026 caveat: many hosted reasoning models no longer accept these parameters (under API version `2026-10-21` the Claude API rejects them on every model, even at default values; Google deprecated them in the Gemini API in July 2026; and GPT-6 Astra and GPT-6.2 and later do not support them). On those models reasoning effort is the main lever, and the sampler settings are the provider's choice. The table above still holds for self-hosted engines.
 
 ### Q: How do you get reproducible outputs when the API no longer accepts temperature?
 
@@ -688,7 +694,7 @@ First, separate the goals. Bit-identical output was never guaranteed even at tem
 
 What I rely on instead:
 1. **Constrain the output space.** Structured outputs with a JSON schema, enums for classifications, and validators that reject and retry. Most "nondeterminism" complaints are about free-form text that did not need to be free-form.
-2. **Pin everything that moves.** Exact model ID, effort level, prompt version, tool definitions. Providers have fixed bugs under a stable model ID (OpenAI did this for GPT-6 Sol and Luna image understanding in September 2026), so rerun evals when the provider announces changes.
+2. **Pin everything that moves.** Exact model ID, effort level, prompt version, tool definitions. Providers have fixed bugs under a stable model ID (OpenAI did this for GPT-6 Sol and Luna image understanding in September 2026), and DeepSeek replaced the whole build behind `deepseek-flash` on October 17 and again on December 14. Both were in its changelog, but the API name pins nothing. Use dated IDs where they exist, and rerun evals when the provider announces changes.
 3. **Cache by input.** For identical requests, a response cache keyed on the normalized input returns the same answer and costs nothing.
 4. **Measure variance, not single runs.** Evals run each case several times and track pass rate and spread; a regression is a shift in the distribution.
 5. **Self-host when bit-exactness is a requirement** (audit replays, some regulated workflows): open weights, greedy decoding and an engine's deterministic, batch-invariant mode, accepting the throughput cost.

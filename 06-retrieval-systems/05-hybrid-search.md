@@ -1,6 +1,6 @@
 # Hybrid Search
 
-Hybrid search combines dense (semantic) and sparse (keyword) retrieval to get the benefits of both. It is the baseline for production RAG: Elasticsearch's `rrf` and `linear` retrievers, OpenSearch hybrid search, Weaviate, Qdrant, Milvus, and Azure AI Search all ship native hybrid pipelines out of the box. Pinecone added BM25 full-text search (GA September 9, 2026), but each request ranks by one scoring type, so you fuse lexical and vector results client-side.
+Hybrid search combines dense (semantic) and sparse (keyword) retrieval to get the benefits of both. It is the baseline for production RAG: Elasticsearch's `rrf` and `linear` retrievers, OpenSearch hybrid search, Weaviate, Qdrant, Milvus, and Foundry IQ (formerly Azure AI Search) all ship native hybrid pipelines out of the box. Pinecone added BM25 full-text search (GA September 9, 2026), but each request ranks by one scoring type, so you fuse lexical and vector results client-side.
 
 ## Table of Contents
 
@@ -26,11 +26,11 @@ Neither dense nor sparse retrieval is universally better. Each excels at differe
 | Query Type | Example | Better Retrieval |
 |------------|---------|------------------|
 | Conceptual | "How do transformers learn?" | Dense |
-| Keyword-specific | "GPT-4 API rate limits" | Sparse |
+| Keyword-specific | "GPT-6.2 API rate limits" | Sparse |
 | Named entities | "John Smith's research on BERT" | Sparse |
 | Acronyms/codes | "What does HTTP 429 mean?" | Sparse |
 | Paraphrased | "How to make AI faster" vs "LLM optimization" | Dense |
-| Mixed | "What is the cost of GPT-4o API?" | Hybrid |
+| Mixed | "What does the GPT-6.2 Sol API cost?" | Hybrid |
 
 **Nuance**: Dense-only retrieval fails on technical documentation where specific version numbers and function names carry 90% of the information value.
 
@@ -303,7 +303,7 @@ def z_score_normalize(results: list[Result]) -> list[Result]:
 | Relative Score | Yes | Partially | Medium |
 | Learned | Yes | Yes | High |
 
-**Where the engines stand:** Elasticsearch fuses with the `rrf` retriever or the score-based `linear` retriever. Weaviate defaults to relative-score fusion. Qdrant offers RRF and distribution-based score fusion in the Query API. Milvus 3.0.1 added weighted RRF, which keeps RRF's scale-independence while letting you favor one arm.
+**Where the engines stand:** Elasticsearch fuses with the `rrf` retriever or the score-based `linear` retriever. Weaviate defaults to relative-score fusion. Qdrant offers RRF and distribution-based score fusion in the Query API. Milvus 3.0.1 added weighted RRF, which keeps RRF's scale-independence while letting you favor one arm. OpenSearch 3.10 (November 16, 2026) lets a `hybrid` query normalize and combine scores in the query body, with no separate search pipeline, and nest inside `bool` and `dis_max`; run 3.10.1 or later for the [JDK fix](04-vector-databases.md#patching).
 
 ---
 
@@ -337,7 +337,7 @@ naver/splade-v3 is gated and licensed CC BY-NC-SA 4.0 (non-commercial), as is th
 
 **When to use SPLADE over BM25 + Dense Hybrid:** SPLADE produces a sparse vector that can be stored in modern vector databases (like Milvus or Qdrant) alongside the dense vector, enabling hybrid search in a single pass without a separate Elasticsearch or BM25 index. Stick to BM25 if your dataset has extremely rare, non-linguistic tokens (like unique serial numbers) that a neural model might not have seen during training.
 
-**Sparse indexes caught up.** Learned sparse vectors have far more non-zero terms per document than BM25, which used to make them slow on inverted indexes built for keyword search. Milvus 3.0 rebuilt its sparse index around SINDI, Block-Max WAND and Block-Max MaxScore; Milvus reports the compressed BM25 index at roughly a third of its 2.6 size and SINDI at up to about 10x the QPS of MaxScore on learned sparse vectors (vendor benchmarks).
+**Sparse indexes caught up.** Learned sparse vectors have far more non-zero terms per document than BM25, which used to make them slow on inverted indexes built for keyword search. Milvus 3.0 rebuilt its sparse index around SINDI, Block-Max WAND and Block-Max MaxScore; Milvus reports the compressed BM25 index at roughly a third of its 2.6 size and SINDI at up to about 10x the QPS of MaxScore on learned sparse vectors (vendor benchmarks). Qdrant 1.20.3 (December 1, 2026) made sparse search 1.7x to 4.9x faster (project-reported).
 
 ---
 
@@ -412,6 +412,15 @@ def hybrid_search_weaviate(
 ---
 
 ## Tuning and Optimization
+
+### Fix the Lexical Baseline First
+
+Before you credit dense retrieval with a win, check that the keyword arm got a fair test. A November 2026 study of code search (Repo-Premium, arXiv 2611.20455, 91 repositories, six languages) found that much of dense retrieval's lead over BM25 came from evaluation choices, such as chunking files for BM25 and counting edited tests as relevant, and from queries that lacked the code's identifiers. Expanding the query with identifiers written by an LLM let BM25 match dense retrieval in every Python pool.
+
+In practice:
+- Index whole files for BM25, or tune its chunk size separately. The dense arm's chunks are not automatically right for the sparse arm.
+- For code and technical search, have a small model add likely identifiers (function names, flags, error codes) to the keyword query.
+- Then fuse. The study's own advice is still dense plus BM25, not one instead of the other.
 
 ### Alpha Tuning
 
@@ -619,7 +628,9 @@ The alpha parameter controls the balance (typically alpha for dense weight):
 - Formal et al. "SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking" (2021/2025)
 - Weaviate Hybrid Search: https://weaviate.io/developers/weaviate/search/hybrid
 - Qdrant Hybrid Search: https://qdrant.tech/documentation/concepts/hybrid-queries/
-- [Elasticsearch release notes (9.5)](https://www.elastic.co/docs/release-notes/elasticsearch)
+- [Elasticsearch release notes](https://www.elastic.co/docs/release-notes/elasticsearch)
+- [OpenSearch version history](https://docs.opensearch.org/latest/version-history/)
+- [Repo-Premium: code search baselines (arXiv 2611.20455, Nov 2026)](https://arxiv.org/abs/2611.20455)
 - [Pinecone full-text search GA (Sep 2026)](https://www.pinecone.io/blog/full-text-search-generally-available/)
 - [Milvus 3.0.0 release notes (July 2026)](https://github.com/milvus-io/milvus/releases/tag/v3.0.0)
 

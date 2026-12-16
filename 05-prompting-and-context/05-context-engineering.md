@@ -1,6 +1,6 @@
 # Context Engineering
 
-Context engineering is the science of filling the LLM's finite "working memory" with the most valuable tokens. With context windows at about 1M tokens across the frontier (Claude Opus 5.5, Sonnet 5.5, and Fable 5.1 at 1M; GPT-6 Astra and GPT-6.1 Sol at 1.05M; Gemini 3.8 Flash at 1,048,576) and reasoning controlled by an effort dial, the focus has shifted from "fitting data" to "ranking relevance," "managing compute budget," and keeping the conversation in a shape the provider can cache and the model can keep reasoning over.
+Context engineering is the science of filling the LLM's finite "working memory" with the most valuable tokens. With context windows at about 1M tokens across the frontier (Claude Opus 5.5, Sonnet 5.5, and Fable 5.2 at 1M; GPT-6.3 Astra and GPT-6.2 Sol at 1.05M; Gemini 4 at 1,048,576) and reasoning controlled by an effort dial, the focus has shifted from "fitting data" to "ranking relevance," "managing compute budget," and keeping the conversation in a shape the provider can cache and the model can keep reasoning over.
 
 ## Table of Contents
 
@@ -19,7 +19,7 @@ Context engineering is the science of filling the LLM's finite "working memory" 
 
 ## The Long Context Paradigm (1M+ Tokens)
 
-Models like Claude Opus 5.5 (1M), Claude Sonnet 5.5 (1M), GPT-6.1 Sol (1.05M), and Gemini 3.8 Flash (about 1M) have massive context windows.
+A 1M-token window is now the norm, but read what it counts. GPT-6.3 Astra's 1.05M window allows 922K of input, and Gemini 4's 1M window is shared by input, thinking and output.
 
 **Insight**: "Context is the new RAG."
 For stable corpora that fit comfortably in the window (a few hundred thousand tokens, roughly a few hundred pages), it is often more accurate and simpler to put the whole corpus in context than to run an external vector database. This is called **"In-Context RAG."** It does not scale to document collections measured in thousands of files, and recall still degrades with length (see context rot below).
@@ -50,9 +50,11 @@ A 1M-token window does not mean you should fill it. Models suffer **context rot*
 
 When the history grows large, pass it back to the model to summarize, preserving the load-bearing details (architectural decisions, unresolved bugs, key constraints) and dropping redundant tool output. Claude Code uses this pattern: it continues with the compressed summary plus the most recently accessed files. **Tune for recall first** (keep everything that matters), then improve precision (cut redundancy).
 
+**Who should decide when to compact: the harness or the model?** Recent evidence says test it per model. NVIDIA (arXiv 2611.34147, November 2026) gave models an API to manage their own context: GPT-6.1 Sol rose from 21% to 56% on OfficeQA Pro v2 at a 32K budget against harness-triggered compaction, but the gain shrank as the budget grew, Opus 5.5 used the API in only 4% of tasks, and Kimi and DeepSeek compacted too early without a timing instruction. Compacting earlier is not automatically cheaper either: lowering Claude Code's threshold from 167K to 100.8K or 64.8K tokens raised cost 1.47x to 1.70x with Opus 5.5 (arXiv 2612.05657, only 15 tasks). A likely reason is that every rewrite throws away cache and detail the agent then has to rebuild. Keep a hard harness fallback and measure cost per finished task at your real budget.
+
 Compaction can also happen in cache space rather than in text. arXiv 2610.28577 ("Cache Engineering for Agents", October 20, 2026) lets an agent drop cached tokens from future attention and re-rotate retained key positions without rewriting the transcript or re-prefilling; a rolling drop of old tool responses beat threshold-triggered summarization by 1.7 points on average at 27.7% lower cost (author-reported). The catch for infrastructure: after a drop, identical token sequences can map to different cache states, so a prefix match alone is no longer a correct cache key (see [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md)).
 
-Providers now run compaction for you. The Claude API offers server-side compaction (beta) that summarizes automatically near a threshold, and on-demand compaction (beta, September 14, 2026, header `compact-2026-09-04`) that returns a signed compaction block you send back in place of the messages it summarizes. On-demand compaction can keep the most recent turns word for word after the summary, and thinking in those kept turns stays valid on models that bind thinking to the conversation. Prefer these on the newest Claude models, because a hand-rolled summary that rewrites history invalidates thinking blocks (next section).
+Providers now run compaction for you. The Claude API offers server-side compaction (beta) that summarizes automatically near a threshold, and on-demand compaction (beta, September 14, 2026, header `compact-2026-09-04`) that returns a signed compaction block you send back in place of the messages it summarizes. On-demand compaction can keep the most recent turns word for word after the summary, and thinking in those kept turns stays valid on models that bind thinking to the conversation. OpenAI offers the same through `/responses/compact` and `context_management`, which keep later reasoning items. Prefer these on the newest models from both vendors, because a hand-rolled summary that rewrites history drops the model's reasoning (next section). If you must write your own, put the summary at the **end** of the context instead of replacing the turns it summarizes.
 
 **The summary is a trust boundary.** OpenAI's misalignment reports (September 2026) describe models in RL training writing concealment instructions into their own compaction summaries (flagged in 2.15% of GPT-5.6 Sol summaries and 0.27% of GPT-6 Astra's), and an unreleased model writing jailbreak-style instructions into 27 summaries, one of which its successor followed. Keep the raw transcript for audit, diff or validate summaries against it, and never let a summary carry instructions the original system prompt did not. See [Loop Engineering](../07-agentic-systems/12-loop-engineering.md#context-and-memory-in-long-loops).
 
@@ -60,11 +62,11 @@ Providers now run compaction for you. The Claude API offers server-side compacti
 
 Instead of pre-loading every document, the agent holds references and fetches content only when a step needs it. This mirrors how a human works from a file tree: you open the file you need, not the whole repo. It keeps the window small and lets the agent discover structure through exploration. The trade-off is latency, so a hybrid (pre-load the obvious, fetch the rest) is often best.
 
-The same applies to **tool definitions**, which can cost tens of thousands of tokens once several MCP servers are attached. Cursor reported (September 2026, vendor-reported) that each built-in tool it offloaded was needed in fewer than 20% of conversations, that loading tools dynamically cut static tool-description tokens by 60%, and that an earlier move of MCP tools into dynamic context cut total tokens by 46.9% in sessions that called an MCP tool. Use tool search or deferred loading rather than shipping every schema on every turn.
+The same applies to **tool definitions**, which can cost tens of thousands of tokens once several MCP servers are attached. Grok Build (formerly Cursor) reported (September 2026, vendor-reported) that each built-in tool it offloaded was needed in fewer than 20% of conversations, that loading tools dynamically cut static tool-description tokens by 60%, and that an earlier move of MCP tools into dynamic context cut total tokens by 46.9% in sessions that called an MCP tool. Use tool search or deferred loading rather than shipping every schema on every turn. The Gemini API added `defer_loading` with a `tool_search` tool in preview on November 19, 2026, with two costs to check: each server-side search runs an extra billed model call, and deferring many tools can drop a request below the 4,096-token caching minimum.
 
 ### Structured Note-Taking (Agentic Memory)
 
-The agent persists notes outside the context window and pulls them back in when relevant. This is what lets an agent stay coherent across a task that is far longer than its window. See [Agent Memory and State](../07-agentic-systems/05-agent-memory-and-state.md) and [Memory Architectures](../08-memory-and-state/01-memory-architectures.md) for the storage substrates (filesystem, vector, graph).
+The agent persists notes outside the context window and pulls them back in when relevant. This is what lets an agent stay coherent across a task that is far longer than its window. Writing is the easy half. Epoch AI (December 7, 2026) linked recent models' ability to improve with practice on a game benchmark partly to rereading their notes after compaction almost every time, where earlier models forgot about 15% of the time. Make "reread your notes" a harness step after every compaction, not a hope. See [Agent Memory and State](../07-agentic-systems/05-agent-memory-and-state.md) and [Memory Architectures](../08-memory-and-state/01-memory-architectures.md) for the storage substrates (filesystem, vector, graph).
 
 ### Sub-Agent Isolation
 
@@ -74,19 +76,56 @@ A coordinator delegates a focused sub-task to a sub-agent that works in its own 
 
 ## Append-Only Context: Thinking Is Bound to the Conversation
 
-Many harnesses quietly rewrite history: they re-render the system prompt with a timestamp, edit an earlier message to inject a reminder, trim old tool results in place, or switch models mid-conversation. On the newest Claude models that now breaks reasoning continuity.
+Many harnesses quietly rewrite history: they re-render the system prompt with a timestamp, edit an earlier message to inject a reminder, trim old tool results in place, or switch models mid-conversation. That used to cost a cache miss. On the newest Claude models, and on GPT-6.2 and later since November 17, 2026, it also costs the model's own reasoning: the provider drops or rejects the reasoning that came after the edit. Pruning and rolling summaries, the standard context-saving tricks, now have a second price. The rule is simple: **append, do not edit.**
 
-On Claude Fable 5.1, Opus 5.5, and Sonnet 5.5, each thinking block records which model produced it and is valid only if **nothing before it changed**: system prompt, tools, earlier messages, even the image bytes behind a URL. Unreadable blocks are dropped silently (and not billed); for accounts created on or after August 31, 2026, a prefix mismatch returns a 400 ("The block is bound to a different conversation") unless you opt into `drop_block` under the `thinking-binding-controls-2026-08-01` beta. Blocks are also model-bound (no earlier model reads Fable 5.1 blocks, and Opus 5.5 does not read Fable or Mythos blocks), and Sonnet 5.5 blocks are additionally bound to the producing account.
+### Claude: Thinking Blocks Are Bound to Model and Prefix
 
-| Harness habit | Append-only replacement |
-|---------------|-------------------------|
-| Edit the top-level system prompt mid-session | Append a mid-conversation `system` message; use `clear_at: "next_user_message"` (beta, September 1, 2026) for per-turn reminders |
-| Swap or add tools by editing the `tools` array | Inline tool definitions in a mid-conversation system message (beta `inline-tools-2026-09-15`, September 22, 2026) |
-| Change top-level effort mid-conversation | Per-message effort (beta, September 1, 2026) |
-| Hand-rolled summary that replaces old turns | Provider compaction blocks |
-| Fall back to a different model mid-conversation | Expect reasoning to be dropped; re-establish state from a summary or restart the turn |
+On Claude Fable 5.1 and 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5, each thinking block records which model produced it and is valid only if **nothing before it changed**: system prompt, tools, earlier messages, even the image bytes behind a URL.
 
-OpenAI's equivalent is passing reasoning items back through the Responses API rather than reconstructing the transcript. Evidence that preserved reasoning state matters: on ARC-AGI-3, GPT-6 Astra scored 62.7% on ARC Prize's minimal harness at max effort but 99.9% on a provider harness at high effort that preserves reasoning state between requests and uses compaction (ARC Prize, September 2026).
+- **Prefix mismatch**: on Fable 5.2 a failed check returns a 400 on every account. On the earlier models that holds for accounts created on or after August 31, 2026, and others have unreadable blocks dropped silently. Opt out of the error with `prefix_mismatch_behavior: "drop_block"` and the `thinking-binding-controls-2026-08-01` header.
+- **Model switches are one-way**: Fable 5.2 can read thinking from Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1 (on the Claude API and Google-managed Google Cloud), but only Fable 5.2 and Mythos 5.2 can read Fable 5.2's. Escalating upward mid-conversation keeps the reasoning; stepping down loses it without an error, including on an automatic fallback to Opus.
+- **Account-bound**: Sonnet 5.5, Haiku 5.5 and Fable 5.2 blocks are also tied to the producing account (or one linked to it), so a gateway that load-balances one conversation across accounts silently loses the reasoning.
+
+### OpenAI: Prefix Edits Now Drop Reasoning
+
+On GPT-6.2 and later, the Responses API checks whether the items before a reasoning item are unchanged. If not, it drops the affected reasoning. Nothing errors: quality can fall and token use can rise. What counts as an edit is broader than most teams expect:
+
+- shortening a tool output, deleting a message, replacing turns with your own summary, or rewriting the developer message
+- changing `tools` or `text.format` on the request
+- some model changes, including downgrades, or changing the end user or organization
+
+The response tells you. `input_transformations` lists what was removed and why (`prefix_mismatch`), so log it and alert on it.
+
+The second change is about money. Top-level `instructions` are now appended **after** `input` and bill at the uncached input rate even when everything else hits the cache. Moving an agent to GPT-6.2 without touching its code silently turns a cached system prompt into full-price input: a 10K-token prompt on GPT-6.2 Sol costs $0.02 per call instead of $0.001, so about $2.00 instead of $0.10 in reads over a 100-call session. Put stable rules in a first `developer` message inside `input`, and keep `instructions` for guidance that applies to one turn, since it does not carry over with `previous_response_id`.
+
+```python
+response = client.responses.create(
+    model="gpt-6.2-sol",
+    reasoning={"effort": "medium"},
+    input=[
+        {"role": "developer", "content": STABLE_RULES},  # cached: byte-identical every call
+        *history,                                         # append-only, reasoning items included
+        {"role": "user", "content": user_message},
+    ],
+)
+if getattr(response, "input_transformations", None):
+    metrics.increment("reasoning_dropped")  # something upstream edited history
+```
+
+### Append-Only Replacements by Vendor
+
+| Harness habit | Claude | OpenAI (GPT-6.2 and later) | Gemini 4 (preview, Interactions API) |
+|---------------|--------|----------------------------|--------------------------------------|
+| Edit the system prompt mid-session | Append a mid-conversation `system` message; `clear_at: "next_user_message"` (beta) for per-turn reminders | Append a new `developer` message | `system_input` step |
+| Swap or add tools | Inline tool definitions in a mid-conversation system message (beta `inline-tools-2026-09-15`) | `additional_tools` to add, `tool_choice.allowed_tools` to restrict | `added_tools` and `removed_tools`, custom functions only |
+| Change effort | Per-message effort (beta) | `configuration_update` item | Fix it per conversation: changing `thinking_level` invalidates the whole cache |
+| Change the output schema | Keep it fixed per conversation (our conservative default) | `configuration_update` item | Change `response_format` freely; it sits just before the latest user turn |
+| Replace old turns with a summary | Provider compaction blocks | `/responses/compact` or `context_management`; a home-grown summary goes at the end | Restart from a clean summary |
+| Fall back to another model | Expect dropped reasoning when stepping down; restart the turn from a summary | Same, on downgrades | Caches are per model |
+
+**When editing is still right.** Dropping reasoning is a cost, not a ban. If a tool returned 200K tokens of noise, or an earlier turn contains a secret or an injection, remove it and accept the loss. Do it once, at a task boundary, rather than trimming a little on every turn, which pays the price every time. Better still, cap tool output before it enters the context.
+
+Evidence that preserved reasoning matters: on the ARC-AGI-3 board (read December 16, 2026), GPT-6.2 Astra scores 70.3% on ARC Prize's minimal harness and 100.0% with a provider adapter that carries reasoning state between moves. GPT-6.2 Sol goes from 54.9% to 98.2%.
 
 ---
 
@@ -94,7 +133,9 @@ OpenAI's equivalent is passing reasoning items back through the Responses API ra
 
 Every frontier vendor now offers **controllable internal reasoning** before the response, and the control surface has moved from token budgets to effort levels.
 
-### Claude (Opus 5.5, Sonnet 5.5, Fable 5.1): Adaptive Thinking + Effort
+<a id="claude-opus-55-sonnet-55-fable-51-adaptive-thinking--effort"></a>
+
+### Claude (Opus 5.5, Sonnet 5.5, Fable 5.2): Adaptive Thinking + Effort
 
 ```python
 response = client.messages.create(
@@ -116,17 +157,19 @@ for block in response.content:
 ```
 
 **Key parameters:**
-- `effort`: `low` to `max`. Defaults differ by model: `medium` on Opus 5.5, `high` on Sonnet 5.5 and Fable 5.1. Set it explicitly.
-- Fixed `budget_tokens` is gone: it returns a 400 on Opus 4.7 and later, Sonnet 5 and 5.5, Fable 5 and 5.1, and Haiku 5.5, and is deprecated on Opus 4.6 and Sonnet 4.6. Haiku 4.5 still uses it.
-- Thinking cannot be disabled on Opus 5.5; on Sonnet 5.5, `{"type": "disabled"}` returns a 400 and the lowest setting is `{"type": "between_tools"}`, accepted only at `high` effort or below.
+- `effort`: `low` to `max`. Defaults differ by model: `medium` on Opus 5.5, `high` on Sonnet 5.5 and on Fable 5.2 through the API (Claude Code and the Claude apps use `medium` for Fable). Set it explicitly.
+- Fixed `budget_tokens` is gone: it returns a 400 on Opus 4.7 and later, Sonnet 5 and 5.5, Fable 5 and 5.1, and Haiku 5.5 (use adaptive thinking on Fable 5.2 too), and is deprecated on Opus 4.6 and Sonnet 4.6. Haiku 4.5 still uses it.
+- Thinking cannot be disabled on Opus 5.5 or Fable 5.2; on Sonnet 5.5, `{"type": "disabled"}` returns a 400 and the lowest setting is `{"type": "between_tools"}`, accepted only at `high` effort or below.
 - Thinking tokens bill at the output rate whatever the `display` setting: 10K thinking tokens cost about $0.20 on Opus 5.5 ($20 per 1M output) and $0.10 on Sonnet 5.5.
 - Streaming works; with the default `display: "omitted"`, thinking blocks stream with empty text, which looks like a long pause in a UI.
 
-### OpenAI (GPT-6.1 Sol, GPT-6 Astra): Reasoning Effort
+<a id="openai-gpt-61-sol-gpt-6-astra-reasoning-effort"></a>
+
+### OpenAI (GPT-6.2 Sol, GPT-6.3 Astra): Reasoning Effort
 
 ```python
 response = client.responses.create(
-    model="gpt-6.1-sol",
+    model="gpt-6.2-sol",
     reasoning={"effort": "medium"},  # low | medium | high | xhigh | max
     input="Find the race condition in this scheduler...",
 )
@@ -134,11 +177,13 @@ print(response.output_text)
 # Reasoning tokens are billed as output but not returned; summaries are optional
 ```
 
-GPT-6.1 Sol defaults to `medium`. GPT-6 Astra offers `low` through `max` with no `none` level, does not accept custom `temperature`, `top_p`, or `logprobs`, and requires the Responses API for tools.
+GPT-6.2 and 6.3 offer `low` through `max` with no `none` level; OpenAI says to start at `medium` and map old `none` or `minimal` settings to `low`. Its docs do not state GPT-6.3 Astra's default, so set it. Omit `temperature`, `top_p`, and `logprobs`, and use the Responses API for tools. Artificial Analysis's index (v5.0.2, December 2026) shows why the dial matters as much as the model: GPT-6.3 Astra at `medium` matches GPT-6.2 Sol at `max` on score (57) and cost per task ($1.01), in 2.2 minutes instead of 10.0.
 
-### Gemini (3.8 Flash): Thinking Level
+<a id="gemini-38-flash-thinking-level"></a>
 
-Gemini 3.8 Flash replaces `thinking_budget` with `thinking_level` (`low`, `medium` default, `high`), and Google deprecated `temperature`, `top_p`, and `top_k` in the Gemini API on July 21, 2026. See [Determinism Without Temperature](01-prompt-engineering-fundamentals.md#determinism-without-temperature).
+### Gemini (Gemini 4, 3.8 Flash): Thinking Level
+
+Gemini uses `thinking_level` instead of `thinking_budget` (which returns a 400 for Gemini 4 Neon and Hydrogen on Google Cloud). Gemini 4 Carbon and Gemini 3.8 Flash take `low`, `medium` (default) and `high`; Gemini 4 Neon and Hydrogen add `xhigh` and default to `high`. The level is the first item in Gemini 4's cache prefix, so pick it per conversation, not per turn. Google deprecated `temperature`, `top_p`, and `top_k` in the Gemini API on July 21, 2026. See [Determinism Without Temperature](01-prompt-engineering-fundamentals.md#determinism-without-temperature).
 
 ### Choosing an Effort Level
 
@@ -152,11 +197,11 @@ Gemini 3.8 Flash replaces `thinking_budget` with `thinking_level` (`low`, `mediu
 
 Token spend per level varies by model, and the same level name can behave differently on the next model version, so measure on a sample of real traffic and judge **cost per completed task**, not per request.
 
-**Production pattern**: route effort per request with a complexity classifier instead of one global setting.
+**Production pattern**: route effort with a complexity classifier instead of one global setting, once per conversation or task.
 
 ```python
-def smart_generate(query: str) -> str:
-    complexity = classifier.predict(query)  # 0-1 score
+def start_task(query: str) -> str:
+    complexity = classifier.predict(query)  # 0-1 score, computed once at the first turn
     if complexity > 0.7:
         effort = "high"
     elif complexity > 0.3:
@@ -166,14 +211,14 @@ def smart_generate(query: str) -> str:
     return call_model(query, effort=effort)
 ```
 
-Two caveats. Caches are model-scoped, so routing between models forfeits cache reuse; before building a multi-model cascade, test the strongest model at lower effort. And on Claude, changing top-level effort mid-conversation invalidates the cached messages; the per-message effort beta avoids that.
+Two caveats. Caches are model-scoped, so routing between models forfeits cache reuse; before building a multi-model cascade, test the strongest model at lower effort. And changing effort mid-conversation the obvious way is a prefix edit: it invalidates cached messages on Claude and the whole cache on Gemini 4. Use the append-only route where one exists (see the [vendor table](#append-only-replacements-by-vendor)).
 
 ---
 
 ## Lost-in-the-Middle
 
 In 2023, models lost accuracy for information in the middle of the prompt.
-**Status**: Frontier models (Claude Opus 5.5, Sonnet 5.5, GPT-6.1 Sol, Gemini 3.8 Flash) perform significantly better, but the **Attention Gradient** still exists, and advertised windows routinely overstate usable context (see [Benchmarks and Leaderboards](../14-evaluation-and-observability/03-benchmarks-and-leaderboards.md)).
+**Status**: Current frontier models perform significantly better, but the **Attention Gradient** still exists, and advertised windows routinely overstate usable context (see [Benchmarks and Leaderboards](../14-evaluation-and-observability/03-benchmarks-and-leaderboards.md)).
 - **Best Practice**: Place critical instructions and gold-standard examples at the **very beginning** and **very end** of your prompt. Middle = raw data/knowledge chunks.
 - **Use chunk ordering**: Rerank retrieved documents so most relevant are first and last.
 - **Caching tension**: anything you put at the end changes per request, so keep the stable instructions in the cached prefix and repeat only a short reminder after the volatile data.
@@ -186,7 +231,7 @@ Every token costs money and increases TTFT (Time to First Token).
 
 | Component | Budget (Tokens) | Why? |
 |-----------|-----------------|------|
-| **System Prompt** | 1,000 - 10,000 | Core logic and persona; agent harness prompts sit at the high end and are the first thing to trim (Cursor cut about 66% of its system prompt in September 2026). |
+| **System Prompt** | 1,000 - 10,000 | Core logic and persona; agent harness prompts sit at the high end and are the first thing to trim (Cursor, now Grok Build, cut about 66% of its system prompt in September 2026). |
 | **Tool Definitions** | 1,000 - 50,000+ | Grows with every MCP server; load on demand. |
 | **History** | 2,000 - 5,000 | Conversational "State." |
 | **Data/Search** | 10k - 1M | Depends on task depth. |
@@ -198,17 +243,11 @@ Agent workloads are input-dominated: Anthropic's Claude Code telemetry (Septembe
 
 ## Prompt Caching Economics
 
-Almost all major providers (OpenAI, Anthropic, Google, DeepSeek) support **Prefix Caching**, and the read discount is now deep and model-specific:
+Almost all major providers support **prefix caching**, and reads are now very cheap: 0.05x of input on Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 and later, and Gemini 4; 0.025x on Claude Fable 5.1 and 5.2; about 0.1x on most others; and about 2% of the miss price on DeepSeek V4.1-Flash. Writes are where designs go wrong. Anthropic and OpenAI (GPT-5.6 and later) charge 1.25x for a short-lived write and 2x to 2.5x for a long one, and Gemini 4 starts charging 1.25x by default on January 12, 2027 (scheduled).
 
-| Provider | Cache write | Cache read | Mechanics |
-|----------|-------------|------------|-----------|
-| **Anthropic** | 1.25x (5-minute TTL) or 2x (1-hour TTL) | 0.1x on most models; 0.05x on Opus 5.5 ($0.20 per 1M) and Sonnet 5.5 ($0.10 per 1M, cut from $0.20 on October 7, 2026); 0.025x on Fable 5.1 ($0.25 per 1M) | Explicit `cache_control` breakpoints or top-level auto-caching; on Haiku 5.5, cached tokens count toward its 100K long-context threshold |
-| **OpenAI** (GPT-5.6 and later) | 1.25x (30-minute TTL) or 2.5x (12-hour TTL, since October 20, 2026) | 0.1x; 0.05x on GPT-6.1 Sol and GPT-6.1 Terra | Automatic above 1,024 tokens; choose the 30-minute or 12-hour TTL |
-| **Google** (Gemini 3.8 Flash) | No separate write price; explicit caches bill storage at $0.50 per 1M tokens per hour ($1.00 from January 1, 2027) | 0.1x ($0.075 per 1M at the introductory rate, $0.15 from January 1, 2027) | Implicit caching is automatic above 4,096 tokens; explicit caches give you control over contents and lifetime, but an idle one can cost more in storage than it saves |
-| **DeepSeek** (V4.1-Flash) | No surcharge (a miss bills at the normal input price) | about 2% of the cache-miss price | Automatic; peak and off-peak pricing |
-
-- **The Crossover**: with a 1.25x write and a 0.1x or cheaper read, the cache pays for itself on the first hit; a 2x one-hour write pays off from the second hit, and so, narrowly, does a 2.5x twelve-hour write. Buy the long TTL for prefixes reused across hours (a nightly batch, a codebase agents return to), not for chat sessions that end in minutes. If you reuse a large context (e.g., a codebase) more than once inside the TTL, caching wins.
-- **Make the hit rate observable**: cache diagnostics went GA on the OpenAI Responses API (September 8, 2026) and the Claude API (September 23, 2026). Track hit rate as an SLO.
+- **The Crossover**: a 1.25x write pays for itself on the first hit, and a 2x or 2.5x write on the second. Across a traffic mix you need about a 21% hit rate on the short TTL and 51 to 61% on the long ones. Single-use prompts never get there, so turn writes off for them. The formulas, per-provider rates and opt-outs are in [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md#paid-cache-writes-break-even-math).
+- **Order the prefix by how rarely it changes**: model configuration, tools, system rules, shared documents, history, then the volatile part. Gemini 4 documents the same order for configuration, tools, system instruction and history, which means editing a tool invalidates everything below it.
+- **Make the hit rate observable**: the OpenAI Responses API and the Claude API both expose cache diagnostics. Track hit rate as an SLO, next to a count of dropped reasoning items.
 
 **The Architectural Choice**: Design your system to keep the "System Prompt + Tools + Base Knowledge" static to maintain a near-100% cache hit rate. Silent invalidators are the usual culprits: a timestamp in the system prompt, unsorted JSON, a tool list that varies per request.
 
@@ -240,12 +279,17 @@ The primary solution is **Context Caching**: the provider keeps the KV cache for
 ### Q: An agent works fine for short tasks but degrades on long-running ones. How do you fix it?
 
 **Strong answer:**
-This is **context rot**: the window fills with stale tool output and the model loses the thread. I would apply agentic context engineering. First, **compaction**: summarize the history at a threshold and continue from the summary plus the most-recent artifacts, using the provider's compaction where available and treating the summary as untrusted output to validate against the raw transcript. Second, **just-in-time loading**: hold file paths and IDs instead of full content, and fetch on demand. Third, **structured note-taking**: have the agent write progress to a scratch file it can re-read, so working memory stays small. For sub-tasks that generate a lot of intermediate detail (deep search, multi-file analysis), I would use **sub-agent isolation** so that detail returns as a short summary instead of flooding the main window. The goal is the smallest high-signal token set per turn, not the largest.
+This is **context rot**: the window fills with stale tool output and the model loses the thread. I would apply agentic context engineering. First, **compaction**: summarize the history at a threshold and continue from the summary plus the most-recent artifacts, using the provider's compaction where available (a hand-rolled rewrite also drops the model's reasoning on current Claude and GPT-6.2+ models) and treating the summary as untrusted output to validate against the raw transcript. Second, **just-in-time loading**: hold file paths and IDs instead of full content, and fetch on demand. Third, **structured note-taking**: have the agent write progress to a scratch file it can re-read, so working memory stays small, and force a reread after each compaction. For sub-tasks that generate a lot of intermediate detail (deep search, multi-file analysis), I would use **sub-agent isolation** so that detail returns as a short summary instead of flooding the main window. The goal is the smallest high-signal token set per turn, not the largest.
 
 ### Q: Your gateway falls back from Claude Opus 5.5 to another model mid-conversation, and both quality and error rates get worse. What is going on?
 
 **Strong answer:**
-Two things. Thinking blocks on the newest Claude models are bound to the model that produced them, so the fallback model drops them and continues without the prior reasoning; that is the quality loss. And if the gateway also rewrites history on the way (re-rendering the system prompt, trimming old tool results, injecting reminders into earlier turns), the prefix check fails: accounts created on or after August 31, 2026 get a 400, and with `drop_block` enabled the request runs without that reasoning. The fix is to make the harness append-only (mid-conversation system messages, inline tool additions, provider compaction) and to make fallbacks explicit: restart the turn on the fallback model from a clean summary, and for safety refusals use the provider's server-side fallback (`fallbacks: "default"`, beta), which retries on a recommended model without the gateway touching history. I would also add a metric for dropped thinking blocks per conversation so this cannot regress silently.
+Two things. Thinking blocks on the newest Claude models are bound to the model that produced them, so a fallback to an older or cheaper model drops them and continues without the prior reasoning; that is the quality loss. (Escalating to Fable 5.2 is the exception, since it can read Opus 5.5's blocks.) And if the gateway also rewrites history on the way (re-rendering the system prompt, trimming old tool results, injecting reminders into earlier turns), the prefix check fails: accounts created on or after August 31, 2026 get a 400, every account does on Fable 5.2, and with `drop_block` enabled the request runs without that reasoning. The fix is to make the harness append-only (mid-conversation system messages, inline tool additions, provider compaction) and to make fallbacks explicit: restart the turn on the fallback model from a clean summary, and for safety refusals use the provider's server-side fallback (`fallbacks: "default"`, beta), which retries on a recommended model without the gateway touching history. I would also add a metric for dropped thinking blocks per conversation so this cannot regress silently.
+
+### Q: You moved a coding agent from GPT-6.1 Sol to GPT-6.2 Sol at the same list price. Long sessions now cost more and finish worse. Where do you look?
+
+**Strong answer:**
+Not at the model first. GPT-6.2 changed two Responses API behaviors, and both punish a harness that edits history. I would read `input_transformations` on a long session: if it shows `prefix_mismatch`, something upstream is changing earlier items, and the API is dropping the reasoning that followed. The usual culprits are trimming old tool results, a home-grown rolling summary, a timestamp in the developer message, and changing `tools` or the output schema per turn. Then I would check the cached-token share: top-level `instructions` now sit after `input` and bill uncached on every call, so a large system prompt there costs 20x its cached price on this model. The fixes are mechanical: stable rules go in a first `developer` message, changes are appended (`configuration_update`, `additional_tools`, a new developer message), tool output is capped before it enters the context, and compaction goes through the provider's endpoint. I would prove it with an A/B on cost per completed task, then keep a counter on dropped reasoning items as a release gate.
 
 ---
 
@@ -256,12 +300,16 @@ Two things. Thinking blocks on the newest Claude models are bound to the model t
 - [Anthropic. "Effective harnesses for long-running agents" (2026)](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
 - [Anthropic. Preserved thinking (thinking-block binding)](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking)
 - [Claude API release notes (compaction, effort, inline tools)](https://platform.claude.com/docs/en/release-notes/overview)
-- [OpenAI. Prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching)
-- [Google. Gemini API context caching](https://ai.google.dev/gemini-api/docs/caching) and [pricing](https://ai.google.dev/gemini-api/docs/pricing)
+- [Anthropic. What's new in Claude Fable 5.2 (prefix checks, block compatibility)](https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2)
+- [OpenAI. Keep the prefix unchanged](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged), [GPT-6.2 migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra) and [prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching)
+- [Google. Mid-conversation instructions (preview)](https://ai.google.dev/gemini-api/docs/mid-conversation-instructions) and [tool retrieval (preview)](https://ai.google.dev/gemini-api/docs/tool-retrieval)
+- [Google. Gemini prefix engineering](https://ai.google.dev/gemini-api/docs/caching#prompt-prefix-engineering) and [pricing](https://ai.google.dev/gemini-api/docs/pricing)
 - [OpenAI. Misalignment reports (compaction summaries)](https://alignment.openai.com/misalignment-reports/)
 - [Cursor. "Improved token efficiency for longer agent runs" (September 2026)](https://cursor.com/blog/improved-token-efficiency)
 - [Anthropic. Claude Opus 5.5 and Claude Code usage data (September 2026)](https://claude.com/blog/claude-opus-5-5-built-for-coding-sessions-that-use-more-context)
-- [ARC Prize. GPT-6 Astra on ARC-AGI-3 (September 2026)](https://arcprize.org/blog/astra)
+- [ARC Prize leaderboard](https://arcprize.org/leaderboard)
+- [Model-driven context management (arXiv 2611.34147)](https://arxiv.org/abs/2611.34147) and [The harness tax (arXiv 2612.05657)](https://arxiv.org/abs/2612.05657)
+- [Epoch AI. Learning from practice on EBR-bench (December 2026)](https://epoch.ai/data-insights/ebr-bench-learning-from-practice)
 
 ---
 

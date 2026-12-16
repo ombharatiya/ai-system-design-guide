@@ -126,7 +126,7 @@ Anthropic and Google do not publish vocabulary sizes for Claude and Gemini, and 
 **The vocab-expansion deep dive:**
 - **Llama 3 (128K)**: Meta combined 100K tokens from tiktoken with 28K extra tokens aimed at non-English languages, and reported up to 15% fewer tokens than Llama 2 for the same text. Llama 4 went to ~202K.
 - **GPT-4o through GPT-5.x (o200k_base)**: Doubling cl100k's vocabulary improved compression for code and non-English text, which lowers cost per unit of meaning even at the same per-token price.
-- **Same price, different bill**: a tokenizer change moves your bill without any list-price change. Anthropic's docs say Claude 4.7 and later models use a newer tokenizer that produces roughly 30% more tokens than earlier Claude models for the same text, with the exact increase depending on content. Claude Haiku 5.5 brought it to the small tier: about 30% more tokens than Haiku 4.5, so its list price, a tenth of Haiku 4.5's, is a smaller cut per unit of text than the rate card says. Re-baseline token counts whenever you switch model families.
+- **Same price, different bill**: a tokenizer change moves your bill without any list-price change. Anthropic's docs say Claude 4.7 and later models (through Fable 5.2) use a newer tokenizer that produces roughly 30% more tokens than earlier Claude models for the same text, with the exact increase depending on content. Claude Haiku 5.5 brought it to the small tier: about 30% more tokens than Haiku 4.5, so its list price, a tenth of Haiku 4.5's, is a smaller cut per unit of text than the rate card says. Re-baseline token counts whenever you switch model families.
 
 ### Character vs Subword vs Word
 
@@ -194,6 +194,7 @@ Hi there!<|im_end|>
 - Wrong formatting leads to poor results
 - Special tokens are not in pre-training data
 - Libraries like transformers use chat_template for automatic formatting
+- The template path can change token IDs even when the text is identical. Qwen4-35B-A3B's card (December 2026) recommends its reference tokenizer, which needs `trust_remote_code=True`, because the Jinja path can produce different IDs. That matters for prefix-cache hits and for matching training to serving; pin and review the remote code like any other dependency
 
 ---
 
@@ -247,7 +248,8 @@ Images are split into patches (e.g., 14x14 pixels). Each patch is passed through
 ### Audio/Video Tokenization
 - **Audio**: Compressed into discrete units using codecs like EnCodec, then represented as a sequence of audio tokens.
 - **Video**: Treated as a sequence of image frames (temporal tokenization). A 1-second video @ 1FPS might cost as much as 1 high-res image.
-- **Agentic video processing**: Since September 1, 2026 the Gemini API offers an opt-in `"processing": "agentic"` mode on Gemini 3.8 Flash, 3.6 Flash and 3.5 Flash-Lite (requests to `gemini-3.7-flash`, also supported at launch, have routed to 3.8 Flash since October 8). The model decides which segments to inspect, at what speed and through which modality (frames, audio or transcript) instead of sampling at a fixed rate. Google reports up to 88% fewer tokens and up to 66% lower cost on standard video benchmarks, billed at normal token prices. Static 1 FPS sampling remains the default, so a cost model built on fixed-rate sampling can overestimate agentic-mode tokens by up to roughly 8x.
+- **Agentic video processing**: Since September 1, 2026 the Gemini API offers an opt-in `"processing": "agentic"` mode, which now covers Gemini 4 Carbon, Neon, Hydrogen and Argon plus Gemini 3.8 Flash, 3.6 Flash and 3.5 Flash-Lite (requests to `gemini-3.7-flash`, also supported at launch, have routed to 3.8 Flash since October 8). The model decides which segments to inspect, at what speed and through which modality (frames, audio or transcript) instead of sampling at a fixed rate. Google reports up to 88% fewer tokens and up to 66% lower cost on standard video benchmarks, billed at normal token prices. Static 1 FPS sampling remains the default, so a cost model built on fixed-rate sampling can overestimate agentic-mode tokens by up to roughly 8x.
+- **OpenAI's version**: GPT-6.3 Astra (December 11, 2026, Responses API) takes native audio and video, and the two bill differently. Audio occupies about 600 context tokens per minute but bills as 1,200 input tokens per minute, about $0.0096 per minute at $8 per 1M (our arithmetic). Video goes through a `video_read` tool where the model picks the segment, frame rate and resolution; there is no per-call fee, but repeated reads bill again. Recordings are capped at 20 minutes. Context tokens and billed tokens are not always the same number, so budget from `usage`.
 
 ---
 
@@ -305,12 +307,12 @@ With reasoning models, the visible answer is only part of the output bill. Think
 ### Cost Calculation
 
 ```python
-# USD per 1M tokens, standard tier list prices as of November 2026.
+# USD per 1M tokens, standard tier list prices as of December 2026.
 # Excludes cache reads/writes, batch discounts and long-context surcharges
 # (OpenAI bills the whole request at higher rates above 272K input tokens,
 # Claude Haiku 5.5 at 5x once the prompt passes 100K tokens).
 PRICING = {
-    "gpt-6-sol": {"input": 2.00, "output": 10.00},
+    "gpt-6.2-sol": {"input": 2.00, "output": 10.00},
     "gpt-6-luna": {"input": 0.10, "output": 0.50},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50},

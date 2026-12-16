@@ -55,7 +55,7 @@ flowchart LR
 | Trace store | S3 plus Langfuse | Sampling and replay |
 | Trainer | DeepSpeed plus FSDP on 8x H100 | One-week training run |
 | Eval | Per-task golden set, on-call paged on regression | Quality gate |
-| Serving | vLLM 0.32+ (security floor), int4 weights, FP8 KV cache | 350 ms p95 |
+| Serving | vLLM 0.35+ (security floor), int4 weights, FP8 KV cache | 350 ms p95 |
 
 ### Data flow
 
@@ -63,7 +63,7 @@ flowchart LR
 2. The sampler pulls stratified samples by task category, with rebalancing to ensure rare categories are represented.
 3. The teacher (frontier model) generates target outputs for each sample, often with chain-of-thought reasoning traces if the task benefits from reasoning distillation.
 4. A 5 percent human spot-check by domain experts catches teacher mistakes; we apply rejection sampling, keeping only pairs where human reviewers agree with the teacher.
-5. The student is fine-tuned for about 1 week on 8x H100 (~$3.9K to $5.4K compute: 1,344 H100-hours at $2.93 to $3.99 per GPU-hour; Lambda's 8x H100 on-demand rate is scheduled to rise to $4.59 on November 16, 2026, which takes the top of that range to about $6.2K), producing an 8B model.
+5. The student is fine-tuned for about 1 week on 8x H100 (~$4.3K to $6.2K compute: 1,344 H100-hours at $3.20 per GPU-hour on the Silicon Data index of December 15, 2026, up to $4.59 for Lambda's 8x H100 on-demand, a rate that rose on November 16), producing an 8B model.
 6. The model passes per-task evals, runs in shadow against production for 2 weeks, then gradual rollout: 5 percent, 20 percent, 50 percent, 90 percent over 3 weeks, with auto-rollback wired to live quality metrics.
 
 ## Key Design Decisions
@@ -81,6 +81,8 @@ Teacher errors propagate into the student. A 92 percent teacher precision become
 ### 3. Chain-of-thought distillation where it pays
 
 For reasoning-heavy tasks (the triage category in our case), we use Hsieh et al.'s [distillation with rationales](https://arxiv.org/abs/2305.02301) approach: the teacher emits both the answer and a reasoning trace; the student is trained to emit both. This gives the student structured thinking it would not develop from input-output pairs alone. We do not use this for classification or extraction tasks (no gain, extra latency).
+
+Ask the teacher for a rationale written as part of the answer, not for its hidden reasoning. Closed vendors now treat pulling out raw reasoning as an attack: Anthropic has a `reasoning_extraction` refusal category, and OpenAI reported on November 20, 2026 that updated safeguards cut extraction success on GPT-6.2 Astra to under 1% in its own red-teaming (vendor-reported). If the full trace matters, use an open-weight teacher whose license allows it.
 
 ### 4. Eval-set construction with human labeling
 
@@ -100,7 +102,7 @@ This conservative ramp has caught two regressions in the past year that the eval
 
 ### 6. Re-distillation cadence
 
-The world drifts. New product features change task distributions; users learn new behaviors; the teacher itself improves with new model releases. We re-distill every 4 to 6 months, which only works if the training path stays available. We fine-tune open weights in our own account rather than through a vendor's hosted fine-tuning: OpenAI is winding down its fine-tuning platform (organizations that never fine-tuned can no longer create jobs, and existing customers lose new-job creation on January 6, 2027), and a student you can no longer retrain becomes a liability on the next drift. The pipeline is partially automated: trace sampling, teacher labeling, and training are scripted; human spot-check and eval review still need a person. Each re-distillation costs about $9K all-in (about $5K compute, $1,800 labeling, plus overhead) and takes 4 to 6 weeks.
+The world drifts. New product features change task distributions; users learn new behaviors; the teacher itself improves with new model releases. We re-distill every 4 to 6 months, which only works if the training path stays available. We fine-tune open weights in our own account rather than through a vendor's hosted fine-tuning: OpenAI ended new self-serve fine-tuning jobs on December 15, 2026, after first announcing January 6, 2027, and a student you can no longer retrain becomes a liability on the next drift. The pipeline is partially automated: trace sampling, teacher labeling, and training are scripted; human spot-check and eval review still need a person. Each re-distillation costs about $9K all-in (about $5K compute, $1,800 labeling, plus overhead) and takes 4 to 6 weeks.
 
 ### 7. When distillation does NOT make sense
 
@@ -110,7 +112,7 @@ Distillation is not always right. Signals against:
 - Tasks are highly variable. If every request is unique, the student cannot learn a useful distribution.
 - The teacher itself is unstable or rapidly evolving. Re-distilling against a moving target wastes effort.
 - Quality bar is very tight (over 99 percent fidelity required). The distillation gap is real; if you cannot tolerate it, stick with the teacher.
-- A small hosted model already passes your golden set. Hosted prices fell hard in 2026: GPT-6 Luna launched at $0.10/$0.50 per 1M tokens, 40x below Claude Opus 5.5's $4/$20, Claude Haiku 5.5 matched that price on October 7 for prompts up to 100K tokens, GPT-6.1 Terra opened a $1/$5 tier, and the mid tier settled at $2/$10. For high-volume classification and extraction, routing to a small hosted model with a good prompt can land below the student's $9K monthly run rate with no training pipeline at all. Distill when the small hosted models fail your golden set, when latency or residency rules them out, or when volume makes self-hosting cheaper.
+- A small hosted model already passes your golden set. Hosted prices fell hard in 2026: GPT-6 Luna launched at $0.10/$0.50 per 1M tokens, 40x below Claude Opus 5.5's $4/$20, Claude Haiku 5.5 matched that price for prompts up to 100K tokens, and Meta's Muse Ember 1.1 went below both at $0.07/$0.35 in December. For high-volume classification and extraction, routing to a small hosted model with a good prompt can land below the student's ~$9.6K monthly run rate with no training pipeline at all. Distill when the small hosted models fail your golden set, when latency or residency rules them out, or when volume makes self-hosting cheaper.
 
 We use a quick-screen heuristic: at least 60 percent of traffic falls into 5 or fewer task patterns, and monthly spend on those tasks exceeds $20K. If both fail, we pass on distillation.
 
@@ -137,12 +139,12 @@ Production traces contain user PII by definition. Before training we run a redac
 | Monthly run-rate | Before | After |
 |------------------|--------|-------|
 | Frontier model (10 percent of traffic, plus re-distillation harness) | $50K | $5K |
-| Student model serving (vLLM on two dedicated H100s, one for redundancy, about $2,100 each per month at the $2.93/GPU-hr November 1 Silicon Data index) | $0 | ~$4.3K |
-| **Monthly total** | **$50K** | **~$9.3K** |
+| Student model serving (vLLM on two dedicated H100s, one for redundancy, about $2,300 each per month at the $3.20/GPU-hr December 15, 2026 Silicon Data index) | $0 | ~$4.6K |
+| **Monthly total** | **$50K** | **~$9.6K** |
 
-Monthly savings: roughly $41K. Payback: 96K / 40.7K, about 2.4 months. We quote "under 3-month payback" to finance.
+Monthly savings: roughly $40K. Payback: 96K / 40.4K, about 2.4 months. We quote "under 3-month payback" to finance.
 
-Re-distillation costs about $9K every 5 months on average, which we amortize against the same savings line. Net annual savings: about $470K.
+Re-distillation costs about $9K every 5 months on average, which we amortize against the same savings line. Net annual savings: about $465K.
 
 ## Distillation Pipeline
 
@@ -213,7 +215,7 @@ Some queries are routed both to the student and the teacher (during shadow); cos
 
 ### Cost model
 
-Monthly steady-state: $9K run rate plus amortized re-distillation ($1.8K per month). Compared to $50K teacher-only, savings of about $39K per month after full amortization. Annualized: ~$470K saved net.
+Monthly steady-state: $9.6K run rate plus amortized re-distillation ($1.8K per month). Compared to $50K teacher-only, savings of about $39K per month after full amortization. Annualized: ~$465K saved net.
 
 ### On-call playbook
 
@@ -252,7 +254,7 @@ When we move a customer's traffic to a distilled student, we tell them. The cust
 - Taori et al., [Stanford Alpaca: An Instruction-following LLaMA model](https://github.com/tatsu-lab/stanford_alpaca)
 - Hsieh et al., [Distilling Step-by-Step](https://arxiv.org/abs/2305.02301)
 - Jiao et al., [TinyBERT: Distilling BERT for Natural Language Understanding](https://arxiv.org/abs/1909.10351)
-- OpenAI, [Distilling from a larger model](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model) (built on OpenAI fine-tuning, which is being wound down)
+- OpenAI, [Distilling from a larger model](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model) (built on OpenAI self-serve fine-tuning, which closed to new jobs on December 15, 2026)
 - [vLLM FP8 W8A8](https://docs.vllm.ai/en/latest/features/quantization/llm_compressor/fp8/) and [quantized KV cache](https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache/)
 - [Langfuse trace sampling](https://langfuse.com/docs/observability/features/sampling)
 - Hamel Husain, [Field guide to rapidly improving AI products](https://hamel.dev/blog/posts/field-guide/)

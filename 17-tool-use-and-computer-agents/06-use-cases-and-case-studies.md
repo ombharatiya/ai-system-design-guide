@@ -25,7 +25,7 @@ Tool-using AI agents have moved from demo to production. Analyst market-sizing e
 
 ## Category 1: Developer Productivity
 
-Developer productivity is the most mature category. Tools like Claude Code, GitHub Copilot, and Cursor have moved past autocomplete into multi-step agentic workflows.
+Developer productivity is the most mature category. Tools like Claude Code, GitHub Copilot, and Grok Build (formerly Cursor) have moved past autocomplete into multi-step agentic workflows.
 
 ### Code Generation and Refactoring
 
@@ -46,10 +46,12 @@ Agents that interact with CI/CD pipelines through tool calls (not just generatin
 ### From One Agent to Fleets
 
 The 2026 shift in this category is orchestration and closing the loop after merge, not better autocomplete:
-- **Coordinator-led fleets**: Cursor's Projects (beta, September 10, 2026) has a coordinator agent plan work, delegate it to parallel subagents, keep shared context over months, and return finished work for review. Cursor reports, from internal use, that new Projects users merge 30% more PRs (vendor-reported).
+- **Coordinator-led fleets**: Grok Build's Projects (launched by Cursor in beta, September 10, 2026) has a coordinator agent plan work, delegate it to parallel subagents, keep shared context over months, and return finished work for review. Cursor reported, from internal use, that new Projects users merge 30% more PRs (vendor-reported).
 - **Workflows as code**: GitHub Copilot's dynamic workflows (public preview, October 1, 2026) are code-defined programs that mix automated steps and agents in sequential or parallel stages, with checkpoints for human review, in contrast with model-driven delegation to subagents.
-- **Bring-your-own compute**: Claude Code's self-hosted environments (Team and Enterprise, August 7), Cursor's self-hosted machines (September 2), and the OpenAI Agents API's option to connect a sandbox from your own infrastructure (September 10) keep tool execution, credentials, and egress inside your perimeter while the vendor runs orchestration and the model. That split is often the data-residency answer.
-- **After the merge**: Cursor Rollouts (September 23) attaches a monitor to every PR and tracks change health per environment as it deploys.
+- **Bring-your-own compute**: Claude Code's self-hosted environments (Team and Enterprise, August 7), Grok Build's self-hosted machines (launched by Cursor on September 2), and the OpenAI Agents API's option to connect a sandbox from your own infrastructure (September 10) keep tool execution, credentials, and egress inside your perimeter while the vendor runs orchestration and the model. That split is often the data-residency answer. Self-hosted Claude Managed Agents (November 12, by request) moves orchestration and session history inside too.
+- **After the merge**: Rollouts (launched by Cursor on September 23) attaches a monitor to every PR and tracks change health per environment as it deploys.
+
+Fleets buy wall-clock time, not accuracy. Anthropic reports that 100 agents reached 95% of their final score about 10x faster than 10 agents for about 1.14x the output tokens, and that one team asked another agent for permission 61,435 times in a day (December 15, 2026, vendor-reported). Baseline every fleet against one agent with the same token budget.
 
 Cost behaves differently from chat. Anthropic's Claude Code telemetry (September 24, 2026, vendor-reported) shows sessions running longer with an input-to-output token ratio of 324:1, up from 189:1 in March, so the cached-input price and the cache hit rate dominate the bill, not the output price.
 
@@ -209,7 +211,7 @@ In September 2026, "an agent with its own VM, identity, and inbox" became a prod
 
 | Product | Status | What it is | Notable controls |
 |---|---|---|---|
-| OpenAI dots | Announced at DevDay, September 29, 2026; rolling out to Pro and Business Premium, admin-enabled beta for Enterprise, Edu, and Healthcare | Always-on GPT-6 Astra agents, each on its own cloud computer with a browser the user can open; 4,000+ apps through ChatGPT plugins; reachable from ChatGPT, Slack, or Teams | Built-in rules plus Custom Rules (allow, block, or require approval per action); auto-review of actions that affect accounts or share information; saved passwords never exposed to the model; read-only research when idle |
+| OpenAI dots | Announced at DevDay, September 29, 2026; rolling out to Pro and Business Premium, admin-enabled beta for Enterprise, Edu, and Healthcare | Always-on GPT-6 Astra agents, each on its own cloud computer with a browser the user can open; 4,000+ apps through ChatGPT plugins; reachable from ChatGPT, Slack, or Teams | Built-in rules plus Custom Rules (allow, block, or require approval per action); auto-review of actions that affect accounts or share information; saved passwords never exposed to the model; per-purchase approval through ChatGPT Wallet (November 13, US Pro subscribers); read-only research when idle |
 | Meta Muse | Introduced September 8, 2026 (Mac app September 18) | Consumer personal agent on Muse Spark, running a browser in a dedicated cloud VM (Muse Secure VM); retail partners and 1,500+ connectors | Per-user isolation: the agent browses from its own cloud VM |
 | Microsoft Copilot Autopilot (formerly Scout) | Private preview from the end of September | Persistent agent with its own identity, memory, computer, and workspace inside the customer's tenant | Acts under its own identity inside the customer's tenant instead of borrowing a user's account |
 | Claude app (Cowork merged in) | Rolling out to Pro and Max from September 16 | Cowork and chat merging into one app | Asks for approval before acting by default |
@@ -244,7 +246,7 @@ Three things make this category harder than a session-scoped agent. **Idle behav
 
 ### Background
 
-OpenClaw is an open-source AI agent framework that became the most-starred project on GitHub within 60 days of its rename in January 2026 (247,000 stars by March 2026; about 391,000 by the end of September 2026). Originally created by Austrian developer Peter Steinberger as "Clawdbot" in November 2025, it was renamed after trademark issues. It provides an agentic interface for autonomous workflows across messaging services like Signal, Telegram, Discord, and WhatsApp. It is now stewarded by the OpenClaw Foundation, an independent 501(c)(3) with no paid tier or hosted service, and ships two release trains: calendar-versioned builds and a gateway-only extended-stable line the project treats as its LTS equivalent. For an enterprise deployment, the extended-stable line is the one to pin.
+OpenClaw is an open-source AI agent framework that became the most-starred project on GitHub within 60 days of its rename in January 2026 (247,000 stars by March 2026; about 391,000 by the end of September 2026). Originally created by Austrian developer Peter Steinberger as "Clawdbot" in November 2025, it was renamed after trademark issues. It provides an agentic interface for autonomous workflows across messaging services like Signal, Telegram, Discord, and WhatsApp. It is now stewarded by the OpenClaw Foundation, an independent 501(c)(3) with no paid tier or hosted service, and ships two release trains: calendar-versioned builds and a gateway-only extended-stable line the project treats as its LTS equivalent. For an enterprise deployment, the extended-stable line is the one to pin, at 2026.10.33 or later: earlier builds back to 2026.9.2 let a restricted agent change persistent configuration without approval (GHSA-pw3x-g8v8-fvj2).
 
 ### The Deployment
 
@@ -522,6 +524,14 @@ Glow Security disclosed PixelLeak on September 29, 2026. Coding agents told to a
 
 **Lessons**: (1) Destination policy belongs in the action layer: block or flag new public repositories, pushes to personal accounts and gists, and private-to-public visibility changes. (2) Remove blanket auto-approval for anything that publishes. (3) Control shared agent skills and instruction files, since one instruction ("attach proof") drove the behavior across many teams. (4) Audit personal and departed-employee accounts, including releases and gists, after an incident like this.
 
+### Failure 6: The Agent Trace Store Was a Credential Store (October 2026)
+
+Cursor's November 13, 2026 post-mortem traces its October breach to one access key it had issued to a model-hosting vendor, Fireworks, which exposed it. The attacker copied a read-only bucket of agent traces kept for training. A few traces held unredacted credentials, and those opened SaaS tools and archived source repositories, then the extension-marketplace cache, where malicious copies labeled as Claude Code were planted for about 11 hours. Cursor says traces were exposed for under 0.05% of users and that Privacy Mode data and production systems were not affected (vendor-reported).
+
+**Root cause**: Agent traces contain whatever the agent read, including secrets, but they were stored and shared as training data.
+
+**Lessons**: (1) Redact secrets before a trace is written, not when it is read. (2) Give trace buckets the same access rules as a secrets manager: vendor keys scoped by network, short-lived, and logged. (3) Set a retention limit, because most of the exposed traces were from 2025. (4) Rotate any credential that ever appeared in a trace.
+
 ---
 
 ## System Design Interview Angle
@@ -565,7 +575,9 @@ For operations, I would budget per agent per day with a hard cap enforced by the
 - OpenAI. "Introducing dots" (September 29, 2026)
 - Meta. "Introducing Muse" (September 8, 2026)
 - Glow Security. "How AI agents exposed developer screenshots from leading tech companies" (PixelLeak, September 2026)
-- Cursor changelog (Projects, self-hosted machines, Rollouts; August-September 2026)
+- Cursor. "Security incident update" (cursor.com/blog/security-incident-update, November 13, 2026)
+- Anthropic. "Evidence from scaling agents" (December 15, 2026)
+- Cursor (now Grok Build) changelog (Projects, self-hosted machines, Rollouts; August-September 2026)
 - GitHub changelog. "Dynamic workflows in Copilot CLI and the Copilot app" (October 1, 2026)
 - OWASP. "Top 10 for Agentic Applications" (2026)
 - McKinsey. "State of AI Trust in 2026: Shifting to the Agentic Era"

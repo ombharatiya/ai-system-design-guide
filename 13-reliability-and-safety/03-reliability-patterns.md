@@ -27,12 +27,21 @@ Production LLM systems need reliability patterns beyond basic retry logic. This 
 | Timeouts | Long generation, network issues | Slow/failed responses |
 | Provider outage | Infrastructure issues | Complete failure |
 | Quality degradation | Model updates (sometimes under the same model ID), SDK default-model changes, load | Worse outputs with no error |
-| Model retirement | Scheduled shutdown of a model ID (for example `claude-sonnet-4-5-20250929` on November 30, 2026) | Hard failures on a date announced in advance (Anthropic gives at least 60 days' notice; OpenAI six months for GA models, as little as two weeks for previews) |
+| Model retirement | Scheduled shutdown of a model ID (for example `claude-opus-4-5` on the Claude API on January 22, 2027) | Hard failures on a date announced in advance (Anthropic gives at least 60 days' notice; OpenAI six months for GA models, as little as two weeks for previews) |
 | Safety refusal | Provider classifier declines the request | HTTP 200 with empty content that looks like success |
 | Context overflow | Input too large | Request failure |
 | Malformed output | Generation errors | Parsing failures |
+| Silently partial tool result | An API ignores part of the request and still returns 200 | A confident answer built on the wrong data |
 
-Two of these rows are easy to miss because nothing throws. **Silent quality changes** happen under stable model IDs: GPT-6 Sol and GPT-6 Luna launched on September 22, 2026 with an image-encoding bug that degraded image understanding and computer use; OpenAI fixed it on September 25 without a new snapshot and told customers with image inputs to rerun their evals. Pinning a model ID pins the name, not the serving stack. Defaults move too: openai-agents 0.20.0 (August 11, 2026) made `gpt-5.6-luna` its implicit default model, so an agent that never named a model changed models on a routine dependency bump. Name the model explicitly everywhere. **Safety refusals** on the newest Claude models arrive as successful responses with `stop_reason: "refusal"`, so retry logic keyed on exceptions never sees them (see [Handling Safety Refusals](#handling-safety-refusals)).
+Four of these rows are easy to miss because nothing throws, or because the date moves.
+
+**Silent quality changes** happen under stable model IDs. GPT-6 Sol and GPT-6 Luna launched on September 22, 2026 with an image-encoding bug; OpenAI fixed it on September 25 without a new snapshot and told customers with image inputs to rerun their evals. DeepSeek swapped the build behind `deepseek-flash` in place twice, on October 17 and December 14, 2026 (announced in its changelog, invisible to your code). Pinning a model ID pins the name, not the serving stack.
+
+**Defaults move too.** Codex CLI changed its default from GPT-6.2 Sol ($2 / $10 per 1M) to GPT-6.3 Astra ($8 / $40) for eligible accounts in under four weeks (0.171.0 on November 20 to 0.178.0 on December 15, 2026). Name the model explicitly everywhere.
+
+**Retirement dates are not fixed.** OpenAI pulled the end of self-serve fine-tuning forward from January 6, 2027 to December 15, 2026, Google shut down `lyria-realtime-exp` on one week's notice, and Microsoft pushed Foundry's Claude Haiku 4.5 retirement from November 2026 to February 22, 2027. Poll the deprecation pages on a schedule instead of copying a date into a ticket; current dates are in [Pricing and Costs](../02-model-landscape/03-pricing-and-costs.md).
+
+**Safety refusals** on the newest Claude models arrive as successful responses with `stop_reason: "refusal"`, so retry logic keyed on exceptions never sees them (see [Handling Safety Refusals](#handling-safety-refusals)). The fourth, a tool that returns 200 with the wrong data, needs its own check (see [Silent Partial Failures in Tools](#silent-partial-failures-in-tools)).
 
 ### Reliability Targets
 
@@ -105,7 +114,7 @@ async def retry_with_backoff(
 
 ### Retryable vs Non-Retryable Errors
 
-Classify by status **and** error code. The same status now means different things: since September 2, 2026, OpenAI returns 429 with code `slow_down` when traffic ramps too fast and 503 on temporary model overload, both possibly with `Retry-After`. Anthropic returns 429 for acceleration limits, but its monthly spend cap is a 429 with `error_code: enforced_spend_limit_reached` and no `retry-after`, and nothing clears it until the cap resets or an admin raises it. A lower spend limit you set yourself is different again: it returns a 400 `invalid_request_error` whose message says you have reached your specified usage limits, so a classifier like the one below files an organization-wide stop as a bad request. Alert on a sudden jump in 400s, not only 429s and 5xx.
+Classify by status **and** error code. The same status now means different things: since September 2, 2026, OpenAI returns 429 with code `slow_down` when traffic ramps too fast and 503 on temporary model overload, both possibly with `Retry-After`; xAI added the same `slow_down` code on December 14. Anthropic returns 429 for acceleration limits, but its monthly spend cap is a 429 with `error_code: enforced_spend_limit_reached` and no `retry-after`, and nothing clears it until the cap resets or an admin raises it. A lower spend limit you set yourself is different again: it returns a 400 `invalid_request_error` whose message says you have reached your specified usage limits, so a classifier like the one below files an organization-wide stop as a bad request. Alert on a sudden jump in 400s, not only 429s and 5xx.
 
 ```python
 from enum import Enum
@@ -141,15 +150,38 @@ Timeouts and connection errors map to `BACKOFF`. Ignoring `Retry-After` is the m
 
 ### Handling Safety Refusals
 
-A refusal is not a transport error, so none of the retry machinery above sees it. On Claude Fable 5.1 and 5, Opus 5.5 and 5, and Sonnet 5.5, a safety-classifier decline returns HTTP 200 with `stop_reason: "refusal"`, empty content, and a `stop_details.category` (`cyber`, `bio`, `frontier_llm`, `reasoning_extraction`, `general_harms`, or `null`). Retrying the same request on the same model is wasted spend; route it instead:
+A refusal is not a transport error, so none of the retry machinery above sees it. On the Claude Fable 5 family (through 5.2), Opus 5.5 and 5, Sonnet 5.5, and Haiku 5.5, a safety-classifier decline returns HTTP 200 with `stop_reason: "refusal"`, empty content, and a `stop_details.category` (`cyber`, `cryptanalysis`, `bio`, `frontier_llm`, `reasoning_extraction`, `general_harms`, or `null`). Retrying the same request on the same model is wasted spend; route it instead:
 
-- **Server-side fallback** (beta, Claude API): `fallbacks: "default"` with the `server-side-fallback-2026-07-01` header retries on the model Anthropic recommends for that category, or you name up to three targets from the model's allowed list (Fable 5.1's permitted targets are Opus 4.8 and Opus 5). It fires only on classifier declines; rate limits and overloads come back as-is. It is not offered on Bedrock, Google Cloud, or Foundry, where the Anthropic SDK's refusal-fallback middleware does the retry client-side, and a Message Batches item that sets `fallbacks` comes back as an errored result, so retry refused batch items yourself.
+- **Server-side fallback** (beta, Claude API and Claude Models on Google Cloud (Anthropic managed)): `fallbacks: "default"` with the `server-side-fallback-2026-07-01` header retries on the model Anthropic recommends for that category, or you name up to three targets from the model's allowed list (on Fable 5.2, blocked cyber requests go to Opus 4.8 and biology to Opus 5). It fires only on classifier declines; rate limits and overloads come back as-is. It is not offered on Bedrock, Google-managed Google Cloud, or Foundry, where the Anthropic SDK's refusal-fallback middleware does the retry client-side, and a Message Batches item that sets `fallbacks` comes back as an errored result, so retry refused batch items yourself. Haiku 5.5 has no server-side fallback on any platform: `"default"` leaves the refusal standing and a named list returns a 400, so use the middleware or your own retry, and expect no fallback credit for the new cache write.
 - **Size the fallback model's rate limits.** If the fallback model is rate limited or overloaded, the API skips the attempt and returns the original refusal, with `stop_details.recommended_model` as a hint for a direct retry. Each attempt counts against its own model's limits, so refusal volume lands on the fallback model's quota.
 - **Expect sticky routing.** Once a conversation has fallen back, later requests for it that include `fallbacks` go straight to the fallback model (the routing is kept for about an hour and is best-effort, so the requested model can be tried again at any time). Per-model traffic and quality dashboards shift accordingly, so read the response's `model` field and `usage.iterations` rather than assuming the requested model answered.
+- **Reasoning does not survive the step down.** No other model except Mythos 5.2 can read Fable 5.2's thinking blocks, so the API drops them silently on a fallback to Opus. Opus 5.5 to Fable 5.2 keeps them on the Claude API and Google Cloud (Google managed). Also check `speed`: fast mode was removed from Opus 4.8 on November 30, 2026, so a fast-mode request that falls back to it needs that entry's `speed` fixed.
 - **`reasoning_extraction` has no recommended fallback.** It fires when a prompt asks the model to write out its reasoning (a `<thinking>` section, a `reasoning` field in JSON). Change the prompt; do not retry.
 - **Refusals cost money and quota.** Since September 24, 2026, pre-output refusals in `bio`, `frontier_llm`, and `reasoning_extraction` are billed, and every refusal counts against rate limits.
 
 Refusals say nothing about provider health, so they should not trip a circuit breaker. Track them as their own metric by category; a jump usually means a prompt, traffic-mix, or provider safeguard change, not an outage. [Guardrails](01-guardrails.md#provider-safeguards-and-refusals) covers the guardrail side, and the [gateway chapter](../11-infrastructure-and-mlops/03-ai-gateways-and-model-routing.md#fallback-and-reliability) has the full response-classification flow.
+
+### Silent Partial Failures in Tools
+
+Refusals are not the only failures that look like success. A November 2026 preprint (arXiv 2611.20595) found that 11 of 15 public research APIs ignored part of a request and still returned HTTP 200, inflating counts by up to 691x. An agent has no reason to doubt the result, and telling it to does not help: showing the model a warning left 70.1% of answers wrong on the targeted faults, while withholding results that failed the same check cut wrong answers from 70.2% to 0.5% on three frontier models.
+
+So enforce it in the harness, before the result reaches the model:
+
+```python
+def checked_search(api, filters: dict) -> dict:
+    unknown = set(filters) - set(api.schema["filters"])
+    if unknown:
+        raise ToolInputError(f"Unknown filters: {sorted(unknown)}")  # cheapest check, run it first
+
+    result = api.search(**filters)
+    if result.get("applied_filters", filters) != filters:
+        raise ToolResultError("API did not apply every filter")
+    if filters and result["total"] > api.search()["total"]:
+        raise ToolResultError("Filtered count exceeds unfiltered count")
+    return result
+```
+
+Validating parameters against the published schema is the cheapest check, so start there. In a separate test on nine real APIs, with one filter name wrong in the documentation, it did as well on its own as the full check (21.0% of answers wrong against 21.3%, down from 89.8% with no guard). It is not enough alone: it cannot catch a valid filter with a badly formatted value. The trade-off of withholding results is that the agent abstains instead of recovering, which is the right default for a number someone will act on.
 
 ---
 
@@ -378,6 +410,8 @@ class TimeoutManager:
 
 **Time to first token is its own timeout.** For streaming, the first-token deadline is the one that matters for failover: before the first token you can move to another backend cleanly, after it you must replay from scratch or surface the error. Gateways now expose this directly (Envoy AI Gateway 1.1 added `streamIdleTimeout`, which can fail over to the next backend when a stream stalls before its first token and returns a 504 when it stalls mid-stream). Set it per model and effort level: a high-effort reasoning request can legitimately stream nothing visible for a long stretch, and a TTFT deadline tuned for a fast model will fail those over for no reason.
 
+**Past a few minutes, change the pattern, not the timeout.** On Artificial Analysis Intelligence Index v5.0.2 tasks (read December 16, 2026), GPT-6.3 Astra averages 2.2 minutes per task at `medium` effort and 12.1 at `max`, and Claude Fable 5.2 at `max` averages about 42. No synchronous `total_timeout` survives that range. Run such work in the background, checkpoint it, and put the deadline on the job (see [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md)).
+
 ### Adaptive Timeouts
 
 ```python
@@ -469,7 +503,7 @@ class GracefulDegrader:
     async def full_pipeline(self, query: str) -> str:
         # RAG + primary model + ensemble verification
         context = await self.retrieve(query)
-        response = await self.generate(query, context, model="gpt-6.1-sol")
+        response = await self.generate(query, context, model="gpt-6.2-sol")
         verified = await self.verify(response)
         return verified
     
@@ -491,12 +525,13 @@ class GracefulDegrader:
 
 **Failover is not drop-in.** The fallback leg has to accept the request, carry the conversation, meet the same data terms, and do the job:
 
-| What breaks | Example (November 2026) | Fix |
+| What breaks | Example (December 2026) | Fix |
 |-------------|------------------------|-----|
-| Request shape | Claude Fable 5.1, Opus 5.5, and Sonnet 5.5 return 400 on forced `tool_choice`; Claude API version `2026-10-21` rejects `temperature`, `top_p`, and `top_k` at any value on every model; GPT-6 Astra rejects custom `temperature`, `top_p`, and `logprobs` | Translate per target from a capability profile; never pass parameters through blindly |
-| Conversation state | The newest Claude models bind thinking blocks to the model and conversation | Fail over at turn boundaries; send the visible transcript and tool results |
-| Data terms | Fable 5.1 requires 30-day retention unless authorized for ZDR; OpenAI's Agents API beta has no ZDR | Store retention and residency per model in the registry and enforce them at routing time |
+| Request shape | Claude Fable 5.2, Opus 5.5, and Sonnet 5.5 return 400 on forced `tool_choice`; Claude API version `2026-10-21` rejects `temperature`, `top_p`, and `top_k` at any value on every model; GPT-6.2 and GPT-6.3 take no sampling parameters and no effort `none`, and GPT-6.2 needs the Responses API for tools | Translate per target from a capability profile; never pass parameters through blindly |
+| Conversation state | The newest Claude models bind thinking blocks to the model and conversation, and Fable 5.2 returns 400 when the earlier conversation was edited; GPT-6.2 and later drop reasoning after an edit or a downgrade | Fail over at turn boundaries; send the visible transcript and tool results, and append instead of rewriting history |
+| Data terms | Fable 5.2 requires 30-day retention unless you have ZDR authorization or Enterprise Frontier Safeguards (beta); OpenAI's Agents API beta has no ZDR | Store retention and residency per model in the registry and enforce them at routing time |
 | Output quality | The fallback model was never evaluated on your task | Run the eval suite on every fallback leg, on a schedule |
+| Ramp limits | Moving all traffic at once trips `slow_down` 429s below your nominal quota (OpenAI, xAI; Meta documents a similar limit with a 60-second `Retry-After`) | Keep a trickle of live traffic on the secondary, and shift in steps |
 
 The [gateway chapter](../11-infrastructure-and-mlops/03-ai-gateways-and-model-routing.md#fallback-and-reliability) covers the routing mechanics; the code below shows the core loop.
 
@@ -542,6 +577,8 @@ class ProviderManager:
             # Schedule another check
             asyncio.create_task(self._health_check_later(provider_name))
 ```
+
+**Health-check by generating, not by pinging.** An engine can answer `/health` while its GPU context is dead. vLLM 0.35.0 (December 8, 2026) added `/health_generate`, which exercises generation; for hosted providers, send a one-token request on the model and route you would fail over to.
 
 ### Request Hedging
 
@@ -632,6 +669,20 @@ Without circuit breaker: during an outage, every request waits through all retri
 
 With circuit breaker: after detecting the outage, requests fail fast. System remains responsive, can fail over to alternatives."
 
+### Q: Your agent reported a number that was wildly wrong, and every tool call returned 200. What do you change?
+
+**Strong answer:**
+
+"I treat it as a silent partial failure: the API probably ignored a filter it did not recognize, returned the unfiltered count, and the model reported it faithfully. Telling the model to double-check is the weak fix. In one study, showing models a warning from the same check left about 70% of the affected answers wrong, while withholding the bad result brought that under 2%.
+
+So I put the check in the tool wrapper:
+1. Reject unknown parameter names against the API's published schema before sending.
+2. Compare the applied parameters the API echoes back, if it does.
+3. Assert cheap invariants: a filtered count cannot exceed the unfiltered one, a date-bounded result has no rows outside the range.
+4. On failure, return a tool error, not the data, and let the agent say it could not answer.
+
+Then I add the failing call to the regression set, and I monitor the rate of invariant failures per tool, because a third-party API can start doing this without a version bump."
+
 ### Q: Your provider shipped a fix under the same model ID and your quality metrics moved. How do you detect and handle silent model changes?
 
 **Strong answer:**
@@ -660,6 +711,11 @@ The principle: model behavior is a dependency that changes without a version bum
 - Anthropic, refusals and fallback: https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
 - Anthropic, rate limits: https://platform.claude.com/docs/en/api/rate-limits
 - Anthropic status history: https://status.claude.com/history
+- Anthropic, Claude Fable 5.2 changes: https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2
+- OpenAI, keep the prefix unchanged: https://developers.openai.com/api/docs/guides/keep-prefix-unchanged
+- Silent failures in research APIs (arXiv 2611.20595): https://arxiv.org/abs/2611.20595
+- Artificial Analysis model leaderboard: https://artificialanalysis.ai/leaderboards/models
+- vLLM v0.35.0 release notes: https://github.com/vllm-project/vllm/releases/tag/v0.35.0
 
 ---
 

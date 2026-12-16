@@ -86,7 +86,7 @@ The pipeline as a flow. Each stage uses a different model class on purpose: extr
 
 ```mermaid
 flowchart LR
-    S1[Stage 1: Extraction<br/>Gemini 3.8 Flash<br/>Self-Consistency k=5] --> S2
+    S1[Stage 1: Extraction<br/>Gemini 4 Hydrogen<br/>Self-Consistency k=5] --> S2
     S2[Stage 2: Analysis<br/>Mixture of Agents<br/>Quant + Narrative + Risk] --> S3
     S3[Stage 3: Verification<br/>Multi-Agent Debate<br/>3 models per claim] --> S4
     S4[Stage 4: Final Review<br/>Panel of Judges<br/>Quality score] --> D{Auto-publish<br/>threshold met}
@@ -168,7 +168,8 @@ flowchart TD
 
 ## Ensemble Pipeline
 
-### Stage 1: Multimodal Data Extraction (Gemini 3.8 Flash)
+<a id="stage-1-multimodal-data-extraction-gemini-38-flash"></a>
+### Stage 1: Multimodal Data Extraction (Gemini 4 Hydrogen)
 
 ```python
 from google import genai
@@ -176,16 +177,17 @@ from google.genai import types
 
 class FinancialDataExtractor:
     """
-    Gemini 3.8 Flash (GA) reads 10-K tables and charts as page images plus text.
-    Gemini 3.1 Pro is still a preview model, and preview models carry weaker
-    lifecycle guarantees than a compliance pipeline should depend on.
+    Gemini 4 Hydrogen (GA since November 12, 2026) reads 10-K tables and charts
+    as page images plus text. It lists at the price Gemini 3.8 Flash moves to on
+    January 1, 2027, and Google reports over 5x fewer fabricated claims than
+    3.8 Flash (vendor-reported, so verify on your own filings).
     """
     def __init__(self):
         self.client = genai.Client()
 
     async def extract_metrics(self, doc_pages: list[bytes]) -> dict:
         response = await self.client.aio.models.generate_content(
-            model="gemini-3.8-flash",
+            model="gemini-4-hydrogen",
             contents=[
                 "Extract all balance sheet items into JSON.",
                 *[types.Part.from_bytes(data=p, mime_type="image/png") for p in doc_pages],
@@ -197,6 +199,8 @@ class FinancialDataExtractor:
         )
         return json.loads(response.text)
 ```
+
+Google's notice period for Gemini 4 retirements is as short as 45 days on Google Cloud, so keep the extraction eval set ready to qualify a replacement.
 
 ### Stage 2: Analysis Generation (Claude Opus 5.5)
 
@@ -215,18 +219,19 @@ class AnalysisEngine:
         return "".join(b.text for b in response.content if b.type == "text")
 ```
 
-### Stage 3a: Reasoning Audit (GPT-6.1 Sol)
+<a id="stage-3a-reasoning-audit-gpt-61-sol"></a>
+### Stage 3a: Reasoning Audit (GPT-6.2 Sol)
 
 ```python
 class AuditorAgent:
     """
-    GPT-6.1 Sol at high reasoning effort audits claims for subtle accounting
+    GPT-6.2 Sol at high reasoning effort audits claims for subtle accounting
     contradictions. A different model family from the generator is less
     likely to share the generator's blind spots.
     """
     async def audit_claim(self, claim: str, raw_data: str) -> dict:
         response = await self.openai.responses.create(
-            model="gpt-6.1-sol",
+            model="gpt-6.2-sol",
             reasoning={"effort": "high"},
             input=f"Find any contradiction between the claim and the data.\n"
                   f"Claim: {claim}\nData: {raw_data}",
@@ -242,8 +247,8 @@ The debate stage is what catches the subtle hallucinations a single model misses
 sequenceDiagram
     participant CE as Claim Extractor
     participant D1 as Debater A<br/>Claude Opus 5.5
-    participant D2 as Debater B<br/>GPT-6.1 Sol
-    participant D3 as Debater C<br/>Gemini 3.8 Flash
+    participant D2 as Debater B<br/>GPT-6.2 Sol
+    participant D3 as Debater C<br/>Gemini 4 Hydrogen
     participant CON as Consensus Logic
     participant OUT as Verification Result
 
@@ -428,21 +433,22 @@ class HumanReviewQueue:
 | Panel quality score | 4.0/5.0 | 4.2/5.0 |
 | Regulatory compliance | 100% | 100% |
 
-### Cost Breakdown (November 2026 List Prices)
+<a id="cost-breakdown-november-2026-list-prices"></a>
+### Cost Breakdown (December 2026 List Prices)
 
-Assumes ~200K tokens of source material per report (10-K, two 10-Qs, an earnings call transcript) and ~150 extracted claims. Gemini 3.8 Flash is priced at its January 1, 2027 list rate ($1.50 / $7.50), not the introductory rate.
+Assumes ~200K tokens of source material per report (10-K, two 10-Qs, an earnings call transcript) and ~150 extracted claims. Gemini 4 Hydrogen lists at $1.50 / $7.50.
 
 | Component | Assumption | Cost | Share |
 |-----------|------------|------|-------|
-| Extraction (Gemini 3.8 Flash, k=5) | 5 × 200K tokens in, ~75K out in total | $2.06 | 5% |
+| Extraction (Gemini 4 Hydrogen, k=5) | 5 × 200K tokens in, ~75K out in total | $2.06 | 5% |
 | Analysis (Claude Opus 5.5, Mixture of Agents) | 3 proposers × 220K in plus an aggregator; ~48K out including thinking | $3.78 | 9% |
-| Reasoning audit (GPT-6.1 Sol, high effort) | ~300K in across per-claim calls (each well under the 272K long-context threshold), ~50K out | $1.10 | 3% |
+| Reasoning audit (GPT-6.2 Sol, high effort) | ~300K in across per-claim calls (each well under the 272K long-context threshold), ~50K out | $1.10 | 3% |
 | Debate verification (3 model families) | 150 claims × 3 debaters × 2 rounds × ~8K in / 1K out | $29.25 | 70% |
 | Panel review | 3 mid-tier judges × ~40K in / 2K out | $0.28 | 1% |
 | Infrastructure and vector ops | | $5.00 | 12% |
 | **Total** | | **~$41** | 100% |
 
-*Note: Generation is cheap; verification is the bill. Debate fan-out (claims × debaters × rounds) is about 70% of spend, and Opus 5.5 alone accounts for $15.60 of it. The lever is the claim count: deduplicate claims, and skip debate for numbers that already match the Stage 1 structured data exactly. Prompt caching the source excerpts between debate rounds cuts the input side further (caches are per model, so each debater keeps its own).*
+*Note: Generation is cheap; verification is the bill. Debate fan-out (claims × debaters × rounds) is about 70% of spend, and Opus 5.5 alone accounts for $15.60 of it. The lever is the claim count: deduplicate claims, skip debate for numbers that already match the Stage 1 structured data exactly, and consider a decision-model pre-screen ("does this passage support this claim?"). One pass over all 150 claims at ~8K tokens each costs about $0.12 to $0.15 at $0.10 to $0.125 per 1M input tokens. Let it clear only high-probability matches, because decision models are dependable at checking a claim against a source passage and lenient without one; everything else still goes to debate. Prompt caching the source excerpts between debate rounds cuts the input side further (caches are per model, so each debater keeps its own). The k=5 extraction passes share a 200K-token prefix too: run the first pass, then the other four, and if all four hit the cache, extraction input falls from $1.50 to about $0.44, even after Gemini 4 starts billing cache writes at 1.25x on January 12, 2027.*
 
 ---
 

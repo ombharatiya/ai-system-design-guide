@@ -28,7 +28,7 @@ LLM memory has evolved from "history buffers" to a **Three-Tiered Cognitive Arch
 ## Tier 1: Working Memory (L1)
 
 L1 is the **active focus** of the model.
-- **Context Window**: about 1M tokens on current frontier models (Claude Opus 5.5 and Sonnet 5.5 at 1M, GPT-6.1 Sol at 1.05M, Gemini 4 Argon at 1M shared with output); fast tiers match it (Gemini 3.8 Flash at 1,048,576, GPT-6 Luna at 1.05M); 128K to 1M on open-weight models.
+- **Context Window**: about 1M tokens on current frontier models (Claude Opus 5.5 and Sonnet 5.5 at 1M, GPT-6.2 Sol at 1.05M, Gemini 4 Carbon at 1M shared with output); fast tiers match it (Gemini 3.8 Flash at 1,048,576, GPT-6 Luna at 1.05M); 128K to 1M on open-weight models.
 - **KV Cache**: The GPU "RAM" that stores pre-computed keys and values.
 - **Management Strategy**: **Sliding Windows**, **Compaction**, and **Prefix Caching** (vLLM/PagedAttention, SGLang RadixAttention).
 - **Redundancy Note**: We only keep the most recent turns and critical system instructions in L1.
@@ -61,7 +61,7 @@ The biggest architectural shift of 2026 is memory stored as **files the agent re
 |--------|--------------|
 | **Letta MemFS** | Letta archived its MemGPT-era server on August 16, 2026. All agents now use MemFS: long-term memory is a git repository of Markdown files with YAML frontmatter. Files at the memory root load into the system prompt every turn; directories with their own `MEMORY.md` index stay out of context and are signposted. No vector index by default. |
 | **Claude memory tool and Managed Agents memory stores** | A `/memories` directory the model reads and writes through a tool; Managed Agents mount stores per session, and self-hosted sandboxes gained memory stores on August 19, 2026. |
-| **Coding agents** | `CLAUDE.md`, `AGENTS.md`, and skill files: project memory that humans can review in a pull request. |
+| **Coding agents** | `CLAUDE.md`, `AGENTS.md`, and skill files: project memory that humans can review in a pull request. Keep rules and recollections apart: since Claude Code 2.1.348 (December 15, 2026), the auto-written `MEMORY.md` is no longer presented to the model as instructions to follow exactly, so strict rules belong in `CLAUDE.md`. |
 
 **Why it is winning for agents**: humans can read, diff, and review it; git gives versioning and rollback for free; and the agent navigates by structure (index files, directories) rather than hoping the right chunk scores highest. **Where it loses**: large or high-churn fact sets, cross-user aggregation, and fuzzy recall over thousands of episodes, which is still vector territory.
 
@@ -85,6 +85,11 @@ The design axis interviewers now probe is **when** consolidation runs:
 More memory is not automatically better: on MemTrapBench (arXiv 2608.20202) tasks built to trigger memory traps, every memory strategy it tested underperformed the no-memory setting because correct, relevant memories still caused reasoning fixation. Gate memory injection, and evaluate task success with and without it.
 
 The baseline to beat is plain retrieval over raw history. arXiv 2610.30755 ("Is Complex Agentic Memory Always Needed?", October 22, 2026) ran Raw-RAG (dense retrieval plus reranking over the raw conversation log) against 12 memory systems, including Mem0, A-MEM, MemoryOS and MemMachine, on LoCoMo, LongMemEval, MEME and MemoryAgentBench. Raw-RAG ranked first in 6 of 7 benchmark-model settings, by 0.13 to 5.53 points (LoCoMo with GPT-4o-mini: 89.07 vs MemMachine's 88.12), and readers given full access to the transformed memory stores still trailed the raw evidence. The margins are small; the point is that extraction, summarization and graphs often buy nothing, so ship a Raw-RAG baseline first and make every memory layer prove it beats that.
+
+Two further design rules come from late-2026 evidence:
+
+- **Link every lesson to its evidence.** WikiTrace (arXiv 2611.14320, November 10, 2026) stores each lesson with a link to why the run passed or failed and to the raw trajectory, so the agent can check it before trusting it. It beat existing memory approaches on five agentic benchmarks, with less memory-induced degradation. A summary without its source cannot be audited or expired.
+- **One writer per memory page.** In Anthropic's tests (November 6, 2026, vendor-reported), parallel agents writing one shared page overwrote each other and kept 41 of 57 contract facts; one writer per page, told to quote terms word for word, kept all 57. The same report found a consolidated wiki plus search scored 61% on a 350,000-file corpus against 53% for search alone and 48% for the wiki alone (25 questions, one corpus), with no gain when one document held the answer.
 
 ---
 
@@ -119,6 +124,8 @@ Files when the memory is **small, curated, and needs human oversight**: project 
 - [Just-in-Time Memory (arXiv 2609.27334)](https://arxiv.org/abs/2609.27334)
 - [MemTrapBench (arXiv 2608.20202)](https://arxiv.org/abs/2608.20202)
 - [Is Complex Agentic Memory Always Needed? Naive RAG Is Stronger Than We Thought (arXiv 2610.30755)](https://arxiv.org/abs/2610.30755)
+- [WikiTrace (arXiv 2611.14320)](https://arxiv.org/abs/2611.14320)
+- [Anthropic. "The components of agent memory" (November 2026)](https://www.anthropic.com/research/components-of-agent-memory)
 - [Google DeepMind. "Advancing Private AI Compute with secure server-side memory" (September 2026)](https://deepmind.google/blog/advancing-private-ai-compute-with-secure-server-side-memory/)
 
 ---

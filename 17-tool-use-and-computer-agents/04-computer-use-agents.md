@@ -58,9 +58,9 @@ Most major labs and platforms now ship computer use, and the product has split i
 
 | Provider | Offering | Approach | Key Strength |
 |----------|----------|----------|--------------|
-| Anthropic | `computer_toolset_20260801` (GA on the Claude API since Aug 19, 2026) and `browser_toolset_20260801`; Claude Duet (research preview Oct 21, 2026) | Client toolsets you host: pixels for desktops, accessibility-tree element refs for browsers; Duet is a persistent agent on its own cloud computer and browser | Desktop and browser in one API; batch actions; Duet's ask-versus-block action policy |
-| OpenAI | Agents API computer use (hosted browser added Sep 29, 2026, public beta), `computer_use` in the Responses API (GPT-6.1 Terra, Oct 26, 2026, $1/$5 per 1M), ChatGPT agent, dots | OpenAI-hosted browser on the managed Codex harness; a client-hosted tool on the Responses API; persistent agents on their own cloud computer | Per-origin approvals; credentials kept out of model input |
-| Google | Gemini API computer use (GA Oct 30, 2026; `gemini-3.8-flash` recommended, `gemini-4-argon` the most capable option); Gemini Enterprise Computer Use sandboxes (GA Sep 9, 2026) | Browser, Android, and desktop actions on a normalized 0-999 grid | Built-in `require_confirmation` safety service; VPC-isolated managed sandboxes |
+| Anthropic | `computer_toolset_20260801` (out of beta on every Claude platform for current models) and `browser_toolset_20260801`; Claude Duet (research preview Oct 21, 2026) | Client toolsets you host: pixels for desktops, accessibility-tree element refs for browsers; Duet is a persistent agent on its own cloud computer and browser | Desktop and browser in one API; batch actions; Duet's ask-versus-block action policy |
+| OpenAI | Agents API computer use (hosted browser added Sep 29, 2026, public beta), `computer_use` in the Responses API (supported on current models including GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1 Sol and Terra, and GPT-6 Luna; OpenAI describes Terra, at $1/$5 per 1M, as suited to precise computer use), ChatGPT agent, dots, and Skydive (Dec 14, 2026; controls a Mac by voice or text for Pro, outside the EEA, UK and Switzerland, and Business Premium) | OpenAI-hosted browser on the managed Codex harness; a client-hosted tool on the Responses API; persistent agents on their own cloud computer; Skydive streams live screen video instead of looping over screenshots | Per-origin approvals; credentials kept out of model input |
+| Google | Gemini API computer use (GA Oct 30, 2026; all Gemini 4 models (Carbon, Argon, Neon, Hydrogen) support it, as do 3.8 Flash and 3.5 Flash-Lite; Google's docs use Hydrogen in their examples, and its upgrade table points 3.8 Flash users there); Gemini Enterprise Computer Use sandboxes (GA Sep 9, 2026) | Browser, Android, and desktop actions on a normalized 0-999 grid | Built-in `require_confirmation` safety service; VPC-isolated managed sandboxes |
 | Microsoft | GitHub Copilot computer use (public preview Oct 1, 2026), Copilot Autopilot (private preview), the UFO research framework | Accessible app content plus vision across desktop apps | Per-app approval grants; agent identity inside the customer tenant |
 | Amazon | Nova Act; Amazon WorkSpaces for AI agents (Linux and Windows 11 desktops added Nov 3, 2026, alongside Windows Server) | Purpose-built browser model; managed cloud desktops driven through a managed MCP server whose tools click, type, scroll, and screenshot, enabled per stack | E-commerce workflows; desktop-as-a-service with human observers who can watch and stop sessions live, plus WorkSpaces network isolation and IAM access (Linux agents get full root, so isolate accordingly) |
 | Meta | Muse (Sep 8, 2026) | Consumer agent that runs a browser in a dedicated cloud VM | Retail and connector partnerships |
@@ -75,7 +75,7 @@ The loop is the same everywhere. The contract around it is not, and these differ
 | Coordinate space | Pixels of the screenshot you return | Normalized 0-999 grid you map to the display | Not your concern; OpenAI executes |
 | Built-in confirmation | Yours to build; Anthropic advises checking each action before it runs, because one batch can finish a multistep action | Safety service returns `require_confirmation` for categories such as financial transactions, communication tools, account creation, and legal terms | `browser_origin_access` approval for each new website origin; `browser_authentication` for sign-in |
 | Credentials | Yours to keep out of the screen | Yours to keep out of the screen | Separate sign-in UI and session events endpoint; kept out of model input (not passkeys or QR sign-in) |
-| Billing and data terms | Model tokens; ZDR-eligible, since screenshots and actions stay in your environment, except on Fable and Mythos, which require 30-day retention unless Anthropic expressly authorizes ZDR | Model tokens at the model's price | No separate API fee: model, tool, and container usage; US data residency only, no ZDR during the beta |
+| Billing and data terms | Model tokens; ZDR-eligible, since screenshots and actions stay in your environment, except on Fable and Mythos, which require 30-day retention unless Anthropic expressly authorizes ZDR or you are in the Enterprise Frontier Safeguards beta (Messages API only, not for HIPAA workloads) | Model tokens at the model's price | No separate API fee: model, tool, and container usage; US data residency only, no ZDR (still true in mid-December 2026) |
 
 ---
 
@@ -132,7 +132,7 @@ The model maintains context across iterations through the conversation history, 
 
 ## Claude Computer Use: Tools and API
 
-Anthropic ships computer use as client-side tools: you host the environment and execute the actions, and Claude decides what to do. Computer use left beta on the Claude API on August 19, 2026 (Google Cloud on August 20) as a **toolset**, one `tools` entry that expands into many member tools. It is still beta on Amazon Bedrock, Claude Platform on AWS, and Microsoft Foundry. Supported models are Fable 5 and 5.1, Mythos 5 and 5.1, Opus 5 and 5.5, Sonnet 5 and 5.5, Haiku 5.5, and Opus 4.8.
+Anthropic ships computer use as client-side tools: you host the environment and execute the actions, and Claude decides what to do. Computer use left beta on the Claude API on August 19, 2026 (Google Cloud on August 20) as a **toolset**, one `tools` entry that expands into many member tools. It is now also out of beta on Amazon Bedrock, Claude Platform on AWS, and Microsoft Foundry for Opus 4.8 and the Claude 5 generation and later: Fable and Mythos 5 to 5.2, Opus 5 and 5.5, Sonnet 5 and 5.5, and Haiku 5.5. It is still beta on every platform for Opus 4.5 to 4.7, Sonnet 4.6, and Haiku 4.5.
 
 ### The Tools
 
@@ -185,14 +185,14 @@ Claude's calls come back as `tool_use` blocks whose `name` is the member and whi
 Return one `tool_result` per call, all in the next user message, each echoing `"toolset_name": "computer"` (a result without it is rejected). Only `screenshot` and `zoom` need an image; a short `OK` is enough for the rest. In a batch, run the calls in order; if one fails, answer every later call with `is_error: true` and the text `Not executed: an earlier computer action in this turn failed.`
 
 **Migration traps from the beta tool:**
-- On the Claude API and Google Cloud, the 5.5 models (Opus, Sonnet, and Haiku) return HTTP 400 for the older `computer_20251124` tool. Amazon Bedrock still accepts it for all three. The two forms cannot share a request.
+- The 5.5 models (Opus, Sonnet, and Haiku) and Fable 5.2 return HTTP 400 for the older `computer_20251124` tool everywhere except Amazon Bedrock. Fable 5.1 accepted it, so moving from 5.1 to 5.2 breaks an unmigrated executor. The two forms cannot share a request.
 - The action moved from `input.action` to the block's `name`, so an executor written for the old tool needs a rewrite, not a type swap.
-- `display_width_px`, `display_height_px`, and `display_number` are rejected. Coordinates are in the pixel space of the screenshots you return, and the API does not downscale for you, so screenshots must already fit the model's image limits: 2576 px on the long edge for Opus 4.7 and later (every toolset model), 1568 px for earlier models.
+- `display_width_px`, `display_height_px`, and `display_number` are rejected. Coordinates are in the pixel space of the screenshots you return, and the API does not downscale for you, so screenshots must already fit the model's image limits: 2576 px on the long edge for Opus 4.7 and later, 1568 px for earlier models.
 - Samples that target `claude-sonnet-4-20250514` or `claude-3-7-sonnet-20250219` point at retired models, and the `computer_20250124` version they use supports only Claude Sonnet 4.5, Haiku 4.5, and older models.
 
 ### The Browser Toolset
 
-`browser_toolset_20260801` (August 19, 2026; Claude API and Google Cloud only, not Bedrock, Claude Platform on AWS, or Foundry) drives a browser your application hosts. It has 31 members: 27 on by default plus 4 opt-in (`javascript_exec`, `file_upload`, `read_console`, `read_network`). The important one is `read_page`, which returns the accessibility tree with element references such as `[ref_2]` (default depth 15, capped at 50,000 characters). Clicks, hovers, `scroll_to`, `form_input`, and `file_upload` can target a ref instead of a coordinate.
+`browser_toolset_20260801` (launched August 19, 2026; now available on the Claude API, Google Cloud, Claude Platform on AWS, Amazon Bedrock, and Microsoft Foundry, with model coverage varying by platform) drives a browser your application hosts. It has 31 members: 27 on by default plus 4 opt-in (`javascript_exec`, `file_upload`, `read_console`, `read_network`). The important one is `read_page`, which returns the accessibility tree with element references such as `[ref_2]` (default depth 15, capped at 50,000 characters). Clicks, hovers, `scroll_to`, `form_input`, and `file_upload` can target a ref instead of a coordinate.
 
 - **Why refs matter:** a ref survives layout shifts, animations, and resolution changes that break pixel coordinates. Refs are scoped to a tab and go stale after navigation or a material DOM change, so re-read the page after either.
 - **Pixels remain available:** screenshot-and-click still works for canvas content and widgets with no accessible name.
@@ -240,7 +240,7 @@ You no longer have to run the display stack yourself:
 | E2B and similar sandbox services | Ephemeral VMs with browsers preinstalled, an API for screenshots and input, automatic cleanup | You still own the agent loop and the executor |
 | Gemini Enterprise Computer Use and Shell sandboxes (GA Sep 9, 2026) | VPC Service Controls, Private Service Connect ingress and egress, CMEK through Cloud KMS; idle sandboxes are descheduled with file-system state kept and resume in seconds | Tied to Google Cloud |
 | OpenAI Agents API hosted browser (beta, Sep 29, 2026) | OpenAI runs the browser and the loop; per-origin approvals; sign-in outside model input | US residency only and no ZDR in the beta; OpenAI advises restricting the browser, or using one you control, when you need guaranteed confirmation before consequential actions |
-| Cursor self-hosted machines (Sep 2, 2026) | Cloud coding agents, including computer use on Linux and Mac workers, run on machines or pools you own | Coding-agent context only |
+| Grok Build self-hosted machines (launched by Cursor, Sep 2, 2026) | Cloud coding agents, including computer use on Linux and Mac workers, run on machines or pools you own | Coding-agent context only |
 
 ### Key Environment Components
 
@@ -268,6 +268,13 @@ You no longer have to run the display stack yourself:
 Browser automation controls a web browser (navigate, fill forms, click buttons, handle SPAs). Desktop automation controls the full OS environment (launch applications, use native dialogs, interact with thick-client software, chain operations across multiple apps).
 
 **Ref-based targeting is the reliability lever for web work.** Anthropic's browser toolset targets accessibility-tree refs first, and GitHub Copilot's computer use reads accessible app content alongside visual context. If an application exposes an accessibility tree, use it. Pure-pixel control is for canvases, remote desktops, and legacy thick clients.
+
+**A third option: let the model write browser code.** browser-use 1.0.0 (November 10, 2026) dropped its DOM serializer and action schema; the agent now writes Python in one persistent REPL, directly on the Chrome DevTools Protocol. The vendor claims up to 33 points higher scores, 2.7x to 5.2x lower cost, and 2x to 3x faster runs on the same models. The release also changes defaults that matter more than the score:
+- `Browser()` is now a paid, hosted Browser Use Cloud browser. Code that calls it with a Browser Use key set moves page content and typed credentials off your machine on upgrade. Use `Browser('chromium')` to stay local; localhost and private-IP tasks need it.
+- `llm=None` uses the vendor's gateway model, `max_steps` falls from 500 to 100, LangChain chat models raise `TypeError`, and `run()` returns `status='error'` instead of raising, so a job that only catches exceptions will report failures as success.
+- Pin with `==`, or stay on the old line with `browser-use<1`.
+
+Generated code also bypasses per-action confirmation gates, since there is no `submit` action to intercept. Put the control at the network layer and the browser profile instead.
 
 ---
 
@@ -357,7 +364,7 @@ Action execution:        ~100ms
 Total per model turn:    ~2.5-5.5s  (a batch of several actions shares one turn)
 ```
 
-A typical 10-step task takes 25-55 seconds without batching. Compare this to Playwright, which completes the same 10 steps in under 2 seconds. Long-horizon tasks are a different regime: OpenAI reports GPT-6 Astra averaging about 40 minutes per task on its OSWorld 2.0 offline set, against about 75 minutes for GPT-5.6 Sol (vendor-reported).
+A typical 10-step task takes 25-55 seconds without batching. Compare this to Playwright, which completes the same 10 steps in under 2 seconds. Long-horizon tasks are a different regime: OpenAI reports GPT-6 Astra averaging about 40 minutes per task on its OSWorld 2.0 offline set, against about 75 minutes for GPT-5.6 Sol (vendor-reported). The interface matters as much as the model: OpenAI reports that Skydive, which streams live video instead of looping over screenshots, takes about 2 minutes per OSWorld 2.1 task against 11 for ChatGPT's existing computer use, with the same model (GPT-6.1 Terra) at similar accuracy.
 
 ### Cost Per Action
 
@@ -371,7 +378,7 @@ The estimates below assume about 25K tokens of prior context per step, 1.5K new 
 | Claude Sonnet 5.5 | $2 / $10 / $0.10 | ~$0.01 | ~$0.06 |
 | Claude Opus 5.5 | $4 / $20 / $0.20 | ~$0.02 | ~$0.11 |
 
-A 20-step workflow costs roughly $0.20 to $1.15 on Sonnet 5.5, or $0.40 to $2.30 on Opus 5.5, depending mostly on cache hit rate. Haiku 5.5 is an order of magnitude cheaper again, but its price applies only while the whole prompt, cache reads and writes included, stays at or under 100,000 tokens. A long session that crosses that line bills every request at $0.50/$2.50, so trim history on Haiku before it gets there, and weigh the capability gap: Anthropic reports 72.4% for Haiku 5.5 on its OSWorld 2.1 offline subset (partial credit, vendor-reported). For comparison, GPT-6 Astra lists at $10/$50 per 1M ($1 cached input), 2.5x Opus 5.5's list price, GPT-6.1 Terra at $1/$5 ($0.05 cached; above 272K input the whole request bills $2/$7.50), and Gemini 3.8 Flash at an introductory $0.75/$3.75 through December 31, 2026 ($1.50/$7.50 from January 1, 2027). Image token counts differ by vendor, so measure per-action cost on your own screenshots rather than porting these estimates.
+A 20-step workflow costs roughly $0.20 to $1.15 on Sonnet 5.5, or $0.40 to $2.30 on Opus 5.5, depending mostly on cache hit rate. Haiku 5.5 is an order of magnitude cheaper again, but its price applies only while the whole prompt, cache reads and writes included, stays at or under 100,000 tokens. A long session that crosses that line bills every request at $0.50/$2.50, so trim history on Haiku before it gets there, and weigh the capability gap: Anthropic reports 72.4% for Haiku 5.5 on its OSWorld 2.1 offline subset (partial credit, vendor-reported). For comparison, GPT-6.3 Astra and Claude Fable 5.2 both list at $8/$40 per 1M, twice Opus 5.5 ($0.40 and $0.20 cached), GPT-6.1 Terra at $1/$5 ($0.05 cached; above 272K input the whole request bills $2/$7.50), and Gemini 4 Hydrogen at $1.50/$7.50 ($0.075 cached), the price Gemini 3.8 Flash also reaches on January 1, 2027. Image token counts differ by vendor, so measure per-action cost on your own screenshots rather than porting these estimates.
 
 Effort is the other cost knob: Opus 5.5 defaults to `medium` effort and Sonnet 5.5 to `high`, and thinking tokens bill as output.
 
@@ -382,7 +389,7 @@ Effort is the other cost knob: Opus 5.5 defaults to `medium` effort and Sonnet 5
 - **Prompt caching**: Keep the system prompt and tool list stable so history reads hit the cache.
 - **Selective screenshots**: Only capture after uncertain actions; skip after typing text.
 - **Resolution reduction**: Use 1024x768 instead of 1920x1080 to reduce token cost, and keep each side at 2000 px or less, because a request carrying more than 20 images is held to a stricter per-side limit.
-- **Server-side pruning**: Drop old screenshots with the API's server-side tool-result clearing (context editing) rather than rewriting history in the client. On Fable 5.1, Opus 5.5, Sonnet 5.5, and Haiku 5.5, removing an earlier screenshot client-side changes the prefix that every later thinking block is bound to. For accounts created on or after August 31, 2026 (and older accounts that opt in), the request returns 400. With the `thinking-binding-controls-2026-08-01` beta header and `thinking.block_binding.prefix_mismatch_behavior: "drop_block"`, those blocks are dropped instead.
+- **Server-side pruning**: Drop old screenshots with the API's server-side tool-result clearing (context editing) rather than rewriting history in the client. On Fable 5.1 and 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5, removing an earlier screenshot client-side changes the prefix that every later thinking block is bound to. Fable 5.2 then returns HTTP 400 on every account; the others do so on accounts created on or after August 31, 2026 (and older accounts that opt in). With the `thinking-binding-controls-2026-08-01` beta header and `prefix_mismatch_behavior: "drop_block"`, those blocks are dropped instead. OpenAI has the same trap in a quieter form: on GPT-6.2 and later, shortening earlier tool output drops the affected reasoning items without an error.
 - **Early termination**: Teach the model to signal completion as soon as the goal is verified.
 
 ---
@@ -398,7 +405,7 @@ Quoted computer-use scores swing by 30 points or more depending on the benchmark
 
 Where the numbers stand:
 - **Official leaderboard (XLANG, September 17, 2026 update):** Claude Opus 5 at max effort with batched tools scored 44.33% binary and 77.67% partial on the v2.1 full set. Hour-scale binary completion was still under 50%.
-- **Vendor-reported, partial credit only:** Anthropic reports Opus 5.5 at 81.8% and Sonnet 5.5 at 80.1% on "OSWorld 2.1" and gives no binary figure; its own run puts Opus 5 at 74.0%, which matches no leaderboard row. Its Haiku 5.5 launch (October 7) reports 72.4% on an "OSWorld 2.1 (offline subset)", a smaller task set, so do not line that number up against the launch figures for the larger models. OpenAI reports GPT-6 Astra at 72.6% against 65.7% for GPT-5.6 Sol on its offline v2026.08.08 set.
+- **Vendor-reported, partial credit only:** Anthropic reports Opus 5.5 at 81.8% and Sonnet 5.5 at 80.1% on "OSWorld 2.1" and gives no binary figure; its own run puts Opus 5 at 74.0%, which matches no leaderboard row. Its Haiku 5.5 launch (October 7) reports 72.4% on an "OSWorld 2.1 (offline subset)", a smaller task set, so do not line that number up against the launch figures for the larger models. Its Fable 5.2 launch (November 9) reports offline partial credit of 89.3% for Fable 5.2, 87.2% for Opus 5.5 and 79.5% for GPT-6 Astra: the same Opus 5.5 sits 5.4 points higher than in its own launch post, so the two task sets are not interchangeable. OpenAI reports GPT-6 Astra at 72.6% against 65.7% for GPT-5.6 Sol on its offline v2026.08.08 set.
 - **Paper baseline (June 2026):** Claude Opus 4.8 at max thinking scored 20.6% binary and 54.8% partial.
 
 Snorkel AI's analysis of OSWorld 2.0 runs names four failure modes, and each maps to a control you can build: agents rarely ask to clarify missing information (give them a clarification tool), they misperceive unfamiliar apps (add app-specific instructions), they submit prematurely or refuse to backtrack (add a verification step before submit), and they lose track over roughly 300-step trajectories (keep task state outside the context window).
@@ -433,7 +440,9 @@ Plan capacity on binary completion: a workflow that hits 80% of its checkpoints 
 
 Gemini's safety service doubles as a ready-made risk taxonomy for your own confirmation gate: it flags financial transactions, sensitive data modification, communication tools, account creation, data modification, user consent management, and legal terms and agreements.
 
-Routing a computer-use agent to a cheaper model changes its injection exposure, not just its cost. Anthropic's Haiku 5.5 system card reports a Gray Swan prompt-injection attack success rate within 15 attempts of 7.1% overall but 24.4% on GUI computer use (vendor-reported). The GUI surface is the weakest one, so a model-routing change on a computer-use workload should trigger a security review, not only a cost review.
+Routing a computer-use agent to a cheaper model changes its injection exposure, not just its cost. Anthropic's Haiku 5.5 system card reports a Gray Swan prompt-injection attack success rate within 15 attempts of 7.1% overall but 24.4% on GUI computer use (vendor-reported). The flagship is not immune: Fable 5.2 reports 4.1% overall and 9.2% on GUI computer use, which Anthropic attributes mainly to cyber-classifier fallbacks to Opus 4.8. The GUI surface is the weakest one, so a model-routing change on a computer-use workload should trigger a security review, not only a cost review.
+
+Coding agents that drive a browser through an MCP server get a second check in Claude Code: since 2.1.340 (December 8, 2026), auto mode blocks browser and simulator actions it flags, such as a Playwright click, even when an allow rule covers them. Expect some unattended UI tests to stop there, and fix the scope rather than the check.
 
 The cardinal rule: **never run computer-use agents on your production workstation or with access to real credentials unless in a fully sandboxed container**. For the full defense-in-depth design, see [Safety and Governance](07-safety-and-governance.md).
 
@@ -533,7 +542,7 @@ FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb mutter tint2 xdotool scrot firefox-esr python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-RUN python3 -m venv /opt/agent && /opt/agent/bin/pip install "anthropic>=1,<2"
+RUN python3 -m venv /opt/agent && /opt/agent/bin/pip install "anthropic>=2,<3"
 RUN useradd --create-home agent
 USER agent
 ENV DISPLAY=:1
@@ -569,7 +578,7 @@ The best production systems use both: Playwright handles the predictable steps (
 ### Q: A vendor says its computer-use model scores 81.8% on OSWorld. How do you turn that into a production capacity plan?
 
 **Strong answer:**
-I would first find out what the number is. Which benchmark: OSWorld-Verified is saturated in the mid-80s and tells me little, while OSWorld 2.x measures hour-scale tasks. Which metric: 81.8% is Anthropic's partial-credit figure for Opus 5.5 on OSWorld 2.1, and partial credit can sit 30 or more points above binary completion; the top binary score on the official leaderboard's v2.1 full set was 44.33% at its September 17, 2026 update (Opus 5 at max effort with batched tools). Which effort level and harness, and who ran it: vendor runs and leaderboard runs disagree, and Anthropic's own 74.0% for Opus 5 matches no leaderboard row.
+I would first find out what the number is. Which benchmark: OSWorld-Verified is saturated in the mid-80s and tells me little, while OSWorld 2.x measures hour-scale tasks. Which metric: 81.8% is Anthropic's partial-credit figure for Opus 5.5 on OSWorld 2.1, and partial credit can sit 30 or more points above binary completion; the top binary score on the official leaderboard's v2.1 full set was 44.33% at its September 17, 2026 update (Opus 5 at max effort with batched tools). Which task set: Anthropic's November table puts the same Opus 5.5 at 87.2% on the offline subset. Which effort level and harness, and who ran it: vendor runs and leaderboard runs disagree, and Anthropic's own 74.0% for Opus 5 matches no leaderboard row.
 
 Then I would ignore the headline and build our own eval: 50 to 100 real tasks on our applications, scored on binary completion with an independent verification check, plus minutes and dollars per completed task. If binary completion lands around 45%, the plan is a human-in-the-loop system, not an autonomous one: an escalation queue sized for more than half the volume at launch, with the agent doing the preparation and a human finishing or approving.
 
@@ -584,7 +593,9 @@ Finally, I would treat the eval as continuous. Serving-side changes move results
 - Anthropic. "Bash Tool" and "Text Editor Tool" API documentation
 - Google. "Computer use" Gemini API documentation and changelog (GA October 30, 2026)
 - Anthropic. Claude Haiku 5.5 launch post and system card (October 2026)
-- OpenAI. "Introducing the Agents API" (September 2026)
+- Anthropic. "Claude Fable 5.2 and Mythos 5.2" launch post (November 9, 2026)
+- OpenAI. "Introducing the Agents API" (September 2026) and "Meet Skydive" (December 14, 2026)
+- browser-use. 1.0.0 release notes: github.com/browser-use/browser-use/releases/tag/1.0.0 (November 2026)
 - E2B. "Sandboxed Cloud Environments for AI Agents" (2025)
 - XLANG Lab et al. "OSWorld 2.0" (arXiv 2606.29537, June 2026) and the official leaderboard at osworld-v2.xlang.ai
 - WebArena Benchmark: Web Agent Evaluation Suite (2024)

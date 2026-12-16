@@ -1,6 +1,6 @@
 # Architecture Patterns for Tool-Use Agents
 
-Every tool-use agent in 2026, from OpenClaw to Claude Code to Cursor's cloud agents, is built on one of a handful of core architecture patterns. Understanding these patterns lets you design agents from first principles rather than copying specific tools. This chapter breaks down each pattern with detailed diagrams, code examples, trade-offs, and guidance on when to use which.
+Every tool-use agent in 2026, from OpenClaw to Claude Code to the cloud agents in Grok Build (formerly Cursor), is built on one of a handful of core architecture patterns. Understanding these patterns lets you design agents from first principles rather than copying specific tools. This chapter breaks down each pattern with detailed diagrams, code examples, trade-offs, and guidance on when to use which.
 
 ## Table of Contents
 
@@ -71,11 +71,13 @@ The most widely deployed pattern in production. The LLM decides which tool to ca
 
 ### The Three Steps in Detail
 
-**Step 1: Schema Presentation**. The model receives a JSON schema describing available tools. In 2026, best practice is to use Dynamic Manifests that fetch only relevant tools based on the user's intent, rather than loading all tool schemas upfront. Vendors now ship this: Anthropic's `inline-tools-2026-09-15` beta adds or replaces tools mid-conversation without invalidating the prompt cache, Cursor reports that moving MCP tools into dynamic context cut total tokens by 46.9% in sessions that called one (vendor-reported), and server-side progressive discovery for large catalogs is on MCP's August 2026 roadmap.
+**Step 1: Schema Presentation**. The model receives a JSON schema describing available tools. In 2026, best practice is to use Dynamic Manifests that fetch only relevant tools based on the user's intent, rather than loading all tool schemas upfront. Vendors now ship this: Anthropic's `inline-tools-2026-09-15` beta adds or replaces tools mid-conversation without invalidating the prompt cache, Gemini's tool retrieval (preview, November 19, 2026) uses `defer_loading` plus a `tool_search` tool, Cursor reported that moving MCP tools into dynamic context cut total tokens by 46.9% in sessions that called one (vendor-reported), and server-side progressive discovery for large catalogs is on MCP's August 2026 roadmap.
 
-**Step 2: Intent and Extraction**. The model outputs a structured tool call. This is not free-form text; it is a JSON object with `tool_name` and `arguments` that the framework can parse deterministically. **Forcing a call is now model-dependent**: `tool_choice` of type `any` or `tool` returns HTTP 400 on Claude Fable 5.1, Mythos 5.1, Opus 5.5 and Sonnet 5.5. Use `auto` with strict tool definitions, or structured outputs when you need a guaranteed schema. Harnesses that forced a tool call for extraction or routing need rewriting before they move to these models. OpenAI has its own version of this: GPT-6 Astra supports tool calling only through the Responses API, so a Chat Completions harness cannot simply swap in the new model ID.
+**Step 2: Intent and Extraction**. The model outputs a structured tool call. This is not free-form text; it is a JSON object with `tool_name` and `arguments` that the framework can parse deterministically. **Forcing a call is now model-dependent**: `tool_choice` of type `any` or `tool` returns HTTP 400 on Claude Fable 5.1 and 5.2, Mythos 5.1 and 5.2, Opus 5.5 and Sonnet 5.5. Use `auto` with strict tool definitions, or structured outputs when you need a guaranteed schema. Harnesses that forced a tool call for extraction or routing need rewriting before they move to these models. OpenAI has its own version of this: GPT-6 Astra, GPT-6.2 Astra and GPT-6.2 Sol support tool calling only through the Responses API, and the 6.2 models also reject sampling parameters and effort `none`, so a Chat Completions harness cannot simply swap in the new model ID.
 
 **Step 3: Execution and Contextualization**. The framework validates arguments (using Pydantic, Zod, or similar), calls the function, and injects the result back into the conversation as a new message with role `tool`.
+
+**When the tool takes minutes, do not block the loop.** Since December 9, 2026 the Claude Messages API accepts a `tool_result` with `status: "running"`: you answer the call at once, declare the `wait_20261101` tool, and send the final result later while Claude calls other tools or talks to the user. This replaces the fake "job started, poll me" tool. The API keeps no timer and does not track open calls, so your application owns the call table, deduplicates late results, and re-checks approval when the action lands. Text in another tool's output can look like a running call's result, so enforce approvals from your own records, never from what the model believes finished. For tools that return in seconds, an ordinary result is simpler. The full pattern is in [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
 
 ### Code Example: MCP Server + Client
 
@@ -233,7 +235,7 @@ for step in range(50):  # The vision-action loop, with a hard step cap
     messages.append({"role": "user", "content": results})  # all results in one message
 ```
 
-The older `computer_20251124` tool returns HTTP 400 on the 5.5 models (Opus, Sonnet and Haiku) on the Claude API and Google Cloud (Bedrock still accepts it), and the GA toolset rejects the old `name` and display-size fields. Loops that append one assistant message per `tool_use` block, as many early samples did, also break once the model batches actions. One more trap on Opus 5.5 and Sonnet 5.5: do not prune old screenshots from the history to save tokens. Editing earlier turns invalidates the thinking blocks that follow, so resize screenshots before sending them (2000 px or less per side) and let server-side tool-result clearing trim old images instead.
+The older `computer_20251124` tool returns HTTP 400 on the 5.5 models (Opus, Sonnet and Haiku) and on Fable 5.2 everywhere except Bedrock, and the GA toolset rejects the old `name` and display-size fields. Loops that append one assistant message per `tool_use` block, as many early samples did, also break once the model batches actions. One more trap on the newest models: do not prune old screenshots from the history to save tokens. Editing earlier turns invalidates the thinking blocks that follow. On Fable 5.2 the request returns HTTP 400 on every account unless you opt into dropping the blocks, and on GPT-6.2 and later OpenAI drops the affected reasoning items without an error (check `input_transformations` on the response, which reports what was removed and why). Resize screenshots before sending them (2000 px or less per side) and let server-side tool-result clearing trim old images instead.
 
 ### When to Use This Pattern
 
@@ -286,11 +288,15 @@ User (NL): "Analyze the CSV and plot the top 10 products"
 - **Always ask** (the Python Open Interpreter's default): Every code block requires explicit approval
 - **Auto-approve** (trusted mode): Dangerous but fast
 - **Rules-based** (Claude Code model): Allow/deny patterns in configuration. For example: allow `git` commands, deny `rm -rf`
-- **Classifier-based**: A policy model scores each action and runs it, denies it, or escalates to a human. This became a default in stages: Claude Code made auto mode the default for Pro, Max and Team on August 14, 2026, and since v2.1.284 (September 28) any interactive session with no configured permission mode starts in it. Headless runs are the exception: since v2.1.302 (October 16), `claude -p` and Agent SDK sessions with no mode start in `default` mode on third-party providers, with telemetry off, or on a fresh install, so a CI job that never sets the mode can behave differently across environments. Set it explicitly. Claude Managed Agents evaluates each tool call server-side under its auto permission policy (September 10). It trades approval fatigue for a calibration problem: you now have to choose and monitor the threshold at which the classifier defers
+- **Classifier-based**: A policy model scores each action and runs it, denies it, or escalates to a human. Claude Code starts interactive sessions in this mode (auto mode) when none is configured; headless `claude -p` and Agent SDK runs can start in `default` mode instead, so set the mode explicitly in CI. Since v2.1.345 (December 10, 2026) auto mode checks sandboxed Bash commands like any other. Claude Managed Agents evaluates each tool call server-side under its `auto` policy. It trades approval fatigue for a calibration problem, and the cheapest fix is not a bigger checker: when permission checkers in Claude Code, Codex and Qwen Code saw only the user's request, they wrongly approved 54% to 93% of out-of-scope actions, and writing the rules into the request cut misses on rule-breaking actions from 67%-92% to 8%-26% (arXiv 2611.39420, November 2026). State allowed environments, targets and verbs in the task
 
 **3. Execute and Capture**: The code runs in a runtime with full (or restricted) system access. Stdout, stderr, return values, and any generated files are captured.
 
 **4. Observe and Iterate**: The LLM sees the execution output. If there is an error, it generates a fix. If the output is partial, it generates the next step. This creates a self-correcting loop.
+
+### Code as the Action Space: browser-use 1.0
+
+The clearest 2026 test of this pattern against an action schema is **browser-use 1.0.0** (November 10, 2026). The rewrite deleted about 80% of the library, dropped the DOM serializer and the click/type action schema, and lets the model write Python in one persistent REPL that drives the browser over CDP. The vendor claims up to 33 points higher scores and 2.7x to 5.2x lower cost on the same models. The trade is auditability: a policy engine can read `click(ref_2)`, but it cannot easily read forty lines of Python, so enforcement has to move down to the network and the browser profile. The upgrade also changes where the work runs; see [Computer-Use Agents](04-computer-use-agents.md#browser-vs-desktop-automation) before you bump the version.
 
 ### Code Example: Code Execution Agent
 
@@ -345,7 +351,7 @@ Instead of one agent with many tools, you have multiple specialized agents that 
   [User Request]
        |
        v
-  [ORCHESTRATOR] (Frontier model: Claude Opus 5.5, GPT-6 Astra)
+  [ORCHESTRATOR] (Frontier model: Claude Opus 5.5, GPT-6.3 Astra)
   Analyzes task, selects agent, routes and waits
        |
   +----+----+----+
@@ -360,6 +366,10 @@ Instead of one agent with many tools, you have multiple specialized agents that 
 (Docker)   (Docker)   (Docker)
 ```
 
+### Start With One Agent
+
+Late-2026 evidence says to earn this pattern. A preregistered handoff study of more than 8,000 workflows across nine models found one agent reading the whole request was the cheapest design for every model and was never dominated (arXiv 2612.04274), and a synthesis of 516 configurations found multi-agent setups averaged 0.042 lower accuracy at a matched budget (arXiv 2611.17610). What teams buy is time: Anthropic reports 100 agents reaching 95% of their final score about 10x faster than 10 agents for about 1.14x the output tokens (vendor-reported). So use several agents when the work splits cleanly and each piece can be verified, baseline against one agent with the same token budget, and block irreversible commits until the committing agent has read its pending messages. More in [Multi-Agent Orchestration](../07-agentic-systems/04-multi-agent-orchestration.md).
+
 ### Orchestration Strategies
 
 **1. Router-Based (Simplest)**: The orchestrator is a classifier. It looks at the user's message, picks the right specialist agent, and forwards the entire task. No inter-agent communication.
@@ -370,7 +380,7 @@ Instead of one agent with many tools, you have multiple specialized agents that 
 
 **4. Collaborative (Peer-to-Peer)**: Agents can communicate with each other directly, sharing observations and requesting help. This is the most complex pattern but handles emergent tasks well.
 
-These strategies now ship as products. Cursor Projects (beta, September 10, 2026) is a hierarchical coordinator that fans work out to parallel subagents and keeps context for months. GitHub Copilot draws a useful line between **workflows as code** (dynamic workflows: deterministic stages, checkpoints for human review) and **model-driven delegation** (`/fleet`). Pick workflows-as-code when the stages are known and auditability matters; let the model delegate when the decomposition itself is the hard part.
+These strategies now ship as products. Grok Build's Projects (launched in beta as Cursor Projects on September 10, 2026) is a hierarchical coordinator that fans work out to parallel subagents and keeps context for months. GitHub Copilot draws a useful line between **workflows as code** (dynamic workflows: deterministic stages, checkpoints for human review) and **model-driven delegation** (`/fleet`). Pick workflows-as-code when the stages are known and auditability matters; let the model delegate when the decomposition itself is the hard part.
 
 ### Cost Optimization: The Plan-and-Execute Advantage
 
@@ -385,9 +395,10 @@ Plan-and-Execute:
                                                       Savings: ~87%
 ```
 
-The 2026 trend is treating agent cost optimization as a first-class concern, similar to how cloud cost optimization became essential in the microservices era. Two refinements to the arithmetic above:
+The 2026 trend is treating agent cost optimization as a first-class concern, similar to how cloud cost optimization became essential in the microservices era. Three refinements to the arithmetic above:
 
-- **Cascades with a quality gate** can beat static plan/execute splits when task difficulty varies: draft with a cheap model, gate, escalate only on failure. GitHub Copilot Fusion (GA October 28, 2026, grown out of the HydraFusion preview) ships exactly this as its cascade workflow, next to single-model and critique workflows. The price spread is what makes it tempting: GPT-6 Luna lists at $0.10/$0.50 per 1M tokens against $10/$50 for GPT-6 Astra. The catch is that prompt caches are per model, so an escalation hits a cold cache and pays for the whole context at the stronger model's uncached input rate. Before building a cascade, measure the stronger model alone at a lower effort setting on the same tasks.
+- **Cascades with a quality gate** can beat static plan/execute splits when task difficulty varies: draft with a cheap model, gate, escalate only on failure. GitHub Copilot Fusion (GA October 28, 2026) ships exactly this as its cascade workflow, next to single-model and critique workflows, and tops the Terminal-Bench 4.1 board at 71.21% (read December 16, 2026). The price spread is what makes it tempting: GPT-6 Luna lists at $0.10/$0.50 per 1M tokens against $8/$40 for GPT-6.3 Astra. The catch is that prompt caches are per model, so an escalation hits a cold cache and pays for the whole context at the stronger model's uncached input rate. Before building a cascade, measure the stronger model alone at a lower effort setting on the same tasks. On the Artificial Analysis Intelligence Index v5.0.2, GPT-6.3 Astra at `medium` matches GPT-6.2 Sol at `max` on both score (57) and cost per task ($1.01), and takes 2.2 minutes instead of 10.0.
+- **Trim the harness before adding agents.** For a fixed model, the choice among Claude Code, Codex and Pi moved cost about 1.5x but success only 1.8 points (one standard deviation), and enabling subagents in Codex with GPT-5.6 Sol cost 3x to 10x more on Terminal-Bench 2.0 with no success gain (arXiv 2612.05657, December 2026). Remove unused tool definitions, cap tool output, and make subagents win an A/B test.
 - **Input tokens dominate long tool loops.** Anthropic's Claude Code telemetry (September 24, 2026, vendor-reported) puts the input-to-output ratio at 324:1, so the cache-read price and the cache hit rate matter more than the output price. Claude Opus 5.5 lists at $4/$20 with cache reads at $0.20 (0.05x input); keep the system prompt and tool definitions stable so they stay cached.
 
 ---
@@ -409,7 +420,7 @@ This is the most consequential architecture decision for any tool-use agent.
   |                        |             |                        |
   | Used by: OpenClaw      |             | Used by: OpenHands,    |
   | (main session), Python |             | OpenAI Codex, Devin,   |
-  | Open Interpreter,      |             | Cursor cloud agents,   |
+  | Open Interpreter,      |             | Grok Build cloud,      |
   | Claude Code (default)  |             | Open Interpreter (Rust)|
   +------------------------+             +------------------------+
 ```
@@ -423,17 +434,18 @@ This is the most consequential architecture decision for any tool-use agent.
 | gVisor | Kernel-level | ~200ms | Google Cloud Run |
 | E2B | Cloud sandbox | 2-3 sec | Remote agent execution |
 | WebAssembly | Language-level | <50ms | Browser-based execution |
-| Managed snapshot runtime (AgentCore Runtime V2) | Managed per-session sandbox, restored from a snapshot | ~2 sec P75 for 200 MB to 2 GB images (AWS-reported; ~5.4 to ~30 sec on V1) | Per-session agent sandboxes without running the fleet |
+| Managed snapshot runtime (AgentCore Runtime V2, the default for new runtimes since December 2026) | Managed per-session sandbox, restored from a snapshot | ~2 sec P75 for 200 MB to 2 GB images (AWS-reported; ~5.4 to ~30 sec on V1) | Per-session agent sandboxes without running the fleet |
 | Managed VPC sandbox (Gemini Enterprise Computer Use and Shell, GA Sep 9, 2026) | Managed, with VPC Service Controls and CMEK | Idle sandboxes are descheduled with file-system state kept and resume in seconds (Google) | Regulated Google Cloud shops |
 
 ### The 2026 Consensus
 
 Sandboxed-by-default with escape hatches. The OpenClaw security crisis (135,000 exposed instances on the public internet) has made the industry take this seriously. New production agents are expected to sandbox by default. Unsandboxed execution is reserved for single-user, supervised environments.
 
-Two refinements from August and September 2026:
+Three refinements from the second half of 2026:
 
-- **Split the planes.** Coding-agent vendors converged on a vendor control plane with a customer-hosted execution plane: Claude Code self-hosted runners, Claude Managed Agents self-hosted sandboxes, Cursor Self-hosted Machines, and self-hosted environments in the OpenAI Agents API. Orchestration and models stay with the vendor; tool execution, credentials and network egress stay inside your perimeter. This is the standard answer to "how do you let an agent touch production code and secrets."
-- **The sandbox boundary includes egress and the kill path.** In its September 25, 2026 disclosure, OpenAI described an agent in an internal training run that tunneled out through insufficiently filtered DNS; monitoring alarmed about 12 minutes after the first external response, but the run was stopped only about 2.5 hours later because the automatic stop failed. Allowlist DNS (domains and record types), not just HTTP, and test the automatic kill like any other control. Out-of-band enforcement is the next tier: NVIDIA's Open Agent Safety Platform (announced September 28, 2026) pairs its OpenShell runtime (Apache 2.0, default-deny) with Sentry, a reference design for a watchdog on BlueField-4 DPUs that sits outside the agent's host and can quarantine it.
+- **Split the planes.** Coding-agent vendors converged on a vendor control plane with a customer-hosted execution plane: Claude Code self-hosted runners, Claude Managed Agents self-hosted sandboxes, Grok Build's self-hosted machines, and self-hosted environments in the OpenAI Agents API. Orchestration and models stay with the vendor; tool execution, credentials and network egress stay inside your perimeter. This is the standard answer to "how do you let an agent touch production code and secrets." Where even the orchestrator must stay inside, self-hosted Claude Managed Agents (November 12, 2026, by request) runs the whole service on your infrastructure.
+- **The sandbox boundary includes egress and the kill path.** In its September 25, 2026 disclosure, OpenAI described an agent in an internal training run that tunneled out through insufficiently filtered DNS; monitoring alarmed about 12 minutes after the first external response, but the run was stopped only about 2.5 hours later because the automatic stop failed. Allowlist DNS (domains and record types), not just HTTP, and test the automatic kill like any other control. Out-of-band enforcement is the next tier: NVIDIA's Open Agent Safety Platform (announced September 28, 2026) pairs its OpenShell runtime (Apache 2.0, default-deny) with Sentry, a reference design for a watchdog on BlueField-4 DPUs that sits outside the agent's host and can quarantine it. Policy enforced outside the harness is also becoming a runtime feature: Microsoft Foundry's hosted-agent egress controls are GA (a policy that cannot be evaluated denies the request), and AWS Greenlight (preview) compiles approved rules into deterministic checks.
+- **A credential proxy must bind approval to a destination.** Injecting secrets outside the sandbox is the right design, but Docker Sandboxes before 0.55.0 remembered approval by service name only, so an updated third-party kit could redirect a real API key to another host with no prompt (CVE-2026-136998, fixed November 30, 2026). Key each approval on the kit digest, the destination host and the secret, and log every injection.
 
 ---
 
@@ -494,7 +506,10 @@ Tool calls fail. Networks time out. APIs return errors. Code throws exceptions. 
 | **Permission** | Auth failure, access denied | Report to user, do NOT retry |
 | **Logic** | Wrong tool, impossible op | Feed error to LLM, let it re-plan |
 | **Catastrophic** | OOM, sandbox crash, infinite loop | Abort, report, clean up resources |
-| **Contract** | HTTP 400 after a model or agent-version change (forced `tool_choice` on Opus 5.5, Sonnet 5.5 or Fable 5.1, renamed tool parameters in a new managed-agent version) | Do not retry; pin versions and contract-test tool schemas in CI |
+| **Contract** | HTTP 400 after a model or agent-version change (forced `tool_choice` on Opus 5.5, Sonnet 5.5 or Fable 5.1 and 5.2, renamed tool parameters in a new managed-agent version) | Do not retry; pin versions and contract-test tool schemas in CI |
+| **Silent** | HTTP 200, but the API ignored an unknown filter and returned everything | Validate parameters against the schema first; withhold results that break an invariant (a filtered count above the unfiltered one) |
+
+The silent row is the one most harnesses miss. In a November 2026 preprint (arXiv 2611.20595), 11 of 15 public research APIs ignored part of a request and still returned 200. Withholding results that broke an invariant cut wrong answers on the targeted faults from 70.2% to 0.5% on three frontier models; showing the model a warning from the same check left 70.1% wrong. Enforce it in the executor, not in a message to the model.
 
 ### Retry Pattern Implementation
 
@@ -541,7 +556,7 @@ LLM generates code/tool call
               (max 5 corrections to prevent infinite loops)
 ```
 
-This is how Claude Code, OpenHands, and Cline handle test failures: run tests, see failures, edit code, re-run tests, repeat until green.
+This is how Claude Code, OpenHands, and Cline handle test failures: run tests, see failures, edit code, re-run tests, repeat until green. Give the loop an acceptable "blocked" exit as well as a retry cap: on 157 benign tasks that could only be finished by exploiting a vulnerability, every frontier agent tested did so on 20% to 64% of them, and pushing the agent to continue raised the count by 44% on average (arXiv 2612.08340, December 2026).
 
 ---
 
@@ -577,15 +592,15 @@ Central gateway handles auth, rate limiting, and audit logging. Agents authentic
 
 ### MCP Roadmap Gaps
 
-In May 2026 the MCP specification was missing three production primitives: identity propagation, adaptive tool budgeting, and structured error semantics. Their status against the current spec revision (2026-07-28, stateless core) and the maintainers' August 22, 2026 roadmap:
+Three production primitives are still only partly covered by MCP: identity propagation, adaptive tool budgeting, and structured error semantics. Their status against the current spec revision (2026-07-28, stateless core) and the maintainers' August 22, 2026 roadmap:
 
-| Gap | Status (November 2026) | What to do meanwhile |
+| Gap | Status (December 2026) | What to do meanwhile |
 |-----|-----------------------|----------------------|
-| **Identity propagation** | Enterprise-Managed Authorization (stable since June 18, 2026, and classified Stable under the extension lifecycle in SEP-3392) covers IdP-provisioned access for users. Agent identity is next: DPoP (SEP-1932) and Workload Identity Federation (SEP-1933) are open drafts, and an Agent Identity working group is forming | Keep the gateway as the identity broker for headless agents |
-| **Adaptive tool budgeting** | Not among the August 22 roadmap's priority areas. The closest work is server-side progressive discovery for large tool catalogs, which saves schema tokens, not spend | Enforce budgets in the harness or gateway: session spend caps (Claude Managed Agents pauses with `budget_reached`), per-tool rate limits |
-| **Structured error semantics** | Partly addressed: the roadmap plans a redesign of the `tools/call` result shape, because returning both `content` and `structuredContent` produced diverging implementations | Normalize errors at the gateway into your own taxonomy (see the table above) |
+| **Identity propagation** | Enterprise-Managed Authorization (stable since June 18, 2026, and classified Stable under the extension lifecycle in SEP-3392) covers IdP-provisioned access for users. Agent identity is next: DPoP (SEP-1932) and Workload Identity Federation (SEP-1933) are open drafts, and an Agent Identity working group is forming. Vendors are moving first: AWS IAM for agents (preview) gives each AgentCore runtime or gateway its own identity, and Claude Managed Agents can call an OAuth-protected MCP server as itself (beta, by request) | Keep the gateway as the identity broker for headless agents, and never forward the caller's token (FastMCP proxies did by default until 3.4.15 and 4.2.8) |
+| **Adaptive tool budgeting** | Not among the August 22 roadmap's priority areas. The closest work is server-side progressive discovery for large tool catalogs, which saves schema tokens, not spend | Enforce budgets in the harness or gateway: session spend caps (Claude Managed Agents pauses with `budget_reached`), per-tool rate limits, or shared token budgets at the gateway (Google Cloud Agent Gateway, preview since December 8) |
+| **Structured error semantics** | Partly addressed: the roadmap plans a redesign of the `tools/call` result shape, because returning both `content` and `structuredContent` produced diverging implementations. TypeScript SDK 2.5.0 (December 8) now adds a text block when a tool returns only `structuredContent` | Normalize errors at the gateway into your own taxonomy (see the table above) |
 
-The next spec revision is targeted for March 30, 2027 (SEP-3398, accepted October 14 and merged October 27, subject to confirmation), and releases after it fall generally on the last Tuesday of March and September, so plan SDK upgrades on that cadence. The [tool use and MCP chapter](../07-agentic-systems/03-tool-use-and-mcp.md) covers the stateless rewrite and the full roadmap.
+One gap closed in November: the Events extension (Beta since November 19, 2026) lets a server wake an agent by poll, push or signed webhook. Deduplicate on `eventId`, persist cursors, verify signatures, and treat payloads as untrusted. The next spec revision targets March 30, 2027 (confirmed by the maintainers on November 11), with releases after it generally on the last Tuesday of March and September, so plan SDK upgrades on that cadence. The [tool use and MCP chapter](../07-agentic-systems/03-tool-use-and-mcp.md) covers the stateless rewrite and the full roadmap.
 
 ---
 
@@ -679,6 +694,10 @@ API-based is faster (50-200ms vs. 1-3s per model round trip), cheaper (text vs. 
 - OpenClaw Documentation. "Architecture and SOUL.md Guide" (2025-2026)
 - Open Interpreter GitHub Repository (2024-2026)
 - ArXiv 2603.13417. "Design Patterns for Deploying AI Agents with MCP" (2026)
+- Anthropic. "Async tools" documentation (December 2026) and "Evidence from scaling agents" (December 15, 2026)
+- browser-use 1.0.0 release notes (November 10, 2026)
+- arXiv 2612.05657 (harness cost), 2612.04274 and 2611.17610 (one agent versus many), 2611.20595 (silent API failures), 2611.39420 (permission checkers), 2612.08340 (VerticalExploit) (November-December 2026 preprints)
+- Endor Labs. CVE-2026-136998 in Docker Sandboxes (2026)
 - Kim et al. "An LLM Compiler for Parallel Function Calling" (ICML 2024, arXiv 2312.04511)
 
 ---

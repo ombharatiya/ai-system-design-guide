@@ -71,7 +71,7 @@ claims = extract_claims(document)
 
 Each claim is then checked independently against relevant regulations.
 
-Generate the claim list with structured outputs (a JSON schema), not by forcing a tool call: on Opus 5.5, Sonnet 5.5, and Fable/Mythos 5.1, `tool_choice` set to `any` or a specific tool returns HTTP 400, which breaks extraction code written for older models (Haiku 5.5 accepts it but skips thinking).
+Generate the claim list with structured outputs (a JSON schema), not by forcing a tool call: on Opus 5.5, Sonnet 5.5, and the Fable and Mythos 5.1 and 5.2 models, `tool_choice` set to `any` or a specific tool returns HTTP 400, which breaks extraction code written for older models (Haiku 5.5 accepts it but skips thinking).
 
 ### 2. Why RAG Over Fine-Tuning for Regulations?
 
@@ -92,6 +92,8 @@ Generate the claim list with structured outputs (a JSON schema), not by forcing 
 | <50% likely compliant | No flag, but log for audit |
 
 We never output "compliant" without logging the reasoning.
+
+The percentages have to come from calibration on labeled reviews, not from a number the model writes about itself. A decision model can supply a probability cheaply, and it does its best work on this kind of task: checking a claim against a retrieved rule. Without a reference it is a lenient judge; a December 2026 preprint (arXiv 2612.12159) found two hosted decision models rejected only about 63% of wrong answers, against 94% for a small reasoning model. Since a missed violation is the expensive error, use it to add flags, never to clear a claim on its own.
 
 ---
 
@@ -173,7 +175,7 @@ Priced at Claude Sonnet 5.5 list rates ($2/$10 per 1M tokens), including thinkin
 | Report generation | $0.07 |
 | **Total** | **$2.18** |
 
-For 500 assets/month: **about $1,090/month** (vs. $50K+/month for equivalent legal hours). The review SLA is two days, so nothing here needs real-time inference: running evaluation through the Batch API ($1/$5 on Sonnet 5.5) roughly halves the model lines. At this scale, pick the model on recall against your labeled violation set, not on price.
+For 500 assets/month: **about $1,090/month** (vs. $50K+/month for equivalent legal hours). The review SLA is two days, so nothing here needs real-time inference: running evaluation through the Batch API ($1/$5 on Sonnet 5.5) roughly halves the model lines. At this scale, pick the model on recall against your labeled violation set, not on price: moving every model line to Claude Opus 5.5 ($4/$20) adds at most about $1,100 a month, so include it and GPT-6.2 Sol in the bake-off.
 
 ---
 

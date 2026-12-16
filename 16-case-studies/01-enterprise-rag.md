@@ -151,15 +151,16 @@ flowchart TD
     GS --> UI
 ```
 
-### Technology Choices (November 2026)
+<a id="technology-choices-november-2026"></a>
+### Technology Choices (December 2026)
 
 | Component | Choice | Rationale |
 |-----------|--------|-----------|
 | **Primary LLM** | Claude Sonnet 5.5 ($2 / $10 per 1M tokens) | Flat pricing to 1M tokens, so multi-document contexts carry no long-context surcharge; zero data retention available; reachable through Bedrock, Google Cloud and Foundry private endpoints; retirement not before September 28, 2027 |
-| **Hard cross-document analysis** | Claude Opus 5.5 ($4 / $20) or GPT-6.1 Sol ($2 / $10) | Escalation path for the few percent of queries that need multi-step reasoning across many documents. Keep GPT-6.1 Sol prompts under 272K input tokens, above which OpenAI bills the whole request at $4 / $15 |
-| **Summarization and bulk tier** | Gemini 3.8 Flash ($0.75 / $3.75 introductory; $1.50 / $7.50 from January 1, 2027) | Cheap 1M-token context for document summaries and ingestion-time enrichment. Budget on the 2027 price |
+| **Hard cross-document analysis** | Claude Opus 5.5 ($4 / $20) or GPT-6.2 Sol ($2 / $10) | Escalation path for the few percent of queries that need multi-step reasoning across many documents. Keep GPT-6.2 Sol prompts under 272K input tokens, above which OpenAI bills the whole request at $4 / $15 |
+| **Summarization and bulk tier** | GPT-6 Luna ($0.10 / $0.50) for routine text; Gemini 4 Hydrogen ($1.50 / $7.50) for charts and dense reports | Luna takes prompts up to 272K tokens at its base rate. Hydrogen replaces Gemini 3.8 Flash here: the two list at the same price from January 1, 2027, and Hydrogen scores 54 (`xhigh`) against 31 (`high`) on the Artificial Analysis index v5.0.2. Google starts billing Gemini 4 cache writes at 1.25x on January 12, 2027, so send `cache_control: {"mode": "off"}` on single-use summarization prompts or run them through Batch, which is exempt for now |
 | **Embeddings** | text-embedding-3-large ($0.13 per 1M) | Proven and unchanged. If you expect to change models, Cohere Embed 5 (Pro and Fast) and the Voyage 4 family each share one embedding space across sizes, so you can index with the large model and query with the cheap one without re-indexing |
-| **Vector DB** | Qdrant 1.19 or later (self-hosted) | Performance, payload filtering and on-prem compliance. The `memory` setting (pinned, cached, cold) replaces `on_disk` and `always_ram` for tiering |
+| **Vector DB** | Qdrant 1.20.4 or later (self-hosted) | Performance, payload filtering and on-prem compliance. Earlier 1.20 releases could lose data when a standalone node moved into a cluster (fixed in 1.20.3). The `memory` setting (pinned, cached, cold) replaces `on_disk` and `always_ram` for tiering |
 | **Reranker** | Qwen3-Reranker-8B (self-hosted, Apache 2.0) or an API reranker: Cohere Rerank 5 (Pro $0.05, Fast $0.02 per 1M tokens) or Voyage rerank-3 | Both accept 32K tokens per document, which removes the old 512-token truncation of long chunks; check the limit before swapping in a newer model |
 
 > [!NOTE]
@@ -474,7 +475,7 @@ class LongContextGenerator:
 > Sonnet 5.5 shipped September 28, 2026. Teams with prompts and guardrails tuned on Sonnet 5 or Sonnet 4.6 should run their eval set before switching, because the upgrade is not drop-in:
 > - **Request shape**: forced `tool_choice` (`any` or `tool`) returns 400, `thinking: {type: "disabled"}` returns 400 (the lowest setting is `between_tools`), and non-default `temperature` returns 400 (already true on Sonnet 5); under API version `2026-10-21`, which the new SDK majors send by default, any `temperature`, `top_p`, or `top_k` returns 400 on every model, even at the default value.
 > - **Behavior**: effort levels were recalibrated, so re-run the effort sweep instead of carrying settings over.
-> - **Deadlines**: anything still pinned to Sonnet 4.5 has to move regardless; it retires November 30, 2026 on the Claude API and Foundry.
+> - **Deadlines**: Sonnet 4.5 stopped serving on the Claude API on November 30, 2026, so requests still pinned to it now return errors.
 > - **SDK**: Anthropic's Python SDK 1.0 (August 20, 2026) moved to `httpx2`, and httpx-based tracing and test mocks can silently miss calls; Python SDK 2.0.0 then switched the default API version to `2026-10-21` and the license to Apache 2.0. Verify span counts and request shapes after upgrading.
 
 ---
@@ -548,7 +549,8 @@ class QueryCache:
 
 ## Cost Analysis
 
-### Monthly Cost Estimate (500 Users, 100 Queries/User/Day, November 2026 List Prices)
+<a id="monthly-cost-estimate-500-users-100-queriesuserday-november-2026-list-prices"></a>
+### Monthly Cost Estimate (500 Users, 100 Queries/User/Day, December 2026 List Prices)
 
 | Component | Calculation | Monthly Cost |
 |-----------|-------------|--------------|
@@ -566,10 +568,10 @@ Model lines use Claude API list prices; Bedrock and Google Cloud price Claude on
 
 1. **Response caching**: 30% cache hit rate → ~$4,500 savings on LLM
 2. **Prompt caching**: Cache the static system prompt and instructions; on Sonnet 5.5, cache reads bill at 0.05x the input price since October 7, 2026
-3. **Model routing**: Route simple lookups to a cheaper tier (Claude Haiku 5.5 at $0.10 / $0.50, or Gemini 3.8 Flash) → up to 40% LLM savings. Keep Haiku 5.5 on short-context lookups: once a prompt passes 100K tokens the whole request bills at $0.50 / $2.50, and it rejects `temperature` and assistant prefill, so run the eval set before moving traffic
+3. **Model routing**: Route simple lookups to a cheaper tier (GPT-6 Luna or Claude Haiku 5.5, both $0.10 / $0.50) → up to 40% LLM savings. Keep Haiku 5.5 on short-context lookups: once a prompt passes 100K tokens the whole request bills at $0.50 / $2.50, and it rejects `temperature` and assistant prefill, so run the eval set before moving traffic
 4. **Residency only where required**: Pin US-only processing for the departments that need it and run the rest on global endpoints → recovers up to ~$1,350 (the 10% uplift)
 5. **Batch re-embedding**: Run nightly re-embedding through OpenAI's Batch API → 50% off that line
-6. **Self-hosted reranker**: Replace the API reranker with Qwen3-Reranker → eliminates ~$1,500 of API spend, but one dedicated H100 runs about $2,100 a month at the November 1 Silicon Data index ($2.93 per GPU-hour), so this saves money only on GPU capacity you already have. It is also the default if compliance rules out sending candidate passages to a reranking API
+6. **Self-hosted reranker**: Replace the API reranker with Qwen3-Reranker → eliminates ~$1,500 of API spend, but one dedicated H100 runs about $2,300 a month at the December 15, 2026 Silicon Data index ($3.20 per GPU-hour, up 8% since November 5), so this saves money only on GPU capacity you already have. It is also the default if compliance rules out sending candidate passages to a reranking API
 
 ---
 

@@ -120,6 +120,8 @@ def generate_answer(query: str, retrieved_docs: list):
     return {"answer": answer, "confidence": "high", "sources": [d.source for d in retrieved_docs]}
 ```
 
+A relevance threshold catches empty retrieval, not documents that are on topic but do not answer the question. Add a second check that asks whether the retrieved passages contain the answer, and always give it an explicit "insufficient evidence" option. In a December 2026 preprint on three open decision models (arXiv 2612.16699), removing the needed context produced confident wrong answers in 33% to 39% of cases; adding that one option cut it to 2% to 4%, with accuracy within a point when the context was sufficient.
+
 ---
 
 ## Multi-Source Synchronization

@@ -68,7 +68,7 @@ async def generate(prompt: str) -> str:
 - Provider outage = complete system failure. Outages are routine, not rare: Anthropic logged at least 12 major or critical incidents between August 16 and September 29, 2026, and one OpenAI incident on September 29 degraded the API, ChatGPT, and Codex together for about 5 hours 20 minutes
 - Rate limits affect all traffic
 - No price negotiation leverage
-- Locked into one model family, and into that vendor's retirement calendar (OpenAI retires the `gpt-5-2025-08-07` and `o3-2025-04-16` snapshots on December 11, 2026, and its October 14 notice gave five `gpt-4o` and `gpt-4.1` family snapshots, fine-tunes included, about three months before a January 14, 2027 shutdown)
+- Locked into one model family, and into that vendor's calendar. OpenAI shut down `gpt-5` and `o3` on December 11, 2026, gave five `gpt-4o` and `gpt-4.1` family snapshots about three months' notice of a January 14, 2027 shutdown, and pulled the end of self-serve fine-tuning forward from January 6, 2027 to December 15, 2026. Google gave `lyria-realtime-exp` one week
 
 **Solution:**
 ```python
@@ -99,7 +99,7 @@ class LLMClient:
 - Requires quality training data (often unavailable)
 - Hard to update and maintain
 - Often unnecessary
-- Adds platform risk: OpenAI is winding down self-serve fine-tuning, and even active customers cannot create new jobs from January 6, 2027. If you do fine-tune, prefer weights you control
+- Adds platform risk: OpenAI ended new self-serve fine-tuning jobs on December 15, 2026, three weeks earlier than it had announced. Existing tuned models serve only until their base model retires. If you do fine-tune, prefer weights you control
 
 **Decision flow:**
 ```
@@ -248,6 +248,8 @@ for step in range(MAX_STEPS):
     
 return "Step limit reached"
 ```
+
+Do not count on the framework to supply the limit. In the OpenAI Agents SDK 1.0 alphas, Codex runs have had no default model-call limit since alpha.6 (December 9, 2026), where alpha.5 stopped at 10, so pass `max_turns` yourself.
 
 ---
 
@@ -401,7 +403,39 @@ response = await llm.generate(
 )
 ```
 
-Do not reach for the older trick of forcing a tool call to get JSON. A `tool_choice` of `any` or a named tool now returns a 400 on Claude Fable/Mythos 5.1, Opus 5.5, and Sonnet 5.5, and Haiku 5.5 accepts it but skips thinking; use structured outputs, or `auto` with strict tool schemas.
+Do not reach for the older trick of forcing a tool call to get JSON. A `tool_choice` of `any` or a named tool now returns a 400 on Claude Opus 5.5, Sonnet 5.5, and the Fable and Mythos 5.1 and 5.2 models, and Haiku 5.5 accepts it but skips thinking; use structured outputs, or `auto` with strict tool schemas.
+
+---
+
+### Rewriting History in Place
+
+**Problem:** Trimming or editing earlier turns on every call to save tokens.
+
+```python
+# ANTI-PATTERN: Edit the past on every request
+for msg in messages[:-4]:
+    if msg["role"] == "tool":
+        msg["content"] = msg["content"][:500]  # changes the prefix every time
+```
+
+**Why it fails:**
+- Every edit invalidates the prompt cache from that point on, so you pay full input price to save a few tokens
+- It now costs reasoning too. On GPT-6.2 and later, changing earlier items makes the API drop the reasoning items that depend on them; `input_transformations` in the response shows what was removed
+- It can fail outright. Claude Fable 5.2 returns a 400 on every account when the prefix behind a thinking block changed, unless you opt in to dropping the block
+- Top-level `instructions` on GPT-6.2 and later bill at the uncached rate even on a cache hit, so a system prompt left there is never discounted
+
+**Solution:**
+```python
+# PATTERN: Stable prefix, append-only history
+messages = [
+    {"role": "developer", "content": STABLE_RULES},  # first item, so it caches
+    *history,                                        # never edited
+    {"role": "developer", "content": CHANGED_RULE},  # updates go at the end
+    {"role": "user", "content": question},
+]
+```
+
+Cap tool output before it enters the history, and use the provider's compaction when the window fills. See [Context Engineering](../05-prompting-and-context/05-context-engineering.md).
 
 ---
 
@@ -487,8 +521,9 @@ model = max(leaderboard, key=lambda m: m.score).name
 ```
 
 **Why it fails:**
-- The same model scores differently by effort and by who runs it: Claude Fable 5.1 is 57.88% on Terminal-Bench 4.0 at max effort on the tbench.ai leaderboard and 55.8% in Anthropic's own run
-- A score can belong to a routed system: Anthropic scored Opus 5.5 with safeguard fallback on, so blocked cyber tasks ran on Opus 4.8
+- The same model scores differently by effort and by who runs it. GPT-6.3 Astra runs from 43 at `low` to 64 at `max` on the Artificial Analysis Intelligence Index v5.0.2, and Amazon Ergo scores 33.94% on Terminal-Bench 4.1 on the tbench.ai board but 49% in Artificial Analysis's own run, both with mini-swe-agent
+- A score can belong to a system, not a model: the top Terminal-Bench 4.1 row (71.21%, December 16, 2026) is Copilot Fusion, a router product, and Artificial Analysis labels its Claude rows "Default Fallback" because blocked requests are answered by another Claude model
+- The top score ignores price: on the same index Claude Fable 5.2 leads at 65 for $26.54 per task, one point above GPT-6.3 Astra at $6.13
 - Public sets saturate and leak: SWE-Bench Pro v2's public set tops out at 99.4% (Opus 5), and one study found 24% to 73% of SWE-Bench Pro v1.0 passes, depending on the model, were unearned through git-history leakage
 - Your task distribution is not the benchmark's
 
@@ -576,9 +611,10 @@ response = await llm.generate(prompt, model=ALIAS)  # effort left at the default
 ```
 
 **Why it fails:**
-- Defaults change without a code change on your side. In September 2026 Codex CLI switched its default to GPT-6.1 Sol (rust-v0.159.1), and Claude Code moved its default Opus to Opus 5.5 (2.1.280) and its default Sonnet to Sonnet 5.5 (2.1.284); the openai-agents SDK had already moved its default to `gpt-5.6-luna` in 0.20.0. Then on October 16, Claude Code 2.1.302 changed a permission default: `claude -p` and Agent SDK sessions that set no permission mode now start in `default` mode on third-party providers, with telemetry off, or on a fresh install, so a CI job that relied on the previous default runs under different permissions unless it sets the mode explicitly
+- Model defaults move without a code change on your side. Codex CLI went from GPT-6.2 Sol (0.171.0, November 20, 2026) to GPT-6.3 Astra (bundled catalog in 0.177.3, December 11; new chats on eligible accounts in 0.178.0, December 15): from $2/$10 to $8/$40 list price in under four weeks, in point releases
+- Permission defaults move too. Claude Code 2.1.341 (December 9, 2026) stopped sandboxed commands from reading saved SSH and cloud logins, and 2.1.347 (December 14) stopped a `Bash(rm *)` allow rule from covering `xargs rm`, so an unattended job can fail after an upgrade with no change to its own code
 - Settings change inside a model family: Opus 5.5 lowered the default effort from `high` to `medium`
-- Even a fixed model ID can change: OpenAI fixed an image-input bug in GPT-6 Sol and Luna on September 25, 2026 under the same IDs, so image evals run before the fix had to be rerun, and on October 8 Google began routing `gemini-3.7-flash` requests to `gemini-3.8-flash`, so the old string kept working while the model behind it changed
+- Even a fixed model ID can change: `deepseek-flash` began serving a new build (V4.1-Flash-1214) on December 14, 2026, and Google's notice routes `gemini-4-argon` requests on the Gemini API to `gemini-4-carbon` from December 15, at the same list price but with a warning that Carbon can spend more thinking tokens
 
 **Solution:**
 ```python
@@ -591,6 +627,19 @@ if not response.model.startswith(MODEL):  # providers may append a snapshot suff
 ```
 
 Re-run the eval suite whenever the model ID, effort, SDK version, or CLI version changes, and log the model name each response reports.
+
+---
+
+### Patched but Not Protected
+
+**Problem:** Treating "we upgraded" as "we are fixed."
+
+**Why it fails:**
+- Some fixes ship switched off. Milvus 3.0.3 and later close an unauthenticated admin takeover on port 9091 (CVSS 9.8) only after you set `common.security.adminAuthEnabled`, and the MCP TypeScript SDK's audience check works only if you pass `expectedResource`
+- Some current releases are not fixed at all. SGLang 1.0.0 (December 4, 2026) still contains two critical bugs disclosed in October
+- The hole can sit one level down. vLLM 0.35.0 is the security floor and still installs `orjson`, which has critical vulnerabilities and no fixed upstream release
+
+**Solution:** Track three things per component: the version floor, the settings that activate the fix, and the transitive dependencies. Then test the exploit path, not the version string. Floors and patch order are in [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md).
 
 ---
 

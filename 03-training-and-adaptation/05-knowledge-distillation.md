@@ -58,7 +58,7 @@ The student samples its own completions and the teacher scores every token, comb
 Student matches the teacher's text responses.
 - **Pros**: Easy to implement via API.
 - **Cons**: Only learns behavioral surface patterns. Closed APIs increasingly return summarized or encrypted reasoning, so raw chain-of-thought is usually not available to distill.
-- **Platform risk**: Vendor-hosted distillation pipelines are shrinking. OpenAI's stored-completions-to-fine-tune path depends on two products being wound down: Evals was scheduled to go read-only on October 31, 2026 and shuts down November 30, and self-serve fine-tuning stops accepting new jobs from active customers on January 6, 2027, while GPT-4o and GPT-4.1 fine-tunes stop serving on January 14, 2027 (see [Fine-Tuning Strategies](02-fine-tuning-strategies.md#where-fine-tuning-runs)). Keep the dataset, eval suite, and student training on infrastructure you control.
+- **Platform risk**: Vendor-hosted distillation pipelines are shrinking. OpenAI's stored-completions-to-fine-tune path is gone: Evals shut down on November 30, 2026, self-serve fine-tuning stopped taking new jobs on December 15, and GPT-4o and GPT-4.1 fine-tunes stop serving on January 14, 2027 (see [Fine-Tuning Strategies](02-fine-tuning-strategies.md#where-fine-tuning-runs)). Keep the dataset, eval suite, and student training on infrastructure you control.
 
 ### Feature/Hidden State Distillation
 Student matches the inner **Hidden States** (vector representations) of the teacher.
@@ -94,8 +94,9 @@ If you serve a model through an API, someone will try to distill it. This is now
 - Anthropic's September 2026 threat report (covered September 10) described nearly 200M exchanges across five attributed campaigns, the largest over 151M exchanges in three months from more than 3,500 accounts.
 - In August, researchers showed that encrypted reasoning blocks from several vendors could be replayed across models because each model family shared one encryption key; the vendors closed the hole.
 - Hiding reasoning is leaky in other ways too: a September 2026 paper (arXiv:2609.26637) extracted hidden reasoning from frontier models, including GPT-6 Astra, by registering a simple custom tool through a standard API feature.
+- Defenses are catching up. On November 20, 2026 OpenAI reported that, in internal adaptive red-teaming, attack success at extracting reasoning from an *earlier* request fell from 54.0% on GPT-6 Astra with its original safeguards to 0.2% on GPT-6.2 Astra with updated ones, and from 22.9% to 0.9% for the *current* request (vendor-reported). Its advice to other builders: check tool-call arguments as well as messages for leaks, and replay past attacks as regression tests.
 
-**Design implications for API operators:** rate shaping and per-account behavioral fingerprinting (including CoT-elicitation detection), stronger account verification, intelligence sharing, and limiting what reasoning you expose, then red-teaming every path that can surface it (tool calls, structured outputs, replayed blocks), not just the response text. Those countermeasures explain several API changes you will meet as a consumer: summarized thinking, and thinking blocks bound to the model and conversation that produced them (Claude Fable 5.1, Opus 5.5 and Sonnet 5.5; Sonnet 5.5 blocks are also bound to the producing account).
+**Design implications for API operators:** rate shaping and per-account behavioral fingerprinting (including CoT-elicitation detection), stronger account verification, intelligence sharing, and limiting what reasoning you expose, then red-teaming every path that can surface it (tool calls, structured outputs, replayed blocks), not just the response text. Those countermeasures explain several API changes you will meet as a consumer: summarized thinking, and reasoning bound to the model and conversation that produced it. Only Fable 5.2 and Mythos 5.2 can read Claude Fable 5.2's thinking blocks, so stepping down to Opus 5.5 mid-conversation silently loses them, and a rewritten prefix returns a 400 by default. On GPT-6.2 and later, editing earlier turns drops the affected reasoning items. Anti-distillation design is now a constraint on your router and your context compaction.
 
 ---
 
@@ -120,6 +121,7 @@ The safer pattern is an open-weight teacher with a permissive license (MIT or Ap
 ---
 
 ## References
+- OpenAI. [Combatting adversarial distillation](https://openai.com/index/combatting-adversarial-distillation) (2026)
 - Hinton et al. "Distilling the Knowledge in a Neural Network" (2015)
 - Gou et al. "Knowledge Distillation: A Survey" (2021)
 - DeepSeek. "DeepSeek-R1: Incentivizing Reasoning Capability" (2025)

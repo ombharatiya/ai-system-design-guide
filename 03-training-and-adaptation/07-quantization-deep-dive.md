@@ -52,9 +52,11 @@ The 2026 headline serving precision. Both are 4-bit floats (E2M1) with block sca
 | **NVFP4** | 16 values | FP8 (E4M3) per block plus an FP32 per-tensor scale | NVIDIA Blackwell, Rubin |
 | **MXFP4** (OCP Microscaling) | 32 values | Power-of-two (E8M0) per block | AMD MI350 and MI455X, NVIDIA Blackwell |
 
-Evidence it is mainstream: NVIDIA rates a Vera Rubin NVL72 rack at 3,600 PFLOPS NVFP4 for inference (a sparse figure; the dense training rating is 2,520 PFLOPS); MLPerf Inference v6.1 (September 2026) had submissions moving from FP8 to FP4, including NVFP4 weights with an FP8 KV cache; DeepSeek-V4 ships FP4 MoE expert weights with FP8 for most other parameters. Checkpoints are increasingly portable across vendors: SGLang v0.5.18 requantizes NVFP4 checkpoints to MXFP4 at load on AMD, reporting 97.5% to 100.2% GSM8K recovery across five large MoE models.
+Evidence it is mainstream: NVIDIA rates a Vera Rubin NVL72 rack at 3,600 PFLOPS NVFP4 for inference (a sparse figure; the dense training rating is 2,520 PFLOPS); MLPerf Inference v6.1 (September 2026) had submissions moving from FP8 to FP4, including NVFP4 weights with an FP8 KV cache; DeepSeek-V4 ships FP4 MoE expert weights with FP8 for most other parameters; Amazon Ergo (December 2026, 1.1T total) publishes an MXFP4 build at 626 GB beside MXFP8 at 1.17 TB and BF16 at 2.22 TB; and Inkling 2 Small (November 2026) used NVFP4 forward passes in its expert layers from pretraining through RL, so its checkpoint needs no post-training calibration (vendor-reported). Checkpoints are increasingly portable across vendors: SGLang v0.5.18 requantizes NVFP4 checkpoints to MXFP4 at load on AMD, reporting 97.5% to 100.2% GSM8K recovery across five large MoE models.
 
 **The kernel caveat.** Lower precision only wins when the kernel path is good. NVIDIA's own Dynamo recipe for Nemotron 3.5 Lightning on B200/GB200 measured BF16 **80% faster** than NVFP4 with Marlin kernels and still 12% faster than NVFP4 with CuTeDSL kernels. vLLM v0.30.0 made FlashInfer CuTeDSL the default NVFP4 W4A16 path on SM100/103 instead of Marlin, so the same checkpoint can change speed across an engine upgrade. Benchmark the exact model, engine version, and kernel backend before you migrate.
+
+**The threshold caveat.** Flat accuracy can hide moved decisions. On 2,400 questions with Cloudflare's Clef decision model (27B), Q4_K_M flipped 3.50% of answers with almost no net accuracy change and NVFP4 flipped 5.67% at a cost of 0.65 accuracy points, while restarts, engine, batch-size and kernel changes moved at most 0.92% (arXiv:2611.15671, November 2026). In a separate exploratory run at Q4_K_M, net accuracy moved by six of 31,275 test items while 436 decisions got worse. If anything downstream compares a score to a cutoff, re-fit the cutoff after a precision change. See [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
 
 ---
 
@@ -73,7 +75,7 @@ Evidence it is mainstream: NVIDIA rates a Vera Rubin NVL72 rack at 3,600 PFLOPS 
 ### Datacenter serving formats
 - **AWQ / GPTQ** int4 checkpoints, served with Marlin-family kernels in vLLM, SGLang, and TensorRT-LLM.
 - **FP8, NVFP4, MXFP4** checkpoints produced with tools such as NVIDIA Model Optimizer or llm-compressor, often published officially by the model vendor (for example IBM's Granite 4.2 ships FP8, MXFP4, NVFP4, GGUF and MLX builds).
-- **bitsandbytes (NF4)** is a training-time format first: vLLM moved bitsandbytes to an out-of-tree plugin in v0.28.0 (August 2026). Merge QLoRA adapters and requantize to a serving format before production.
+- **bitsandbytes (NF4)** is a training-time format first: vLLM moved bitsandbytes to an out-of-tree plugin in v0.28.0 (August 2026). Merge QLoRA adapters and requantize to a serving format before production. **TorchAO** is next: vLLM 0.35.0 (December 8, 2026) deprecates it for removal in 0.37.0.
 
 ---
 
@@ -84,7 +86,9 @@ In long-context serving, the **KV Cache** often consumes more VRAM than the mode
 - **BF16 KV cache**: 128 KiB per token, so 128K tokens ≈ 16 GB (as much as the BF16 weights) and 1M tokens ≈ 128 GB.
 - **FP8 KV cache**: half that (64 KiB per token); **4-bit KV**: a quarter.
 
-**Nuance**: Serving engines (vLLM, SGLang, TensorRT-LLM) quantize KV on write, so FP8 KV roughly doubles the number of concurrent long-context requests per GPU at small quality cost, which is why FP4 weights plus FP8 KV is the default pairing. The bigger lever in 2026 is architecture, not dtype: DeepSeek V4.1-Flash stores FP4 main KV with compressed sparse attention for about 890 bytes per token of global KV, versus 320 KiB per token for a BF16 Llama-3.1-70B. See [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md).
+**Nuance**: Serving engines (vLLM, SGLang, TensorRT-LLM) quantize KV on write, so FP8 KV roughly doubles the number of concurrent long-context requests per GPU at small quality cost, which is why FP4 weights plus FP8 KV is the default pairing. The bigger lever in 2026 is architecture, not dtype: DeepSeek V4.1-Flash stores FP4 main KV with compressed sparse attention for about 890 bytes per token of global KV, versus 320 KiB per token for a BF16 Llama-3.1-70B. See [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md). NVFP4 KV is also arriving in engines: TensorRT-LLM 1.3.0 (November 20, 2026) added it.
+
+**Test authority, not just answers.** If you go past lower precision to KV *compression*, the damage may not show in quality scores. A December 2026 preprint (arXiv:2612.14376, single author, three models) found three common compressors reversed 2,055 of 7,200 decisions the uncompressed models got right, following lower-authority text instead of the governing instruction. Protecting spans by chat role and provenance removed 91% of those reversals. Put instruction-hierarchy tests in the acceptance suite.
 
 ---
 
@@ -111,7 +115,7 @@ GPTQ quantizes layer by layer and uses approximate second-order (Hessian) inform
 ### Q: The team wants to move serving from FP8 to NVFP4 to cut cost. What do you check?
 
 **Strong answer:**
-Four things. First, hardware: NVFP4 needs Blackwell or Rubin tensor cores; on AMD the equivalent is MXFP4, and some engines can requantize NVFP4 checkpoints to MXFP4 at load, so check quality recovery on that path. Second, kernels: lower precision is not automatically faster. NVIDIA's own Dynamo recipe measured BF16 80% faster than NVFP4 on Marlin kernels and 12% faster on CuTeDSL, so I would benchmark the exact model, engine version, and kernel backend at our real batch sizes and context lengths, on a throughput-versus-interactivity curve rather than one number. Third, quality: run our task evals, not just perplexity, with special attention to long-context and reasoning tasks, and prefer a vendor-published or QAT checkpoint over our own PTQ. Fourth, the KV cache: weights shrink 2x, but at long context the KV cache may dominate memory, so pair FP4 weights with an FP8 KV cache and recompute how many concurrent sequences fit. The decision is cost per million tokens at our SLO, measured, not the bit width.
+Four things. First, hardware: NVFP4 needs Blackwell or Rubin tensor cores; on AMD the equivalent is MXFP4, and some engines can requantize NVFP4 checkpoints to MXFP4 at load, so check quality recovery on that path. Second, kernels: lower precision is not automatically faster. NVIDIA's own Dynamo recipe measured BF16 80% faster than NVFP4 on Marlin kernels and 12% faster on CuTeDSL, so I would benchmark the exact model, engine version, and kernel backend at our real batch sizes and context lengths, on a throughput-versus-interactivity curve rather than one number. Third, quality: run our task evals, not just perplexity, with special attention to long-context and reasoning tasks, and prefer a vendor-published or QAT checkpoint over our own PTQ. I would also diff individual decisions against the FP8 build, because classifiers and thresholds can flip while average accuracy stays flat. Fourth, the KV cache: weights shrink 2x, but at long context the KV cache may dominate memory, so pair FP4 weights with an FP8 KV cache and recompute how many concurrent sequences fit. The decision is cost per million tokens at our SLO, measured, not the bit width.
 
 ---
 

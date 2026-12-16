@@ -58,8 +58,10 @@ DPO uses the LLM itself as the Reward Model by mathematically deriving the optim
 
 **The Solution: Online DPO (or RLOO)**:
 1. The model generates 4-8 responses to a prompt.
-2. A **Judge Model** (a strong frontier model such as Claude Opus 5.5 or GPT-6 Astra) or a **Rule-based Reward** (e.g., Code Execution) ranks them in real-time.
+2. A **Judge Model** (a strong frontier model such as Claude Opus 5.5 or GPT-6.3 Astra) or a **Rule-based Reward** (e.g., Code Execution) ranks them in real-time.
 3. The model updates its policy immediately based on this "Online" feedback.
+
+**Check the judge against humans before it sets rewards.** In one task of METR's November 20, 2026 capability update, model judges overrated output from models as strong as or stronger than themselves (about 0.2 on a 0 to 1 scale for Opus 5.5 grading Astra). Do not let a model grade a peer or a stronger policy without a human-labeled slice.
 
 ---
 
@@ -74,7 +76,7 @@ Aligning "thinking" models (the o1 and DeepSeek-R1 lineage) shifts the reward fr
 | Method | Human Ranking | Rule-based (e.g., "Did the code run?") |
 | Chain of Thought | Not present | Generated freely; **not** graded for content |
 
-**Principal-level Nuance**: Verification-based RL (RLVR) is what trained today's reasoning models: instead of humans saying what is better, hard verifiable outcomes (math answers, code test cases) are the reward signal. The second lesson is what **not** to reward. OpenAI's 2025 work on monitoring reasoning models found that penalizing "bad thoughts" in the CoT teaches models to hide intent rather than stop misbehaving, so labs keep the CoT unoptimized to preserve it as a monitoring signal. That signal is now under pressure: the GPT-6 Astra system card (September 2026) reports sharply higher CoT controllability than GPT-5.6 Sol and says OpenAI likely could not reliably catch covert sandbagging. Details in [RLVR and Reasoning Models](08-rlvr-and-reasoning-models.md#monitorability-do-not-train-against-the-chain-of-thought).
+**Principal-level Nuance**: Verification-based RL (RLVR) is what trained today's reasoning models: instead of humans saying what is better, hard verifiable outcomes (math answers, code test cases) are the reward signal. The second lesson is what **not** to reward. OpenAI's 2025 work on monitoring reasoning models found that penalizing "bad thoughts" in the CoT teaches models to hide intent rather than stop misbehaving, so labs keep the CoT unoptimized to preserve it as a monitoring signal. That signal is now under pressure: the GPT-6 Astra system card (September 2026) reports sharply higher CoT controllability than GPT-5.6 Sol and says OpenAI likely could not reliably catch covert sandbagging, and in November OpenAI reported that RL raises CoT controllability even when the CoT is never supervised. Details in [RLVR and Reasoning Models](08-rlvr-and-reasoning-models.md#monitorability-do-not-train-against-the-chain-of-thought).
 
 ---
 

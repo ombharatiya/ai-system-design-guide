@@ -51,10 +51,12 @@ The economics changed in 2026 because the example block is a **stable prefix** a
 | Setup (per request, list prices) | Input cost of a 50K-token example block |
 |----------------------------------|------------------------------------------|
 | Claude Sonnet 5.5, uncached ($2/1M) | $0.10 |
-| Claude Opus 5.5, cache read ($0.20/1M) | $0.01 |
-| Claude Sonnet 5.5 or GPT-6.1 Sol, cache read ($0.10/1M) | $0.005 |
+| Claude Opus 5.5 or Fable 5.2, cache read ($0.20/1M) | $0.01 |
+| Claude Sonnet 5.5 or GPT-6.2 Sol, cache read ($0.10/1M) | $0.005 |
 
-At those prices, many-shot ICL beats fine-tuning on iteration speed (change an example, not a training run) and portability (it moves to the next model unchanged). Fine-tuning still wins on per-request latency, on tasks where the examples would not fit, and when you need the behavior without shipping the examples. Platform risk matters too: OpenAI is winding down self-serve fine-tuning, and active customers can no longer create new fine-tuning jobs from January 6, 2027. See [Fine-Tuning Strategies](../03-training-and-adaptation/02-fine-tuning-strategies.md).
+The first request in each TTL window also pays a 1.25x cache write, so the saving needs at least one reuse ([break-even math](../04-inference-optimization/02-kv-cache-and-context-caching.md#paid-cache-writes-break-even-math)).
+
+At those prices, many-shot ICL beats fine-tuning on iteration speed (change an example, not a training run) and portability (it moves to the next model unchanged). Fine-tuning still wins on per-request latency, on tasks where the examples would not fit, and when you need the behavior without shipping the examples. Platform risk matters too: OpenAI ended new self-serve fine-tuning jobs on December 15, 2026, three weeks earlier than the date it had first published, and shut down job history the same day. Existing tuned models serve only until their base model retires. A prompt full of examples has no such expiry. See [Fine-Tuning Strategies](../03-training-and-adaptation/02-fine-tuning-strategies.md).
 
 ---
 
@@ -67,6 +69,8 @@ In production RAG or Classification, don't use the same static examples for ever
 3. Inject those 3 specific cases into the prompt.
 
 **Result**: Drastically higher accuracy because the model sees "local" patterns relevant to the current user.
+
+**Decision models respond to this too.** A study of 60 prompting techniques on TypeSafe's Jev (arXiv 2611.39712, November 2026) found that similar labeled examples added 6 to 11 points, while 30% wrong labels in the example pool cost 7. Audit the pool before you scale it. See [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
 
 **Tradeoff**: dynamic examples change on every request, so they cannot sit in the cached prefix. Put them after the last cache breakpoint, or use a static many-shot block when cache savings outweigh the accuracy gain from per-query selection.
 
@@ -117,7 +121,8 @@ Label bias occurs when the model predicts a specific label more frequently simpl
 - Zhao et al. "Calibrate Before Use: Improving Few-Shot Performance of Language Models" (2021)
 - Min et al. "Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?" (2022)
 - Agarwal et al. "Many-Shot In-Context Learning" (NeurIPS 2024)
-- [OpenAI deprecations (fine-tuning wind-down)](https://developers.openai.com/api/docs/deprecations)
+- [Prompting techniques for decision models](https://arxiv.org/abs/2611.39712) (arXiv 2611.39712, 2026)
+- [OpenAI deprecations (self-serve fine-tuning ended December 15, 2026)](https://developers.openai.com/api/docs/deprecations)
 
 ---
 

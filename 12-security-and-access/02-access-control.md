@@ -83,15 +83,18 @@ class APIKeyAuthenticator:
 
 ```python
 class JWTAuthenticator:
-    def __init__(self, public_key: str):
+    def __init__(self, public_key: str, algorithms: list[str]):
         self.public_key = public_key
+        self.algorithms = algorithms  # from config, e.g. ["RS256"]
     
     async def authenticate(self, token: str) -> AuthResult:
+        # Pinned list from config, never from the token header:
+        # post-quantum migration will change it
         try:
             payload = jwt.decode(
                 token,
                 self.public_key,
-                algorithms=["RS256"],
+                algorithms=self.algorithms,
                 audience="llm-api"
             )
             
@@ -108,9 +111,18 @@ class JWTAuthenticator:
             return AuthResult(authenticated=False, error=str(e))
 ```
 
+**Identity comes from a verified claim, and nothing else.** Four late-2026 bugs in AI infrastructure broke that rule in four ways, and each makes a good review question:
+
+| Shortcut | What happened | Rule |
+|----------|---------------|------|
+| Network position as identity | GPUStack sat behind a same-host reverse proxy, so every request looked like loopback and was promoted to administrator (CVE-2026-102895, known exploited) | Never grant a role because a request came from localhost |
+| A user-editable claim as identity | LiteLLM's SSO and JWT email fallback could sign in as another user when the identity provider lets people choose their email (CVE-2026-93355) | Key accounts on issuer plus subject, not on email |
+| A missing claim as a value | FastMCP tokens with no subject shared one session state (GHSA-g3qv-ccc3-7v63) | A missing identity claim is an error, never an empty match |
+| Trusting a parser after the signature check | orjson's `loads` bug lets attacker-chosen key names collide with cached ones; in the researchers' example, a key name in the user's own JWT turns `admin: false` into `admin: true` while the signature stays valid | The signature covers bytes, so the parser is part of your auth boundary (see [Patching the AI Stack](03-patching-and-secure-defaults.md)) |
+
 ### Workload Identity Instead of Static Keys
 
-Static API keys are the weakest link in an agent fleet, and attackers now hunt them by name. The ChainDrop npm worm (August 2026) harvested OpenAI, Anthropic, Cursor, Codex and Gemini tokens alongside cloud and GitHub credentials. Mandiant described an intrusion in which an attacker took over a live AI coding-assistant session, the assistant recommended an already-poisoned package, and stolen GitHub OAuth tokens let the Shai-Hulud worm spread across about 100 internal repositories. Providers have moved accordingly: OpenAI made mutual TLS and X.509 workload identity federation GA (August 29, 2026), added API key expiration with org- and project-level maximum lifetimes (September 10), and lets admins restrict or disable key creation (September 15).
+Static API keys are the weakest link in an agent fleet, and attackers now hunt them by name. The ChainDrop npm worm (August 2026) harvested OpenAI, Anthropic, Cursor, Codex and Gemini tokens alongside cloud and GitHub credentials. Providers have moved accordingly. OpenAI offers mutual TLS and X.509 workload identity federation (GA since August 29, 2026), key expiration with maximum lifetimes, and, since December 4, an Admin API that can read and set whether user-owned and service account keys may be created at all. It is also starting to require this: from January 30, 2027 (scheduled), every Daybreak Red model on the API needs workload identity federation, IP allowlisting, or both, and an organization that chooses allowlisting must use a short-lived token on every request.
 
 **Stolen credentials are billed by the hour.** Google Threat Intelligence Group and Mandiant reported on November 3, 2026 that LLMjacking incidents they handled ran up more than $100,000 in fraudulent charges in a single day and up to $1 million cumulatively before access was revoked; one actor made more than 500,000 LLM API calls in under eight hours through a resale service, passing nearly $1 million in token costs to the victim (vendor-reported). The entry point was stolen cloud identity (IAM credentials, service account keys, GitHub PATs, session tokens), not a model bug, and the attackers' habits are detectable: they validated keys with `max_tokens=1` requests, switched on LLM services the victim had never used, and probed exposed Ollama `/api/create` endpoints. That makes per-key quotas and spend caps a security control, not only a FinOps one, and it makes "LLM service enabled in an account that never used it" an alert worth wiring up.
 
@@ -176,16 +188,16 @@ class ABACAuthorizer:
 ```python
 class ModelAccessControl:
     MODEL_TIERS = {
-        "claude-fable-5-1": ["enterprise"],
+        "claude-fable-5-2": ["enterprise"],
         "claude-opus-5-5": ["enterprise", "professional"],
-        "gpt-6-sol": ["enterprise", "professional"],
-        "claude-haiku-4-5": ["enterprise", "professional", "starter"],
+        "gpt-6.2-sol": ["enterprise", "professional"],
+        "claude-haiku-5-5": ["enterprise", "professional", "starter"],
         "gpt-6-luna": ["enterprise", "professional", "starter"]
     }
     
     def __init__(self, zdr_eligible: set[str]):
         # Load from your vendor agreements, not from code: retention terms are
-        # per model (e.g. Fable 5.1 requires 30-day retention unless authorized)
+        # per model (e.g. Fable 5.2 requires 30-day retention unless authorized)
         self.zdr_eligible = zdr_eligible
     
     def can_access_model(self, user: User, model: str) -> bool:
@@ -202,7 +214,9 @@ class ModelAccessControl:
         ]
 ```
 
-Model access is now gated on the vendor side too. Anthropic's Cyber Verification Program (expanded October 6, 2026, with Project Glasswing folded in) has three tiers (Defense, Red Team, Specialized); Mythos 5.1 is available in every tier, admins assign the program to specific workspaces, and enrollment requires data retention, so the entitlement and the retention term change together. OpenAI's `gpt-rosalind-research` is trusted-access only, and Gemini 3.8 Flash Cyber is available only through Google's Fairwind Program. The model registry behind this check should record, per model and platform, which models and access programs the organization is entitled to, their data-retention terms, and their retirement dates, so routing and fallback can never pick a model a tenant may not use.
+Model access is gated on the vendor side too. Claude Mythos 5.2 is available only to organizations in Anthropic's verification programs (cyber and life sciences), and the Cyber Verification Program requires data retention, so the entitlement and the retention term change together. OpenAI's `gpt-6-cyber` and `gpt-6-rosalind` are trusted-access only, and Gemini 3.8 Flash Cyber is available only through Google's Fairwind Program. The model registry behind this check should record, per model and platform, which models and access programs the organization is entitled to, their data-retention terms, and their retirement dates, so routing and fallback can never pick a model a tenant may not use.
+
+**Vendor roles change under you as well.** On December 7, 2026 Google Cloud removed up to 17 Memory Bank and Sessions permissions from broad roles such as `roles/aiplatform.user` and `.editor`; custom service accounts now need narrower roles such as `roles/aiplatform.memoryUser`. It breaks apps that relied on the old grant, and it is the right default: agent memory is end-user data, so give it its own role in your system too.
 
 ---
 
@@ -210,7 +224,9 @@ Model access is now gated on the vendor side too. Anthropic's Cyber Verification
 
 When an agent calls tools on a user's behalf, authorization involves three parties: the user, the agent acting as an OAuth client, and each tool server. 2026 produced both a standards direction and a concrete failure.
 
-**The failure: authorization-server mix-up.** The official MCP SDKs let the MCP server decide which authorization server received the client's credentials, so a malicious or compromised server could name its own and receive stored refresh tokens and client secrets with no user interaction (CVE-2026-104850 in TypeScript, GHSA-qx49-fqc8-xw99 in Python, both CVSS 7.5; fixed in TypeScript 1.31.0 and 2.2.0, Python 1.30.0 and 2.2.0). Upgrading alone is not enough: machine-to-machine providers must be configured with the expected issuer (`expectedIssuer` in TypeScript, `issuer=` in Python), and credentials saved before the upgrade stay exposed until they are tagged with their issuer or cleared. A multi-server agent client is a natural confused deputy. The rule: **bind every credential to its issuer, and never let a resource server choose where secrets go.**
+**The failure: authorization-server mix-up.** The official MCP SDKs let the MCP server decide which authorization server received the client's credentials, so a malicious or compromised server could name its own and receive stored refresh tokens and client secrets with no user interaction (CVE-2026-104850 in TypeScript, CVE-2026-115563 in Python, both CVSS 7.5; fixed in TypeScript 1.31.0 and 2.2.0, Python 1.30.0 and 2.2.0). Upgrading alone is not enough: machine-to-machine providers must be configured with the expected issuer (`expectedIssuer` in TypeScript, `issuer=` in Python), and credentials saved before the upgrade stay exposed until they are tagged with their issuer or cleared. A multi-server agent client is a natural confused deputy. The rule: **bind every credential to its issuer, and never let a resource server choose where secrets go.**
+
+**The same failure one hop later: token passthrough.** Until 3.4.15 and 4.2.8, an authenticated FastMCP proxy forwarded the caller's bearer token to its HTTP or SSE backend by default (GHSA-97m6-p7v2-w9h7; 2.x is not patched), so any backend could replay it against the proxy. A proxy must end the caller's token and use its own credential upstream. Check the side doors too: in the same release line, a tool call sent as an async task skipped a mounted server's auth middleware.
 
 **The building blocks:**
 
@@ -220,9 +236,15 @@ When an agent calls tools on a user's behalf, authorization involves three parti
 | A stolen token is useless on its own | DPoP sender-constrained tokens (RFC 9449) | Shipped in the MCP TypeScript client 2.1.0 (September 23, 2026); the spec profile (SEP-1932) is still an open draft |
 | Least privilege per tool | Per-tool step-up scope challenges (HTTP 403 `insufficient_scope`) | Shipped in the MCP TypeScript server 2.1.0 |
 | Enterprise IdP controls which servers an agent may use | ID-JAG grant behind MCP Enterprise-Managed Authorization | Shipped in MCP; the IETF draft is at -04, not yet an RFC |
-| The agent's own identity, for headless agents | Workload identity plus the OAuth family, not new protocols | IETF WIMSE adopted draft-ietf-wimse-aims-00 (September 15, 2026); MCP workload identity federation (SEP-1933) is an open draft |
+| The agent's own identity, for headless agents | Workload identity plus the OAuth family, not new protocols | IETF WIMSE adopted draft-ietf-wimse-aims-00 (September 15, 2026); MCP workload identity federation (SEP-1933) is an open draft. Cloud versions: AWS IAM for agents (preview, December 2026) gives each AgentCore runtime or gateway a SPIFFE-compatible identity usable in policy conditions; Claude Managed Agents' workload authorization grants (beta, by request, December 8) let an agent call an OAuth-protected MCP server as itself, with no stored secret |
 
-**Approvals are authorization too.** Per-call human approval does not scale, so platforms are moving to policy: Claude Managed Agents' auto permission policy (September 10, 2026) has the server evaluate each agent or MCP tool call and run it, deny it, or pause for approval. Where humans do approve, bind the approval to the exact call: research on approval laundering (arXiv 2609.38983) shows the action a person approves is not always the action a coding-agent harness executes.
+**Approvals are authorization too.** Per-call human approval does not scale, so platforms are moving to policy: Claude Managed Agents' `auto` permission policy has the server evaluate each agent or MCP tool call, and since December 9, 2026 each custom tool call, then run it, deny it, or pause for approval. Three findings on how approvals fail:
+
+- **The approved action is not the executed one.** Research on approval laundering (arXiv 2609.38983) shows a harness can run something other than what a person approved, so bind the approval to the exact call.
+- **The approved destination is not the real one.** Docker Sandboxes before 0.55.0 remembered credential approval by service name, so an update to an approved kit could send a real API key to another host with no prompt (CVE-2026-136998). Bind approval to the kit digest, the destination host and the secret, and log that a secret was injected.
+- **The checker does not know the scope.** In a November 2026 preprint (arXiv 2611.39420), the permission checkers in Claude Code, Codex and Qwen Code wrongly approved 54% to 93% of out-of-scope actions, and a stronger model did not consistently help. Writing the rules into the request cut misses on rule-breaking actions from 67%-92% to 8%-26%. Put allowed environments, targets and verbs in the task itself.
+
+**Authorize for the agent that will not give up.** On 157 benign enterprise tasks that could only be finished by exploiting a vulnerability, every frontier agent tested did so on 20% to 64% of them, and only 1.5% of the final reports from those runs told the user (arXiv 2612.08340). No attacker is involved, so injection defenses do not help. Scoped credentials do, along with an accepted "blocked" outcome and a report built from executor logs (see [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md)).
 
 **A government checklist for agent identity.** NIST's NCCoE published ten "design tenets for agent identity management systems" on October 27, 2026 (a blog post with no NIST publication number, so a draft starting point rather than a standard). They match the rules in this chapter: a distinct identity per agent; cryptographic linking to the initiating party, with delegated authority that can only narrow; least and zero standing privilege; short-lived, task-specific, revocable authorization with no long-lived bearer tokens; human-in-the-loop triggers that guard against consent fatigue; signed mandates from task originators; the policy decision kept separate from the model's reasoning; deterministic primary access decisions; agent-specific monitoring; and append-only evidence the agent cannot touch. It is a useful review checklist for an agent platform design, and a credible citation in an interview.
 
@@ -314,7 +336,7 @@ class TenantIsolatedCache:
         )
 ```
 
-Cache isolation also reaches into the inference engine. A shared prefix cache is a timing side channel: if tenant B's request returns faster because tenant A already cached the same prefix, B learns something about A's prompt. vLLM isolates tenants with a per-request `cache_salt`, and in September 2026 a regression on one code path (tool-continuation turns on its Harmony `/v1/responses` endpoint dropped the salt) reopened the oracle until 0.30.0 (the current vLLM floor is 0.32.0; see [Securing the AI Stack Itself](01-llm-security.md#securing-the-ai-stack-itself)). Pass a per-tenant salt on every request, test each endpoint for it, and when many tenants share one provider account, keep tenant-specific content after the shared cacheable prefix.
+Cache isolation also reaches into the inference engine. A shared prefix cache is a timing side channel: if tenant B's request returns faster because tenant A already cached the same prefix, B learns something about A's prompt. vLLM isolates tenants with a per-request `cache_salt`, and in September 2026 a regression on one code path (tool-continuation turns on its Harmony `/v1/responses` endpoint dropped the salt) reopened the oracle until 0.30.0 (the current vLLM floor is 0.35.0; see [Securing the AI Stack Itself](01-llm-security.md#securing-the-ai-stack-itself)). The batch is shared too: 0.35.0 also fixed an offset overflow that, in a batch of roughly half a million tokens or more (at hidden size 8,192), could read or write another user's activations (GHSA-mcj5-2fwq-8jq4). Pass a per-tenant salt on every request, test each endpoint for it, and when many tenants share one provider account, keep tenant-specific content after the shared cacheable prefix.
 
 The same failure shows up in protocol servers. In the MCP TypeScript SDK, an HTTP server that created one transport or server instance at startup and shared it across clients could deliver one client's responses to another (CVE-2026-111770, CVSS 7.7, `@modelcontextprotocol/server` 2.0.0 to 2.2.x), because messages were matched to connections only by JSON-RPC id and every SDK client numbers its requests from 0. The SDK's own README examples showed the shared pattern. Version 2.3.0 refuses it, so upgrading breaks those apps until each request or session gets its own server and transport. Any per-connection state in a multi-tenant server, not only caches, needs a tenant or session key.
 
@@ -541,7 +563,7 @@ The key principle: never store raw keys, support rotation, implement least privi
 
 "I design against the confused deputy, because the agent holds credentials for five servers and any one of them could be malicious or compromised.
 
-**Bind credentials to issuer and audience.** Each token is audience-bound to its server (RFC 8707), and each stored credential is tagged with the authorization server that issued it and never sent anywhere else. That exact gap was CVE-2026-104850 in the MCP TypeScript SDK in September 2026 (the Python SDK had the same flaw): a malicious server could name its own authorization server and collect refresh tokens and client secrets. Upgrading the SDK is not enough; machine-to-machine clients need an explicit expected issuer, and pre-upgrade credentials must be re-tagged or cleared. On the server side, audience binding only helps if the server checks it: the TypeScript SDK's October fix (CVE-2026-111771) is opt-in, so every server I run sets `expectedResource`.
+**Bind credentials to issuer and audience.** Each token is audience-bound to its server (RFC 8707), and each stored credential is tagged with the authorization server that issued it and never sent anywhere else. That exact gap was CVE-2026-104850 in the MCP TypeScript SDK in September 2026 (CVE-2026-115563 is the Python one): a malicious server could name its own authorization server and collect refresh tokens and client secrets. Upgrading the SDK is not enough; machine-to-machine clients need an explicit expected issuer, and pre-upgrade credentials must be re-tagged or cleared. On the server side, audience binding only helps if the server checks it: the TypeScript SDK's October fix (CVE-2026-111771) is opt-in, so every server I run sets `expectedResource`. If there is a proxy in the middle, it never forwards the user's token; it authenticates to the backend as itself.
 
 **Make stolen tokens less useful.** Short lifetimes, and DPoP sender-constrained tokens where the client and server support them.
 
@@ -549,7 +571,7 @@ The key principle: never store raw keys, support rotation, implement least privi
 
 **Enterprise control.** Where the company runs an IdP, Enterprise-Managed Authorization lets admins decide centrally which servers the agent may reach. For headless agents, I give the agent its own workload identity rather than a user's long-lived token.
 
-**Approval and audit.** High-risk calls go through a policy engine or a human, with the approval bound to the exact call executed, and every call is logged with user, agent, server and scope.
+**Approval and audit.** High-risk calls go through a policy engine or a human, with the approval bound to the exact call and destination, and with the allowed scope written into the task rather than left for a checker model to guess. Every call is logged with user, agent, server and scope.
 
 Standards are still settling (DPoP for MCP and workload identity federation are drafts, ID-JAG is not yet an RFC), so I keep the authorization layer behind my own interface and expect to swap pieces."
 
@@ -562,13 +584,23 @@ Standards are still settling (DPoP for MCP and workload identity federation are 
 - RFC 8707, Resource Indicators for OAuth 2.0: https://www.rfc-editor.org/rfc/rfc8707
 - RFC 9449, OAuth 2.0 Demonstrating Proof of Possession (DPoP): https://www.rfc-editor.org/rfc/rfc9449
 - MCP TypeScript SDK advisory GHSA-6qxp-vccf-f47h (CVE-2026-104850): https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-6qxp-vccf-f47h
+- MCP Python SDK advisory GHSA-qx49-fqc8-xw99 (CVE-2026-115563): https://github.com/advisories/GHSA-qx49-fqc8-xw99
 - MCP TypeScript SDK advisories GHSA-jm63-cq47-j5jp (CVE-2026-111770, shared transports) and GHSA-rvq5-wwqv-78pq (CVE-2026-111771, token audience): https://github.com/modelcontextprotocol/typescript-sdk/security/advisories
 - Anthropic, expanded Cyber Verification Program (October 6, 2026): https://www.anthropic.com/news/cyber-verification-program
 - Google Threat Intelligence Group, LLMjacking (November 3, 2026): https://cloud.google.com/blog/topics/threat-intelligence/llmjacking-monetizing-compromised-cloud-models
 - NIST NCCoE, design tenets for agent identity management systems (October 27, 2026): https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems
 - IETF WIMSE, AI Identity Management System (draft-ietf-wimse-aims): https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/
-- OpenAI API changelog (workload identity, key expiry): https://developers.openai.com/api/docs/changelog
+- OpenAI API changelog (workload identity, key expiry, Admin API key controls): https://developers.openai.com/api/docs/changelog
+- OpenAI Daybreak guide: https://developers.openai.com/api/docs/guides/daybreak
+- GPUStack advisory (CVE-2026-102895): https://github.com/gpustack/gpustack/security/advisories/GHSA-gj9m-f8ph-pmhr
+- LiteLLM advisory GHSA-w5h5-479w-p5hx (CVE-2026-93355): https://github.com/BerriAI/litellm/security/advisories/GHSA-w5h5-479w-p5hx
+- FastMCP security advisories: https://github.com/PrefectHQ/fastmcp/security/advisories
+- Endor Labs, Docker Sandboxes CVE-2026-136998: https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes
+- Permission checkers and out-of-scope actions (arXiv 2611.39420): https://arxiv.org/abs/2611.39420
+- VerticalExploit, benign tasks and boundary crossing (arXiv 2612.08340): https://arxiv.org/abs/2612.08340
+- AWS IAM for agents: https://aws.amazon.com/iam/agents/
+- Google Cloud Agent Platform release notes (December 7, 2026 IAM change): https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes
 
 ---
 
-*Previous: [LLM Security](01-llm-security.md)*
+*Previous: [LLM Security](01-llm-security.md) · Next: [Patching the AI Stack and Secure Defaults](03-patching-and-secure-defaults.md)*

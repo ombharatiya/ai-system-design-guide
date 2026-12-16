@@ -17,7 +17,7 @@ The industry has hit the "Data Wall", the exhaustion of high-quality human text 
 
 ## After the "Data Wall": The Synthetic Shift
 
-Disclosed pretraining budgets for open models already reach 15T to 45T tokens (Llama 4's mixture was more than 30T, and Thinking Machines Lab's Inkling disclosed 45T multimodal tokens in July 2026), and the supply of high-quality, legally clean human text is not growing at that rate. Closed labs do not disclose their totals.
+Disclosed pretraining budgets for open models already reach 15T to 45T tokens (Llama 4's mixture was more than 30T, Reflection's Beam 2.0 used 30.7T, and Thinking Machines Lab's Inkling disclosed 45T multimodal tokens in July 2026), and the supply of high-quality, legally clean human text is not growing at that rate. Closed labs do not disclose their totals.
 **The reality:** Post-training sets are now mostly model-generated (reasoning traces, rewrites, verified solutions), and synthetic shares of pretraining are rising: Microsoft's Phi-4 report allocates **40% of pretraining tokens** to synthetic data. Most labs do not publish their mix, so treat any single industry-wide percentage as a guess.
 
 | Source | Human Data | Synthetic Data |
@@ -81,8 +81,9 @@ Synthetic data is used to "fill the gaps" in human data.
 
 Every synthetic row inherits obligations from the model that generated it.
 
-- **Teacher terms**: Closed-model terms usually forbid training competing models on outputs, and vendors now detect bulk CoT-harvesting traffic (see [Knowledge Distillation](05-knowledge-distillation.md#distillation-as-a-threat-extraction-via-api)). Open teachers vary: MIT and Apache 2.0 are clean; custom licenses (Kimi K3, Qwen Community 1.0) add conditions for hosted products.
+- **Teacher terms**: Closed-model terms usually forbid training competing models on outputs, and vendors now detect bulk CoT-harvesting traffic (see [Knowledge Distillation](05-knowledge-distillation.md#distillation-as-a-threat-extraction-via-api)). Open teachers vary: MIT and Apache 2.0 are clean; custom licenses (Kimi K3, Amazon Ergo, Tencent Hy4, Qwen Community 1.0) add conditions for hosted products.
 - **Lineage crosses borders**: NVIDIA's competitive-coding research model (above the IOI 2026 gold threshold in an unofficial run) was trained on 477,642 traces distilled from Z.ai's GLM-5.2. GLM-5.2's MIT license permits that, but your compliance team will still ask which models touched the data.
+- **Behavior is inherited too, not just knowledge**: OpenAI reported in November 2026 that chain-of-thought controllability, the trait that makes a model harder to monitor, can pass to the next model through SFT on model-generated data (vendor-reported). Run safety and behavior evals on the student, not only task evals, and test the model trained on the final mixture (see [Fine-Tuning Strategies](02-fine-tuning-strategies.md#when-to-fine-tune)).
 - **Record per row**: generator model and version, its license, the prompt template, the verifier that accepted it, and the seed corpus it was derived from. Courts are separating lawful training from unlawful acquisition of source material, so the seed data's acquisition record matters as much as the generator's license.
 
 ---

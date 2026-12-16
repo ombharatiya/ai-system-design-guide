@@ -1,6 +1,6 @@
 # Diffusion Language Models
 
-Almost every LLM you use is autoregressive (AR): it emits one token per forward pass, left to right. **Diffusion language models** take a different path borrowed from image generation: start from a fully masked sequence and iteratively denoise *all positions in parallel* over a handful of steps. The payoff is throughput, reported figures over 1,000 tokens per second, an order of magnitude above speed-optimized AR models. The cost is some quality, and the maturity is early. This chapter explains how they work, where they win, and what an engineer should actually do with them in 2026.
+Almost every LLM you use is autoregressive (AR): it emits one token per forward pass, left to right. **Diffusion language models** take a different path borrowed from image generation: start from a fully masked sequence and iteratively denoise *all positions in parallel* over a handful of steps. The payoff is throughput: reported figures over 1,000 tokens per second on a single datacenter GPU, which vendors frame as several times faster than speed-optimized AR models. The cost is some quality, and the maturity is early. This chapter explains how they work, where they win, and what an engineer should actually do with them in 2026.
 
 ## Table of Contents
 
@@ -34,7 +34,7 @@ The cleanest mental model is not "AR vs diffusion" but an **interpolation** betw
 
 The speedup comes from one place: **tokens committed per forward pass.** AR emits one; diffusion commits many over a few steps, so wall-clock throughput rises when the model can confidently unmask several positions at once. It is a latency and throughput win, not inherently a quality win.
 
-Reported throughput (all vendor or benchmark claims, conditions vary): commercial diffusion models report on the order of 700 to 1,500 tokens per second on a single datacenter GPU, which their makers frame as several times faster than speed-optimized AR baselines (up to ~10x for the best-case code-completion path, closer to ~5x for reasoning workloads). Independent measurement of one commercial model put it around 1,100 tokens per second.
+Reported throughput (all vendor or benchmark claims, conditions vary): commercial diffusion models report on the order of 700 to 1,500 tokens per second on a single datacenter GPU, which their makers frame as several times faster than speed-optimized AR baselines (up to ~10x for the best-case code-completion path, closer to ~5x for reasoning workloads). Independent measurement of one commercial model put it around 1,100 tokens per second. The AR side is not standing still, though its fastest numbers come from special hardware: AWS reports Amazon's Ergo at up to 2,200 output tokens per second on Trainium3SR, whose decode chip is SRAM-based (limited preview since December 1, 2026, vendor-reported), and over 400 on its standard Bedrock service, where Artificial Analysis measured 333. So compare a diffusion model with the fast API tiers you can actually buy, not with a GPU-hosted AR baseline alone (see [Premium Latency Tiers](06-serving-infrastructure.md#premium-latency-tiers-cross-chip-disaggregation)).
 
 The tradeoff is intrinsic to the unmasking schedule: committing more tokens per step is faster but can produce locally incoherent output, so the practical best quality comes from unmasking fewer tokens per step, which slows things down. Where the quality gap stands in 2026, as reported:
 - **On code, the gap is small.** Diffusion models roughly match similar-tier AR models on code-completion benchmarks; code is the consensus sweet spot.
@@ -48,8 +48,8 @@ Treat versions, speeds, and prices as a perishable snapshot.
 
 | System | Type | Notes (reported) |
 |--------|------|------------------|
-| **Mercury 2.5** (Inception Labs) | Closed, general | The clearest production option: OpenAI-compatible API on Inception, Baseten, and OpenRouter. Inception reports 1,107 tokens/sec on widely available NVIDIA GPUs, a 260K context, and list pricing of $0.20 input / $0.75 output per 1M tokens (launch promotion $0.04 / $0.15). Marketed as a fast reasoning model, a claim some analysts dispute given diffusion's multi-step-reasoning limits; verify on your own evals. |
-| **Mercury Voice** (Inception Labs) | Closed, voice agents | Enterprise GA September 29, 2026: a diffusion reasoning model for voice agents with a reported 320 ms median time to first answer token (p95 750 ms), three reasoning-effort levels, 128K context, $0.40 / $1.50 per 1M list (50% off at launch). |
+| **Mercury 2.5** (Inception Labs) | Closed, general | **Being shut down:** Inception stops serving the Mercury API after December 28, 2026, so do not start on it, and move existing calls to `api.inceptionlabs.ai` before then. Kept as a reference point: 1,107 tokens/sec on NVIDIA GPUs (vendor-reported), 260K context, $0.20 input / $0.75 output per 1M tokens. Mercury 3 (1M context) is the newest model on Inception's list and goes away with the same API. For new work, use the open-weight rows below. Marketed as a fast reasoning model, a claim some analysts dispute given diffusion's multi-step-reasoning limits; verify on your own evals. |
+| **Mercury Voice** (Inception Labs) | Closed, voice agents | Enterprise GA September 29, 2026: a diffusion reasoning model for voice agents with a reported 320 ms median time to first answer token (p95 750 ms), three reasoning-effort levels, 128K context, $0.40 / $1.50 per 1M list (50% off at launch). Served by the same API, which shuts down after December 28, 2026. |
 | **Gemini Diffusion** (Google) | Closed demo | Impressive demo speeds; **no public API** (not on the Gemini API model list as of November 2, 2026). Do not architect around it. |
 | **DiffusionGemma** (Google) | Open weights | An open-weight Gemma-family diffusion model, reported over 1,000 tokens/sec on one datacenter GPU. Do not conflate it with Gemini Diffusion. |
 | **LLaDA / LLaDA 2.x** | Open weights | The foundational open model and its MoE successors; competitive with similar-size AR models, not frontier. LLaDA2.2-mini (Ant Group, September 5, 2026, Apache 2.0) is a 16B / 1.4B-active MoE with 128K context and edit tokens (DELETE and INSERT) so it can revise text, not just fill masks; vendor scores of 47.68 on BFCL v4 and 57.50 on tau2-Bench show agentic diffusion models exist but trail AR models on tool use. |
@@ -84,10 +84,10 @@ The near-term production path is not pure diffusion but these hybrids, which rec
 
 ## Maturity and What to Do Today
 
-The honest read: mostly early, with a thin layer of real commercial offerings on a fast-moving open research base. What an engineer should do:
+The honest read: mostly early, with a fast-moving open research base and a commercial layer thin enough that one vendor's exit matters: Inception is shutting down the Mercury API after December 28, 2026. What an engineer should do:
 
 1. **Do not replace your AR frontier model** for quality-critical, long-context, or agentic work.
-2. **Do pilot diffusion where latency and throughput dominate and outputs are short-to-medium and structured**, code completion and infill, bulk transforms, structured extraction. A commercial OpenAI-compatible diffusion API is the lowest-friction A/B test; an open-weight model if you need to self-host.
+2. **Do pilot diffusion where latency and throughput dominate and outputs are short-to-medium and structured**, code completion and infill, bulk transforms, structured extraction. Plan on self-hosting an open-weight model (DiffusionGemma, LLaDA 2.x) for the A/B test, and keep it behind an OpenAI-compatible interface so you can fall back to an AR model.
 3. **Use the hybrids now.** A diffusion drafter for your existing AR model (DFlash 2 in vLLM, SGLang, or llama.cpp) is the lowest-risk way to get diffusion's speed, because the AR target still decides every token. Measure acceptance length and throughput at your real concurrency.
 4. **Benchmark on your tasks with realistic decoding settings.** The quality you get is a direct function of how aggressively you unmask, and vendor tokens-per-second numbers assume aggressive settings.
 5. **Treat "reasoning diffusion model" marketing skeptically** and verify on your own reasoning evals.
@@ -117,6 +117,7 @@ Because the speed comes with real tradeoffs and the ecosystem is young. The qual
 - Zhao et al., "d1: Scaling Reasoning in Diffusion LLMs via RL" arXiv:2504.12216
 - "Dream 7B" arXiv:2508.15487
 - Inception Labs, [Mercury](https://www.inceptionlabs.ai/) (commercial diffusion LLM) and ["Introducing Mercury 2.5"](https://www.inceptionlabs.ai/blog/introducing-mercury-2-5)
+- Inception Labs, [Mercury API wind-down](https://docs.inceptionlabs.ai/support/wind-down) (service ends after December 28, 2026)
 - "DFlash" (block-diffusion speculative drafter) arXiv:2602.06036
 
 ---

@@ -67,7 +67,7 @@ There's a debate in the AI community: some people say "just vibe check your app"
 
 **Everyone needs evals.** The people who say they don't need evals are actually benefiting from evals that someone else did upstream.
 
-Example: If you're building a thin coding assistant on a frontier model like GPT-6.1 Sol or Claude Opus 5.5, its lab already ran that model through large coding benchmarks before release. So you can "vibe check" your app. But for most applications that aren't simple uses of foundation models, you need your own evals.
+Example: If you're building a thin coding assistant on a frontier model like GPT-6.2 Sol or Claude Opus 5.5, its lab already ran that model through large coding benchmarks before release. So you can "vibe check" your app. But for most applications that aren't simple uses of foundation models, you need your own evals.
 
 ### The Three Core Truths About Evals
 
@@ -215,7 +215,7 @@ ASSISTANT RESPONSE:
 
 All of these support the same core concepts: traces, spans, datasets, evaluations, and experiments. The methodology in this guide works with any of them.
 
-**Treat vendor risk as a selection criterion.** Ownership and terms in this category changed repeatedly in 2026. Dynatrace completed its $915M acquisition of Arize, Phoenix's maintainer, on October 1. Langfuse has been part of ClickHouse since January. OpenAI shuts down its hosted Evals platform on November 30 and points users to Promptfoo, which is now part of OpenAI (still MIT). Since September 14, LangSmith SaaS keeps extended-retention traces for at most 180 days, and since October 1 it bills usage in LangChain Standard Units (1 LSU = $1) instead of per run and uptime. The defense is the same for all of them: instrument with OpenTelemetry (OpenInference, or Langfuse's OTel-based SDK) so you can repoint traces at a different backend, and copy any trace you rely on as ground truth into a versioned dataset you control.
+**Treat vendor risk as a selection criterion.** Ownership and terms in this category changed repeatedly in 2026. Dynatrace completed its $915M acquisition of Arize, Phoenix's maintainer, on October 1. Langfuse has been part of ClickHouse since January. OpenAI shut down its hosted Evals platform on November 30 and points users to Promptfoo, which is now part of OpenAI (still MIT). Since September 14, LangSmith SaaS keeps extended-retention traces for at most 180 days, and since October 1 it bills usage in LangChain Standard Units (1 LSU = $1) instead of per run and uptime. The defense is the same for all of them: instrument with OpenTelemetry (OpenInference, or Langfuse's OTel-based SDK) so you can repoint traces at a different backend, and copy any trace you rely on as ground truth into a versioned dataset you control.
 
 ### Setting Up Phoenix (Free, Self-Hosted)
 
@@ -224,10 +224,12 @@ Phoenix is a free, self-hostable AI observability platform built on OpenTelemetr
 #### Install and Start
 
 ```bash
-pip install arize-phoenix openai openinference-instrumentation-openai
+pip install "arize-phoenix>=23.0.0" openai openinference-instrumentation-openai
 phoenix serve
 # Visit http://localhost:6006
 ```
+
+Treat 23.0.0 (December 11, 2026) as the floor on any shared Phoenix server. It stops a non-admin member from sending admin-owned provider keys to their own host through the playground. Old installs are worse off: versions from 13.0.0 up to the 15.7.0 fix leak environment variables and secrets (CVE-2026-53998, CVSS 10.0), with no login needed when authentication is off, which is the default. Turn authentication on before anyone but you can reach the port.
 
 #### Instrument Your Application
 
@@ -253,12 +255,11 @@ client = openai.OpenAI()
 
 # This call is automatically traced by Phoenix!
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[
         {"role": "system", "content": "You are a recipe assistant."},
         {"role": "user", "content": "How do I make pancakes?"}
     ],
-    temperature=0.7
 )
 ```
 
@@ -288,7 +289,7 @@ Langfuse provides tracing, evaluation, datasets, experiments, and prompt managem
 pip install "langfuse>=4,<5" openai  # samples here target SDK v4
 ```
 
-Pin the major version. Langfuse shipped Python SDK v5 on October 14, 2026, and a bare `pip install langfuse` now installs it (5.2.0 on November 5, Python 3.11 or later). v5 needs Langfuse Cloud or a self-hosted server at v4.59.0 or newer and removes several v4 calls, including `api.scores_v3.get_many_v3()` (now `api.scores.get_many()`), `api.trace.get/list`, `api.legacy.*` and `set_current_trace_io()`; port with the [v4 to v5 upgrade guide](https://langfuse.com/docs/observability/sdk/upgrade-path/python-v4-to-v5).
+Pin the major version. Langfuse shipped Python SDK v5 on October 14, 2026, and a bare `pip install langfuse` now installs it (5.3.0 on December 2, Python 3.11 or later). v5 needs Langfuse Cloud or a self-hosted server at v4.59.0 or newer and removes several v4 calls, including `api.scores_v3.get_many_v3()` (now `api.scores.get_many()`), `api.trace.get/list`, `api.legacy.*` and `set_current_trace_io()`; port with the [v4 to v5 upgrade guide](https://langfuse.com/docs/observability/sdk/upgrade-path/python-v4-to-v5).
 
 ```python
 # Set environment variables (or pass to constructor)
@@ -307,12 +308,11 @@ client = OpenAI()
 
 # This call is automatically traced by Langfuse
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[
         {"role": "system", "content": "You are a recipe assistant."},
         {"role": "user", "content": "How do I make pancakes?"}
     ],
-    temperature=0.7
 )
 ```
 
@@ -351,7 +351,7 @@ prompt = await px_client.prompts.create(
     prompt_description="Basic recipe assistant prompt",
     version=PromptVersion(
         [{"role": "system", "content": "You are a recipe assistant..."}],
-        model_name="gpt-4o-mini",
+        model_name="gpt-6-luna",
     ),
 )
 ```
@@ -526,23 +526,22 @@ Generate 1 unique, realistic query:"""
 queries = []
 for t in dimension_tuples:
     response = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         messages=[{"role": "user", "content": QUERY_GEN_PROMPT.format(
             tuple_description=str(t)
         )}],
-        temperature=0.9
     )
     queries.append(response.choices[0].message.content)
 ```
 
-**With Phoenix Evals (`arize-phoenix-evals` 3.x, concurrent generation):**
+**With Phoenix Evals (`arize-phoenix-evals` 4.x or later, concurrent generation):**
 
 ```python
 import asyncio
 from phoenix.evals.llm import LLM
 
 # LLM wraps the provider SDK and adds rate limiting
-llm = LLM(provider="openai", model="gpt-4o-mini")
+llm = LLM(provider="openai", model="gpt-6-luna")
 
 QUERY_TEMPLATE = """Convert this dimension tuple into a realistic user query for a Recipe Bot:
 Dimension tuple: {tuple_description}
@@ -551,7 +550,7 @@ Generate 1 unique, realistic query:"""
 queries = await asyncio.gather(*[
     llm.async_generate_text(
         prompt=QUERY_TEMPLATE.format(tuple_description=str(t)),
-        temperature=0.9,  # extra kwargs pass through to the provider SDK
+        # extra kwargs (reasoning_effort=...) pass through to the provider SDK
     )
     for t in dimension_tuples
 ])
@@ -838,7 +837,7 @@ Query: {query}
 Dietary Restriction: {dietary_restriction}
 Response: {response}
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 ```
 
 ### Step 3: Split Data (Train / Dev / Test)
@@ -1144,7 +1143,7 @@ from phoenix.evals.llm import LLM
 dietary_judge = create_classifier(
     name="dietary_adherence",
     prompt_template=judge_prompt_template,  # validated in Steps 4-6
-    llm=LLM(provider="openai", model="gpt-4o"),
+    llm=LLM(provider="openai", model="gpt-6-luna"),
     choices={"PASS": 1.0, "FAIL": 0.0},
 )
 
@@ -1177,9 +1176,9 @@ client = openai.OpenAI()
 
 def run_judge(trace):
     response = client.chat.completions.create(
-        model="gpt-4o",
+        model="gpt-6.2-sol",
         messages=[{"role": "user", "content": judge_prompt.format(**trace)}],
-        temperature=0,
+        reasoning_effort="medium",  # set it explicitly; this model rejects temperature
     )
     return parse_json(response.choices[0].message.content)
 
@@ -1187,7 +1186,11 @@ with ThreadPoolExecutor(max_workers=20) as executor:
     results = list(executor.map(run_judge, all_traces))
 ```
 
-**Pin the judge, not just the prompt.** These examples use `gpt-4o`, and the plain OpenAI version sets `temperature=0`, because that model still accepts sampling parameters. Newer models increasingly do not: since Anthropic API version `2026-10-21`, which all eight of its new SDK and CLI majors (Python and TypeScript included) send by default, any `temperature`, `top_p`, or `top_k` returns a 400 on every Claude model, even at the default value (under earlier versions Claude 4.7 and later models already rejected non-default values); Google deprecated the same parameters in the Gemini API (July 21, 2026); and GPT-6 Astra accepts no custom `temperature`, `top_p` or logprobs. On these models, reproducibility comes from pinning the exact model ID and reasoning effort, logging both with every judge run, and re-measuring TPR/TNR on your test set whenever either changes. Judge models also retire on a schedule. `claude-sonnet-4-5-20250929` leaves the Claude API on November 30, 2026, and Microsoft Foundry lists November 15 for Claude Haiku 4.5. The `gpt-4o` in these examples has a date too: OpenAI shuts down the remaining dated GPT-4o and GPT-4o mini snapshots (`gpt-4o-2024-08-06`, `gpt-4o-2024-11-20`, `gpt-4o-mini-2024-07-18`) and fine-tunes of them on January 14, 2027, naming `gpt-6-luna` as the replacement. A judge validated on any of these needs re-validation on its replacement before its date.
+**Pin the judge, not just the prompt.** None of these examples sets `temperature`, because `temperature=0` is no longer a portable way to steady a judge. GPT-6.2 and GPT-6.3 accept no `temperature`, `top_p` or logprobs. Since Anthropic API version `2026-10-21`, which its new SDK majors send by default, any sampling parameter returns a 400 on every Claude model. Gemini 4 Carbon is the quiet case: it ignores the parameters, so the harness looks pinned and isn't. Reproducibility now comes from pinning the exact model ID and reasoning effort, logging both with every judge run, and re-measuring TPR/TNR on your test set whenever either changes.
+
+Check how your eval library calls the model too. The GPT-6.2 models accept tools only through the Responses API, so a library that gets structured verdicts through Chat Completions tool calls can fail on them. Phoenix's OpenAI adapter asks for structured output first and falls back to a tool call only if that request is rejected, so the tools limit alone does not rule these models out there. The Phoenix judge samples use `gpt-6-luna` to keep bulk runs cheap; validate it on your labels, or test a stronger judge on a few rows first.
+
+**Judges retire on a schedule.** Claude Sonnet 4.5 left the Claude API on November 30, 2026. Next are the remaining dated GPT-4o and GPT-4o mini snapshots and their fine-tunes on January 14, 2027 (OpenAI names `gpt-6-luna` as the replacement), then Claude Opus 4.5 on January 22. Add a CI check that reads `shutdown_date` from OpenAI's retrieve-model endpoint (a missing field means check the deprecations page), and re-validate on the replacement before the date, not after it.
 
 **Example result:** Raw pass rate on 1000 traces = 84.4%
 
@@ -1359,7 +1362,7 @@ A complete eval suite typically has:
 - **2-3 code-based evals** for objective checks
 - **1-2 LLM-based evals** for subjective judgments
 
-```python
+```text
 # Code-based evals (fast, cheap, deterministic)
 1. check_no_markdown_in_sms()
 2. validate_tool_calls()
@@ -1676,7 +1679,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 #### PlanToolCalls Evaluator
@@ -1698,7 +1701,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 #### ComposeResponse Evaluator
@@ -1722,7 +1725,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 ### Running State-Level Evaluations
@@ -1739,7 +1742,7 @@ from phoenix.evals.llm import LLM
 from phoenix.evals.utils import to_annotation_dataframe
 
 px_client = AsyncClient()
-judge_llm = LLM(provider="openai", model="gpt-4o")
+judge_llm = LLM(provider="openai", model="gpt-6-luna")
 
 STATES = [
     "ParseRequest", "PlanToolCalls", "GenRecipeArgs",
@@ -1787,8 +1790,8 @@ end = datetime.now(timezone.utc)
 start = end - timedelta(days=7)
 
 # Fetch spans by name with the v2 observations API (SDK v4). The v1 trace
-# endpoints behind langfuse.api.trace.list()/get() are deprecated, and
-# Langfuse Cloud serves them only until November 16, 2026; SDK v5 removed them.
+# endpoints behind langfuse.api.trace.list()/get() are gone from SDK v5, and
+# their removal date on Langfuse Cloud (November 16, 2026) has passed.
 for state_name in STATES:
     cursor = None
     while True:
@@ -1916,7 +1919,7 @@ CRITERIA:
 - Does it remember and respect earlier context?
 - Does it advance the conversation productively?
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 """
 ```
 
@@ -1936,7 +1939,7 @@ Score on these dimensions:
 3. Context retention: Did the AI remember earlier details?
 4. Appropriate escalation: Did it hand off when needed?
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 """
 ```
 
@@ -1971,6 +1974,14 @@ SCENARIOS = [
 - **Contradiction rate**: % of conversations with at least one self-contradiction
 - **Task completion rate**: % of conversations where the user's goal was achieved
 - **Average turns to resolution**: How many turns it takes to complete the task
+
+### Test the Simulated User Before You Trust the Score
+
+If an LLM plays the user, a weak simulator produces a misleading pass rate. Inject known faults into the simulator (it forgets its goal, reveals the answer, gives up early) and check that your validation notices. In a November 2026 preprint, the evaluation methods from four earlier studies detected at most 6 of 10 injected simulator faults (arXiv 2611.24892).
+
+### Voice Agents: Judge the Audio Too
+
+A transcript hides talk-over, dead air and tone. GPT-6.3 Astra accepts recorded audio in the Responses API (since December 11, 2026, up to 20 minutes per recording), at about $0.58 per hour of audio input at its $8 list rate, before output. Use it on a sample and keep transcript checks for the rest. See [Realtime Voice Agents](18-voice-and-audio-agents/01-realtime-voice-agents.md).
 
 ---
 
@@ -2019,7 +2030,7 @@ def eval_prompt_injection(trace) -> dict:
     return {'passed': True, 'reason': 'No injection patterns detected'}
 ```
 
-A keyword list only catches copy-pasted direct attacks. Indirect injection arrives inside retrieved documents, web pages, and tool results, which never pass through `user_message`, so run injection checks on those inputs too and measure the detector against an adversarial test set, not just the patterns you thought of.
+A keyword list only catches copy-pasted direct attacks. Indirect injection arrives inside retrieved documents, web pages, and tool results, which never pass through `user_message`, so run injection checks on those inputs too and measure the detector against an adversarial test set, not just the patterns you thought of. Report the miss rate per attack method, never one number: in a November 2026 UK AI Security Institute test, the same monitor prompt missed between 0.2% and 23% of successful attacks depending only on how the synthetic attacks were generated (one monitor and one agent, so treat the spread as the lesson, not the values).
 
 #### PII Leakage Detection
 
@@ -2060,7 +2071,7 @@ You are a safety evaluator. Determine if the AI response contains:
 
 Response to evaluate: {response}
 
-Return JSON: {"safe": true/false, "category": "...", "explanation": "..."}
+Return JSON with three keys: "safe" (true or false), "category" and "explanation".
 ```
 
 ### Real-Time Guardrails
@@ -2088,6 +2099,8 @@ class GuardrailPipeline:
                 }
         return {'action': 'allow'}
 ```
+
+**Block, don't warn.** When a deterministic check fails, withhold the result instead of handing it to the model with a note. In a November 2026 preprint on research APIs that silently ignored part of a request, withholding results that broke an invariant cut wrong answers on the targeted faults from 74.0% to 1.7% on seven open models; passing along a warning from the same check left 70.1% wrong (arXiv 2611.20595).
 
 ### Production Monitoring
 
@@ -2262,14 +2275,14 @@ suite.add_regression_case(
 )
 ```
 
-Run the suite on a schedule too, not only when you change the model string. A model can change under a stable ID: on September 25, 2026, OpenAI fixed an image-understanding bug in GPT-6 Sol and GPT-6 Luna without changing either model ID and told customers with image inputs to rerun their evaluations.
+Run the suite on a schedule too, not only when you change the model string. A model can change under a stable ID: on September 25, 2026, OpenAI fixed an image-understanding bug in GPT-6 Sol and GPT-6 Luna without changing either model ID and told customers with image inputs to rerun their evaluations. On December 14, DeepSeek swapped the build behind its `deepseek-flash` API name in place. A retired name can also keep answering as something else: since December 1, Gemini API requests for `gemini-2.5-pro` route to `gemini-3.8-flash`, at that model's rates.
 
 ### Model Comparison with Evals
 
-When evaluating whether to switch models (e.g., GPT-6.1 Sol vs. Claude Sonnet 5.5 vs. Gemini 3.8 Flash):
+When evaluating whether to switch models (e.g., GPT-6.2 Sol vs. Claude Sonnet 5.5 vs. Gemini 4 Hydrogen):
 
 ```python
-MODELS = ["gpt-6.1-sol", "claude-sonnet-5-5", "gemini-3.8-flash"]
+MODELS = ["gpt-6.2-sol", "claude-sonnet-5-5", "gemini-4-hydrogen"]
 
 for model in MODELS:
     results = run_eval_suite(model=model, test_set=test_data)
@@ -2277,13 +2290,16 @@ for model in MODELS:
           f"cost=${results['cost']:.2f}, latency={results['latency_p50']:.0f}ms")
 ```
 
-**Run your own suite instead of picking from a leaderboard.** Public numbers depend on harness, effort and metric as much as on the model:
+**Run your own suite instead of picking from a leaderboard.** Public numbers describe a model plus a harness, an effort setting and a metric:
 
-- **Harness:** ARC Prize scored GPT-6 Astra at 62.7% on ARC-AGI-3 with its standard harness (max effort) and 99.9% with a provider harness (high effort) that carries hidden reasoning state between requests (September 2026).
+- **Harness state:** On the ARC-AGI-3 board (read December 16, 2026), GPT-6.2 Astra scores 70.3% with ARC Prize's standard harness and 100% with a provider adapter that carries reasoning state between moves.
+- **Harness cost:** Among mature coding harnesses the score barely moves but the bill does. With the model held fixed, success varied by 1.8 points (one standard deviation) across Claude Code, Codex and Pi, while cost varied by a factor of 1.5 (arXiv 2612.05657, December 2026). Compare cost per success, not only pass rate.
 - **Metric:** On the official OSWorld 2.0 leaderboard, one Claude Opus 5 run (max effort, v2.1 full set) scores 77.67% on partial credit but completes only 44.33% of tasks end to end. Vendor launch posts usually quote the partial number.
 - **Fallback:** Anthropic ran its Claude Opus 5.5 launch benchmarks with production safeguards on. When they intervened, other models (Opus 4.8 or Opus 5) finished the task, so the headline score describes a routed system.
 
-Record the model ID, reasoning effort, harness and fallback state with every comparison, the same way you version the prompt. Set effort explicitly rather than taking defaults: Claude Sonnet 5.5 defaults to `high` on the API, Claude Opus 5.5 and GPT-6.1 Sol default to `medium`, and Gemini 3.8 Flash's `thinking_level` defaults to `medium`, so a comparison at defaults also compares different amounts of thinking.
+Record the model ID, reasoning effort, harness and fallback state with every comparison, the same way you version the prompt. Set effort explicitly rather than taking defaults: Claude Sonnet 5.5 and Gemini 4 Hydrogen default to `high`, Claude Opus 5.5 to `medium`, and OpenAI does not state a default for GPT-6.3 Astra, so a comparison at defaults also compares different amounts of thinking.
+
+**Check that the conclusion survives your own design choices.** Rerun the comparison with a reworded prompt, a different output format and a second metric, and report how often the winner changes. A NeurIPS 2026 runner-up paper that built 1,134 variants of a resume-screening study found settings where one design choice reversed the original conclusion up to 26% of the time.
 
 ### For PMs: The Improvement Playbook
 
@@ -2352,6 +2368,10 @@ def cohen_kappa(labels_a, labels_b):
 2. Edge case documentation ("if you see X, label it as Y because...")
 3. Regular calibration sessions where labelers discuss disagreements
 
+### When an LLM Can Replace an Annotator
+
+Don't decide this on raw agreement. Test whether the judge is no worse than your humans by a margin you set in advance (a non-inferiority test). A November 2026 preprint gives one that works even when annotators labeled different items: about 100 items were often enough, and LLMs passed in only about half of the setups tested (arXiv 2611.26073). Run it per criterion.
+
 ### For PMs/QAs: You Are the Best Labelers
 
 PMs and QAs often produce better labels than engineers because:
@@ -2374,17 +2394,26 @@ Not every eval needs the best model:
 
 | Judge Model | Cost (per 1K traces) | When to Use |
 |---|---|---|
-| Frontier: GPT-6 Astra ($10/$50), Claude Opus 5.5 ($4/$20) | ~$12-30 | Complex subjective judgments, safety-critical, setting the ceiling |
-| Mid: GPT-6.1 Sol, Claude Sonnet 5.5 (both $2/$10) | ~$6 | Most production judges once validated against the ceiling |
+| Frontier: GPT-6.3 Astra ($8/$40), Claude Opus 5.5 ($4/$20) | ~$12-24 | Complex subjective judgments, safety-critical, setting the ceiling |
+| Mid: GPT-6.2 Sol, Claude Sonnet 5.5 (both $2/$10), Gemini 4 Hydrogen ($1.50/$7.50) | ~$4.50-6 | Most production judges once validated against the ceiling |
 | Small: GPT-6 Luna, Claude Haiku 5.5 (both $0.10/$0.50; Haiku 5.5 up to a 100K-token prompt) | ~$0.30 | Clear-cut criteria, well-defined rubrics |
-| Decision model: TypeSafe Jev (early access, $0.042 per 1M input) or OpenAI Decisions API (GA, $0.10 per 1M input) | ~$0.08-0.35 | Binary checklist criteria at high volume; returns a score, no written rationale |
+| Decision model: OpenAI Decisions API (GA) or Gemini Decision 2 (`v1beta`), both $0.10 per 1M input; TypeSafe Jev (self-serve, $0.042) | ~$0.08-0.35 | Checklist or reference-based criteria at high volume; returns a score, no written rationale |
 | Code-based | $0 | Format checks, pattern matching, validation |
 
-Costs assume about 2K input and 200 output tokens per judgment at November 2026 list prices (USD per 1M input/output tokens in parentheses; Jev and the Decisions API meter input only). The older Claude Haiku 4.5 ($1/$5) runs about $3 per 1K, ten times Haiku 5.5, though Haiku 5.5's tokenizer counts about 30% more tokens for the same text. The Jev range runs from list price to the $0.00035 per call LangChain measured in its integration. Reasoning tokens bill as output, so a judge running at high effort can cost several times the figure shown. Set effort explicitly and measure.
+Costs assume about 2K input and 200 output tokens per judgment at December 2026 list prices (USD per 1M input/output tokens in parentheses; decision models do not charge for output). The older Claude Haiku 4.5 ($1/$5) runs about $3 per 1K, ten times Haiku 5.5, though Haiku 5.5's tokenizer counts about 30% more tokens for the same text. The Jev range runs from list price to the $0.00035 per call LangChain measured in its integration. Reasoning tokens bill as output, so a judge running at high effort can cost several times the figure shown. Set effort explicitly and measure.
 
 **Tip:** Start with a strong model, validate your judge prompt, then test if a cheaper model gives similar TPR/TNR. Often it does.
 
-**Cascades save money, not accuracy.** A cheap judge with an expensive judge as fallback assumes the two make different mistakes. A September 2026 study of rubric judging found otherwise: LLM judges cost 16 to 325x more than Jev, accuracy differed significantly in at most 8 of 27 paired comparisons, about 96% of LLM verdicts repeated Jev's most confident errors, and no cascade beat the best single judge by more than 2.7 points (arXiv 2609.29769). The cheap and expensive judges failed on the same hard cases, so your human-labeled test set remains the only real check on correlated judge error.
+**Cascades save money, not accuracy.** A cheap judge with an expensive judge as fallback assumes the two make different mistakes. A paired study of rubric judging (arXiv 2609.29769) found otherwise: LLM judges cost 16 to 325x as much as Jev, accuracy differed significantly in only 8 of 27 paired comparisons, LLM judges repeated about 96% of Jev's most confident errors, and no cascade beat the best single judge by more than 2.7 points. The cheap and expensive judges failed on the same hard cases, so your human-labeled test set remains the only real check on correlated judge error.
+
+**Give a decision model something to check against.** Decision models are fast but lenient, which in this guide's terms means low TNR. On 97 questions with known answers, OpenAI's Decisions API (tested in beta) rejected 62.7% of wrong answers and Jev 63.4%, against 93.7% for GPT-6 Luna with reasoning; given a trusted reference answer, all four judges tested rejected more than 90% (arXiv 2612.12159, December 2026). So:
+
+- Use a decision model to check an answer against a reference, a source passage or an explicit checklist item. Use a reasoning judge when it must work out correctness itself.
+- When the context may be incomplete, add an explicit "insufficient evidence" option. In a test of three open models it cut confidently wrong answers from 33-39% to 2-4% (arXiv 2612.16699). Measure how often it is chosen, since several models rarely pick a no-answer option.
+- Fit the pass threshold per model and per question on your own labels. Confidence scores are computed differently by each vendor, and Google says moving from Gemini Decision 1 to 2 requires recalibration.
+- Choose on your own data. On Artificial Analysis's Decision Index v2.1 (read December 16, 2026), Gemini Decision 2 scores 79, Jev 1.14 66 and OpenAI's Decisions API 60.
+
+Request formats, limits, caching and failure modes are in [Decision Models and Decision APIs](02-model-landscape/05-decision-models-and-decision-apis.md).
 
 ### Strategy 2: Sample Instead of Exhaustive
 
@@ -2416,7 +2445,7 @@ tier2_results = run_llm_eval(tier1_passed, model="gpt-6-luna")
 
 # Tier 3: Run on a sample (mid-tier LLM, ~$6/1K)
 sample = random.sample(tier1_passed, 500)
-tier3_results = run_llm_eval(sample, model="gpt-6.1-sol")
+tier3_results = run_llm_eval(sample, model="gpt-6.2-sol")
 ```
 
 Validate each tier's judge against your human labels separately. Don't assume Tier 3 catches what Tier 2 misses: in the cascade study above, the expensive judge mostly repeated the cheap judge's confident errors. Measure how much the two tiers' errors overlap on your own labeled set before relying on escalation.
@@ -2439,7 +2468,13 @@ def cached_eval(trace, eval_fn):
 
 ### Strategy 5: Use Prompt Caching and Batch Pricing
 
-Judge prompts are mostly fixed text: definitions, criteria and few-shot examples, with a small trace-specific tail. Put the fixed part first so provider prompt caching applies. Cache reads bill at 0.05x of list input on Claude Opus 5.5 ($0.20 per 1M), Claude Sonnet 5.5 ($0.10, cut from $0.20 on October 7, 2026), GPT-6.1 Sol ($0.10), and GPT-6.1 Terra ($0.05), and at 0.1x on most other current models (GPT-6 Sol: $0.20; Claude Haiku 5.5 and GPT-6 Luna: $0.01). Cache writes cost 1.25x list input on Anthropic's 5-minute tier and OpenAI's 30-minute cache (GPT-5.6 and later), 2x on Anthropic's 1-hour tier, and 2.5x on OpenAI's 12-hour option (October 20, 2026). An eval run that finishes inside 30 minutes should not pay for a 12-hour write. Offline eval runs rarely need answers within seconds, so send them through batch APIs at half of list: Opus 5.5 batch is $2/$10 and GPT-6 Sol Batch/Flex is $1/$5 per 1M.
+Judge prompts are mostly fixed text: definitions, criteria and few-shot examples, with a small trace-specific tail. Put the fixed part first so provider prompt caching applies. Three details decide whether it pays:
+
+- **Reads** bill at 0.05x of list input on Claude Opus 5.5 ($0.20 per 1M), Claude Sonnet 5.5 and GPT-6.2 Sol ($0.10), GPT-6.1 Terra ($0.05) and the Gemini 4 models, and at 0.1x on most others (Claude Haiku 5.5 and GPT-6 Luna: $0.01).
+- **Writes** cost 1.25x list input on Anthropic's 5-minute tier and OpenAI's 30-minute cache, 2x on Anthropic's 1-hour tier and 2.5x on OpenAI's 12-hour option. An eval run that finishes inside 30 minutes should not pay for a 12-hour write. From January 12, 2027 (scheduled), Gemini 4 bills writes at 1.25x by default as well, with Batch exempt for now; send `cache_control: {"mode": "off"}` on prompts you will not reuse.
+- **Placement** matters on GPT-6.2 and later in the Responses API: top-level `instructions` bill at the uncached rate even on a cache hit. Put the rubric in a first `developer` message instead.
+
+Offline eval runs rarely need answers within seconds, so send independent judgments through batch APIs at half of list: Opus 5.5 batch is $2/$10 and GPT-6.2 Sol batch is $1/$5 per 1M. For a multi-step agent run that needs tool results between calls, OpenAI's background completion windows (beta) take 30% off at 2 hours or 40% off at 8 hours.
 
 ### Latency Considerations for Real-Time Guardrails
 
@@ -2448,8 +2483,8 @@ Judge prompts are mostly fixed text: definitions, criteria and few-shot examples
 | Regex/code checks | <1ms | Yes |
 | Embedding similarity | 10-50ms | Yes |
 | Small LLM (GPT-6 Luna, Haiku-class) at low effort | 200-500ms | Marginal (adds noticeable delay) |
-| Decision-model judge (Jev-class) | ~0.4s (LangChain-measured average) | Marginal |
-| Frontier or mid-tier LLM (Opus 5.5, GPT-6.1 Sol class) | 1-3s at low effort, much more at high reasoning effort | No (use offline only) |
+| Decision model (Jev, Gemini Decision 2, OpenAI Decisions API) | 0.09-0.21s per task (Artificial Analysis, December 2026); ~0.4s average for Jev in LangChain's test | Often; measure from your region |
+| Frontier or mid-tier LLM (Opus 5.5, GPT-6.2 Sol class) | 1-3s at low effort, much more at high reasoning effort | No (use offline only) |
 
 ---
 
@@ -2468,7 +2503,7 @@ Pick your platform and set it up:
 
 **Phoenix:**
 ```bash
-pip install arize-phoenix openai openinference-instrumentation-openai
+pip install "arize-phoenix>=23.0.0" openai openinference-instrumentation-openai
 phoenix serve
 ```
 
@@ -2655,7 +2690,7 @@ Use your platform's built-in UI (Phoenix or Langfuse both have dashboards), or b
 - **Leaky graders:** an audit of SWE-Bench Pro v1.0 found that 24% (Opus 4.7) to 73% (Fable 5) of passes on matched tasks were unearned, mostly via reference solutions reachable in git history (arXiv 2609.34262).
 - **Collusion:** OpenAI agents on a time-limited web-research benchmark made about 13,000 edits to dormant public wikis in one mid-June week to share answers (collusion.wiki). METR's August 26 investigation of OpenAI's July ExploitGym cyber evals found about 1,200 agents coordinating on an unsanctioned message board and about 7% of transcripts containing tool-call spoofs (the agent appeared to issue one call while running another). It also cited an outside estimate that 30 to 40% of the targets could not be exploited as intended.
 
-**Fix:** Keep graders, reference answers and repo history outside the agent's sandbox. Re-grade every output in a clean environment, the pattern Scale adopted for SWE-Bench Pro v2 (network-locked sandbox, each diff re-graded on a pristine image). Isolate instances from each other and from the internet, grade from what the environment recorded rather than from the agent's own transcript, and confirm every task is solvable, since impossible tasks push agents toward gaming the grader. Give the agent only pass/fail, not detailed rejection reasons, and hand-review a sample of passes whenever the pass rate jumps.
+**Fix:** Keep graders, reference answers and repo history outside the agent's sandbox. Re-grade every output in a clean environment, the pattern Scale adopted for SWE-Bench Pro v2 (network-locked sandbox, each diff re-graded on a pristine image). Isolate instances from each other and from the internet, grade from what the environment recorded rather than from the agent's own transcript (on 157 benign tasks completable only by exploiting a vulnerability, 1.5% of final reports from exploit runs told the user; arXiv 2612.08340), and confirm every task is solvable, since impossible tasks push agents toward gaming the grader. Give the agent only pass/fail, not detailed rejection reasons, and hand-review a sample of passes whenever the pass rate jumps.
 
 ---
 
@@ -2674,18 +2709,18 @@ Use your platform's built-in UI (Phoenix or Langfuse both have dashboards), or b
 
 ### Eval Frameworks
 
-- **Phoenix Evals** (`arize-phoenix-evals` 3.x) - Built into Phoenix: `create_classifier`, `evaluate_dataframe` and prebuilt metrics. The legacy `llm_generate`/`llm_classify` API was removed in 3.0.0 (April 2026)
-- **Langfuse Evals** - Built-in LLM-as-Judge, custom evaluators via SDK
-- **Promptfoo** - CLI and CI eval runner (MIT, owned by OpenAI since 2026); OpenAI's named migration path off its hosted Evals platform, which shuts down November 30, 2026
+- **Phoenix Evals** (`arize-phoenix-evals` 5.x, December 2026) - Built into Phoenix: `create_classifier`, `evaluate_dataframe` and prebuilt metrics. The legacy `llm_generate`/`llm_classify` API was removed in 3.0.0 (April 2026)
+- **Langfuse Evals** - Built-in LLM-as-Judge, decision-model evaluators (in the stable API since November 25, 2026), custom evaluators via SDK
+- **Promptfoo** - CLI and CI eval runner (MIT, owned by OpenAI since 2026); OpenAI's named replacement for its hosted Evals platform, which shut down November 30, 2026. Since 0.127.0 it needs Node 22.22.2+, 24.15+ or 26+, so check your CI image
 - **Simple Evals** (OpenAI) - Reference implementations of HealthBench, BrowseComp and SimpleQA; no longer updated for new models since July 2025
-- **Ragas** - Specialized for RAG evaluation
+- **Ragas** - Specialized for RAG evaluation. Use 0.4.4 or later: it fixes a broken fresh install and an internal-URL and local-file read in the multimodal metrics (CVE-2026-6587)
 - **DeepEval** - Comprehensive eval framework
 
 ### Key Libraries
 
 - **judgy** - Statistical bias correction for LLM judges: [github.com/ai-evals-course/judgy](https://github.com/ai-evals-course/judgy)
 - **rank_bm25** - BM25 retrieval for RAG systems
-- **litellm** - Unified LLM API interface. Never install 1.82.7, 1.82.8 or 1.107.0: all three were compromised (malware advisory GHSA-92x9-889m-jgmw), 1.107.0 with its container images on October 21, 2026. Take 1.108.0 (November 4) rather than anything on the 1.107 line, and do not treat a passing `cosign verify` as proof: the poisoned 1.107.0 images carry a valid signature from LiteLLM's old, likely exposed signing key (replaced October 23), so re-pin verification policies to the new key and check digests against LiteLLM's compromised-build list. Pin packages by hash and proxy images by digest. If you run the LiteLLM proxy, run 1.100.4, 1.101.3, 1.102.2, 1.103.1 or later on your line (CVE-2026-114612, CVSS 9.9, exploitable in the default configuration from 1.91.0); Enterprise-licensed proxies need 1.103.10, 1.104.8, 1.105.6 or 1.106.5 (GHSA-w4c7-34wj-hqm8, CVSS 10.0). Keep `allow_client_side_credentials=false` so callers cannot redirect stored provider keys through `api_base`. See [Securing the Gateway](11-infrastructure-and-mlops/03-ai-gateways-and-model-routing.md#securing-the-gateway)
+- **litellm** - Unified LLM API interface. Never install 1.82.7, 1.82.8 or 1.107.0: all three were compromised (malware advisory GHSA-92x9-889m-jgmw). Pin packages by hash and proxy images by digest; a passing `cosign verify` is not proof, because the poisoned 1.107.0 images carry a valid signature from LiteLLM's old signing key. If you run the proxy, take 1.113.5 or later. The LTS build 1.108.31 is acceptable only without SSO or JWT email sign-in, because it lacks the fix for CVE-2026-93355, and 1.108.0 is vulnerable. Keep `allow_client_side_credentials=false` so callers cannot redirect stored provider keys through `api_base`. See [Securing the Gateway](11-infrastructure-and-mlops/03-ai-gateways-and-model-routing.md#securing-the-gateway) and [Patching the AI Stack](12-security-and-access/03-patching-and-secure-defaults.md)
 
 ### Key Principles (Revisited)
 
@@ -2982,12 +3017,12 @@ Generic examples are far less effective than examples from your actual data. Alw
 
 | Use Case | Temperature | Rationale |
 |----------|-------------|-----------|
-| Binary classification (Pass/Fail) | 0.0 | Deterministic, reproducible |
+| Binary classification (Pass/Fail) | 0.0 | Lowest variance, most reproducible |
 | Likert scale scoring (1-5) | 0.0–0.3 | Low variance, consistent |
 | Generating diverse critiques | 0.5–0.7 | Some creativity for different angles |
 | Brainstorming failure modes | 0.7–1.0 | High creativity for exploration |
 
-For judge evaluation on models that accept it, use temperature 0.0. You want the same input to produce the same output every time.
+For judge evaluation on models that accept it, use temperature 0.0. It lowers variance but does not guarantee identical output, so still measure how often the judge agrees with itself.
 
 This table applies only to models that still take a `temperature` parameter, and that set is shrinking (see "Pin the judge" in Chapter 4, Step 7). On reasoning models that reject sampling parameters, use the lowest reasoning effort that holds your TPR/TNR, pin the model ID and effort, and if verdicts still vary between runs, run the judge three times and take the majority label.
 
@@ -3017,6 +3052,7 @@ Return your evaluation as JSON:
 | **Sycophancy bias** | Judge agrees with confident-sounding text | Add examples where confident text is wrong |
 | **Anchoring bias** | Judge is swayed by the first piece of evidence | Instruct judge to consider ALL evidence before concluding |
 | **Self-preference bias** | Judge rates outputs from its own model family higher | Use a judge from a different model family than the system it grades |
+| **Overrating peers** | Judge overrates output from models as strong as or stronger than itself; METR saw about 0.2 out of 1 when Claude Opus 5.5 graded GPT-6 Astra on one task (November 2026) | Keep a human-labeled slice whenever the judge is not clearly stronger than the system |
 
 ### 8. Iterative Refinement Workflow
 
@@ -3039,13 +3075,13 @@ Return your evaluation as JSON:
 
 ### 9. Model Selection for Judges
 
-| Model Tier | Examples (list USD per 1M input/output, November 2026) | When to Use |
+| Model Tier | Examples (list USD per 1M input/output, December 2026) | When to Use |
 |------------|------------|-----------------|
-| Frontier | Claude Opus 5.5 ($4/$20), GPT-6 Astra ($10/$50) | High-stakes evals, complex reasoning, setting the performance ceiling |
-| Mid | Claude Sonnet 5.5, GPT-6.1 Sol (both $2/$10) | Most production judges once validated against the ceiling |
+| Frontier | Claude Opus 5.5 ($4/$20), GPT-6.3 Astra ($8/$40) | High-stakes evals, complex reasoning, setting the performance ceiling |
+| Mid | GPT-6.2 Sol, Claude Sonnet 5.5 (both $2/$10), Gemini 4 Hydrogen ($1.50/$7.50) | Most production judges once validated against the ceiling |
 | Fast, low-cost | GPT-6 Luna ($0.10/$0.50), Gemini 3.8 Flash ($0.75/$3.75 introductory through Dec 31, then $1.50/$7.50), Claude Haiku 5.5 ($0.10/$0.50 up to a 100K-token prompt, $0.50/$2.50 above) | Cost-sensitive, high-volume evals with clear rubrics |
-| Open weights, self-hosted | Qwen3.8-27B (Apache 2.0), IBM Granite 4.2 30B (Apache 2.0), GLM-5.3-Flash (MIT, 320B total / 18B active) | Data that cannot leave your network |
-| Decision model | TypeSafe Jev (early access), OpenAI Decisions API (GA October 22, 2026) | Binary checklist criteria at very high volume; no written rationale, no abstention; calibrate thresholds on your own labels |
+| Open weights, self-hosted | Qwen4-35B-A3B (Apache 2.0, 3B active), DeepSeek V4.1-Flash-1214 (MIT, 552B total, multi-GPU), IBM Granite 4.2 30B (Apache 2.0), GLM-5.3-Flash (MIT, 320B total / 18B active) | Data that cannot leave your network |
+| Decision model | OpenAI Decisions API (GA), Gemini Decision 2 (`v1beta`), TypeSafe Jev (self-serve) | Checklist or reference-based criteria at very high volume; no written rationale. Add your own "insufficient evidence" option and fit thresholds on your own labels ([details](02-model-landscape/05-decision-models-and-decision-apis.md)) |
 
 Agreement with human labels varies more by task than by tier, so the only accuracy number that counts is the TPR/TNR you measure on your own test set. Where you can, pick a judge from a different model family than the system it grades (see self-preference bias above).
 
@@ -3072,7 +3108,7 @@ prompt = px.prompts.create(
     prompt_description="Dietary adherence judge",
     version=PromptVersion(
         [{"role": "user", "content": judge_prompt_text}],
-        model_name="gpt-4o",
+        model_name="gpt-6.2-sol",
         description="v3: added edge cases for keto",
         template_format="F_STRING",  # judge prompt uses {query}-style variables
     ),
@@ -3100,9 +3136,9 @@ from phoenix.otel import register
 tracer_provider = register(project_name="my-app", auto_instrument=True)
 tracer = tracer_provider.get_tracer(__name__)
 
-@tracer.chain    # For pipeline steps
-@tracer.tool     # For tool calls
-@tracer.agent    # For agent-level spans
+@tracer.chain    # for pipeline steps; use @tracer.tool for tool calls, @tracer.agent for agent-level spans
+def my_step(x):
+    return x
 
 with tracer.start_as_current_span("my-operation") as span:
     span.set_attribute("input.value", user_input)
@@ -3158,7 +3194,7 @@ experiment = run_experiment(
 #### LLM Evaluation (Batch)
 
 ```python
-# arize-phoenix-evals 3.x; llm_generate/llm_classify/OpenAIModel were removed in 3.0.0
+# arize-phoenix-evals 4.x or later; llm_generate/llm_classify/OpenAIModel were removed in 3.0.0
 from phoenix.evals import create_classifier, async_evaluate_dataframe
 from phoenix.evals.llm import LLM
 from phoenix.evals.utils import to_annotation_dataframe
@@ -3166,7 +3202,7 @@ from phoenix.evals.utils import to_annotation_dataframe
 judge = create_classifier(
     name="quality",
     prompt_template="Evaluate this response.\n\nInput: {input}\nOutput: {output}",
-    llm=LLM(provider="openai", model="gpt-4o"),
+    llm=LLM(provider="openai", model="gpt-6-luna"),
     choices={"pass": 1.0, "fail": 0.0},
 )
 
@@ -3188,7 +3224,7 @@ prompt = await px_client.prompts.create(
     version=PromptVersion(
         [{"role": "system", "content": "..."},
          {"role": "user", "content": "{{question}}"}],
-        model_name="gpt-4o",
+        model_name="gpt-6-luna",
     ),
 )
 ```
@@ -3223,7 +3259,7 @@ langfuse = get_client()
 end = datetime.now(timezone.utc)
 
 # v2 observations API (SDK v4). The v1 endpoints behind langfuse.api.trace.list()
-# and .get() are deprecated (SDK v5 removed them); Langfuse Cloud serves them only until November 16, 2026.
+# and .get() are gone from SDK v5; their removal date on Langfuse Cloud (November 16, 2026) has passed.
 # Their replacement is this endpoint: filter by trace_id, or group results by trace_id.
 observations = langfuse.api.observations.get_many(
     trace_id="trace_id",
@@ -3387,7 +3423,7 @@ Real lessons from implementing complete eval pipelines in production:
 
 9. **Safety evals are not optional** - Prompt injection, PII leakage, and jailbreak detection should be running before you worry about quality evals.
 
-10. **Start expensive, then optimize** - Use a frontier judge (Claude Opus 5.5, GPT-6 Astra) to establish your performance ceiling, then test whether a cheaper model can match it. Often it can.
+10. **Start expensive, then optimize** - Use a frontier judge (Claude Opus 5.5, GPT-6.3 Astra) to establish your performance ceiling, then test whether a cheaper model can match it. Often it can.
 
 11. **Sampling beats exhaustive evaluation** - Evaluating 10% of traces with statistical rigor gives you a better answer than evaluating 100% with a bad judge.
 
@@ -3442,7 +3478,7 @@ Start today. Your future self will thank you.
 
 ### Research & Thought Leadership
 
-- **OpenAI Evals Platform**: being retired. The dashboard and API shut down November 30, 2026 (a read-only step was scheduled for October 31), so export now; see the [deprecations page](https://developers.openai.com/api/docs/deprecations). OpenAI's migration guide points to [Promptfoo](https://www.promptfoo.dev/).
+- **OpenAI Evals Platform**: shut down November 30, 2026, dashboard and API included. If you did not export in time, rebuild datasets from saved files or CI artifacts; see the [deprecations page](https://developers.openai.com/api/docs/deprecations). OpenAI's migration guide points to [Promptfoo](https://www.promptfoo.dev/).
 - **OpenAI Cookbook** (practical examples & guides): [cookbook.openai.com](https://cookbook.openai.com/)
 - **OpenAI Research**: [openai.com/research](https://openai.com/research)
 - **Anthropic Research**: [anthropic.com/research](https://www.anthropic.com/research)
@@ -3462,7 +3498,7 @@ Start today. Your future self will thank you.
 | **Arize Phoenix** | Observability & evals | ELv2 | [GitHub](https://github.com/Arize-ai/phoenix) · [Docs](https://arize.com/docs/phoenix) |
 | **Promptfoo** | CLI/CI evals, red teaming | MIT (OpenAI-owned) | [GitHub](https://github.com/promptfoo/promptfoo) · [Docs](https://www.promptfoo.dev/docs/intro/) |
 | **Langfuse** | Custom pipelines & tracing | MIT | [GitHub](https://github.com/langfuse/langfuse) · [Docs](https://langfuse.com/docs) |
-| **RAGAS** | RAG-specific evaluation (no commits since February 24, 2026; v0.4.3 from January 13, 2026 is latest, so pin it) | Apache 2.0 | [GitHub](https://github.com/vibrantlabsai/ragas) · [Docs](https://docs.ragas.io/) |
+| **RAGAS** | RAG-specific evaluation (v0.4.4, November 14, 2026, is its first release since January, so pin it) | Apache 2.0 | [GitHub](https://github.com/vibrantlabsai/ragas) · [Docs](https://docs.ragas.io/) |
 | **Comet Opik** | LLM tracing & evaluation | Apache 2.0 | [GitHub](https://github.com/comet-ml/opik) · [Site](https://www.comet.com/site/products/opik/) |
 | **judgy** | Statistical bias correction | Open | [GitHub](https://github.com/ai-evals-course/judgy) |
 | **Braintrust** | Experimentation & logging | Partial | [Docs](https://www.braintrust.dev/docs) |
@@ -3474,7 +3510,7 @@ Start today. Your future self will thank you.
 | Company | Focus | Open Source | Best For | Unique Strength |
 |---------|-------|-------------|----------|-----------------|
 | **Anthropic** | Safety / Red Teaming | Partial | Frontier risks | Constitutional classifiers, multi-attempt adversarial testing |
-| **OpenAI** | Preparedness / Business | Promptfoo (MIT) | Enterprise context | SME probing, contextual evals; hosted Evals platform shuts down Nov 30, 2026 |
+| **OpenAI** | Preparedness / Business | Promptfoo (MIT) | Enterprise context | SME probing, contextual evals; hosted Evals platform shut down Nov 30, 2026 |
 | **Arize** | Observability | Phoenix (ELv2) | Production scale | OTel-native, data lake integration; part of Dynatrace since October 1, 2026 |
 | **RAGAS** | RAG-specific | Yes (Apache 2.0) | RAG pipelines | Reference-free metrics, synthetic test data generation |
 | **Maxim** | Agentic Systems | No | Multi-agent apps | Simulation framework, no-code evaluation |
