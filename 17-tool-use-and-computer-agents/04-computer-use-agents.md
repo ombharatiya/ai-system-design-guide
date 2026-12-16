@@ -440,7 +440,7 @@ Plan capacity on binary completion: a workflow that hits 80% of its checkpoints 
 
 Gemini's safety service doubles as a ready-made risk taxonomy for your own confirmation gate: it flags financial transactions, sensitive data modification, communication tools, account creation, data modification, user consent management, and legal terms and agreements.
 
-Routing a computer-use agent to a cheaper model changes its injection exposure, not just its cost. Anthropic's Haiku 5.5 system card reports a Gray Swan prompt-injection attack success rate within 15 attempts of 7.1% overall but 24.4% on GUI computer use (vendor-reported). The GUI surface is the weakest one, so a model-routing change on a computer-use workload should trigger a security review, not only a cost review.
+Routing a computer-use agent to a cheaper model changes its injection exposure, not just its cost. Anthropic's Haiku 5.5 system card reports a Gray Swan prompt-injection attack success rate within 15 attempts of 7.1% overall but 24.4% on GUI computer use (vendor-reported). The flagship is not immune: Fable 5.2 reports 4.1% overall and 9.2% on GUI computer use, which Anthropic attributes mainly to cyber-classifier fallbacks to Opus 4.8. The GUI surface is the weakest one, so a model-routing change on a computer-use workload should trigger a security review, not only a cost review.
 
 Coding agents that drive a browser through an MCP server get a second check in Claude Code: since 2.1.340 (December 8, 2026), auto mode blocks browser and simulator actions it flags, such as a Playwright click, even when an allow rule covers them. Expect some unattended UI tests to stop there, and fix the scope rather than the check.
 

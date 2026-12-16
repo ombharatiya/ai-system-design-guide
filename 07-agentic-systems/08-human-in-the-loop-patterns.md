@@ -84,7 +84,7 @@ What to build:
 Standard agents are "One-way." If they make a mistake in Step 3, the session is usually ruined.
 - **Innovation**: **State Injection**. A human reviewer can "Go back" to the state at Step 3, edit the agent's observation or thought, and then "Resume" execution.
 - **Impact**: It allows humans to "Steer" the agent off a bad path without starting from zero.
-- **Edit observations and plans, not thinking.** On the newest Claude models, thinking blocks are bound to the model and conversation that produced them, and Claude Fable 5.2 rejects any request whose prior thinking no longer matches its prefix (HTTP 400). GPT-6.2 and later accept the request but silently drop the affected reasoning items. Rewind to the checkpoint, edit the observation or the written plan, and drop any thinking produced after the edit point rather than rewriting it.
+- **Edit observations and plans, not thinking.** On the newest Claude models, thinking blocks are bound to the model and conversation that produced them, and Claude Fable 5.2 rejects any request whose prior thinking no longer matches its prefix (HTTP 400). GPT-6.2 and later accept the request, drop the affected reasoning items, and report it only in `input_transformations` on the response, so log that field. Rewind to the checkpoint, edit the observation or the written plan, and drop any thinking produced after the edit point rather than rewriting it.
 
 ---
 

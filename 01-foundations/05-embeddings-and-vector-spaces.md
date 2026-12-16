@@ -337,7 +337,8 @@ ColBERT keeps one embedding per token instead of one per document and scores wit
 **Implementation:**
 
 ```python
-# Using RAGatouille
+# Using RAGatouille (no release since May 2025: prototyping only,
+# prefer PyLate for new production work)
 from ragatouille import RAGPretrainedModel
 
 model = RAGPretrainedModel.from_pretrained("colbert-ir/colbertv2.0")

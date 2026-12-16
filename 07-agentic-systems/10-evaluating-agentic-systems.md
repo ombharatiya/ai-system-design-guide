@@ -146,7 +146,7 @@ I assume it might be cheating until I have checked, because the September 2026 a
 - Agents' Last Exam leaderboard. https://snorkel.ai/leaderboard/agents-last-exam/
 - OSWorld 2.0 leaderboard (XLANG Lab). https://osworld-v2.xlang.ai/
 - Terminal-Bench 4.1 leaderboard. https://www.tbench.ai/leaderboard
-- "HarnessTax" study of harness cost and success (arXiv 2612.05657, December 2026). https://arxiv.org/abs/2612.05657
+- Pan et al. "HarnessTax: How Much Does the Harness Matter for Coding Agents?" (arXiv 2612.05657, December 2026). https://arxiv.org/abs/2612.05657
 - METR. "Measuring alignment eval tells" (November 16, 2026). https://metr.org/notes/2026-11-16-measuring-alignment-eval-tells/
 - METR. "Q4 2026 capability update" (November 20, 2026). https://metr.org/blog/2026-11-20-q4-2026-capability-update/
 - Fault injection for user simulators (arXiv 2611.24892, November 2026). https://arxiv.org/abs/2611.24892

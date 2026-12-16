@@ -225,7 +225,7 @@ I ask what we are buying. At an equal token budget, the late-2026 evidence says 
 - Anthropic Fellows. "Worse together" and the MAMUBench benchmark (November 11, 2026). https://alignment.anthropic.com/2026/worse-together/
 - "PACE" synthesis of multi-agent versus single-agent studies (arXiv 2611.17610, November 2026). https://arxiv.org/abs/2611.17610
 - Preregistered study of agent handoff interfaces (arXiv 2612.04274, December 2026). https://arxiv.org/abs/2612.04274
-- "HarnessTax" study of harness cost and success (arXiv 2612.05657, December 2026). https://arxiv.org/abs/2612.05657
+- Pan et al. "HarnessTax: How Much Does the Harness Matter for Coding Agents?" (arXiv 2612.05657, December 2026). https://arxiv.org/abs/2612.05657
 - METR. "Q4 2026 capability update" (November 20, 2026). https://metr.org/blog/2026-11-20-q4-2026-capability-update/
 - Terminal-Bench 4.1 leaderboard. https://www.tbench.ai/leaderboard
 - GitHub Changelog. "Dynamic workflows in Copilot CLI and the Copilot app" (October 1, 2026). https://github.blog/changelog/2026-10-01-dynamic-workflows-in-copilot-cli-and-the-copilot-app

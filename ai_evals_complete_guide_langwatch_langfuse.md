@@ -1579,7 +1579,7 @@ A complete eval suite typically has:
 - **2-3 code-based evals** for objective checks
 - **1-2 LLM-based evals** for subjective judgments
 
-```python
+```text
 # Code-based evals (fast, cheap, deterministic)
 1. check_no_markdown_in_sms()
 2. validate_tool_calls()

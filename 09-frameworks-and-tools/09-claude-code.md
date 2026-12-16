@@ -112,7 +112,7 @@ text_editor(command="create", path="/project/tests/test_auth.py", file_text="...
 
 ### 3. Computer and Browser Use (optional)
 
-Claude Code is terminal-first; GUI automation comes through MCP servers or the API's computer-use tools. On the Claude API, `computer_toolset_20260801` went GA on Aug 19, 2026, and Fable 5.2, Opus 5.5 and Sonnet 5.5 reject the older `computer_20251124` there (Bedrock still accepts it). A separate `browser_toolset_20260801` targets accessibility-tree element references instead of only pixels. Run either inside a disposable VM.
+Claude Code is terminal-first; GUI automation comes through MCP servers or the API's computer-use tools. On the Claude API, `computer_toolset_20260801` went GA on Aug 19, 2026, and Fable 5.2, Opus 5.5 and Sonnet 5.5 reject the older `computer_20251124` there (Bedrock still accepts it). A separate `browser_toolset_20260801` targets accessibility-tree element references instead of only pixels and is available on all Claude platforms (model coverage varies). Run either inside a disposable VM.
 
 ---
 

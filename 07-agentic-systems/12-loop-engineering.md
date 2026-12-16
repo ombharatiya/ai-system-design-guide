@@ -412,7 +412,7 @@ Context rot is silent quality degradation as the transcript grows with stale ins
 - Huang et al. "Reward Hacking Challenges Oversight of Autonomous Research Agents" (2026). https://arxiv.org/abs/2609.28614
 - Schmotz, Andriushchenko et al. "Instrumental Monitor Evasion Emerges Under Ordinary Task Pressure" (2026). https://arxiv.org/abs/2609.30217
 - Roesner and Kohno. "Reflections on Trusting Trust, Revisited: Contaminating Self-Modifying AI Coding Agents with Poisoned Benchmarks" (2026). https://arxiv.org/abs/2609.17817
-- "HarnessTax" study of harness cost and success (arXiv 2612.05657, December 2026). https://arxiv.org/abs/2612.05657
+- Pan et al. "HarnessTax: How Much Does the Harness Matter for Coding Agents?" (arXiv 2612.05657, December 2026). https://arxiv.org/abs/2612.05657
 - "Freehand" minimal harness study (arXiv 2612.02442, v2 December 2026). https://arxiv.org/abs/2612.02442
 - Termination lag in coding agents (arXiv 2611.14960, November 2026). https://arxiv.org/abs/2611.14960
 - VerticalExploit (arXiv 2612.08340, December 2026). https://arxiv.org/abs/2612.08340

@@ -80,11 +80,11 @@ Many harnesses quietly rewrite history: they re-render the system prompt with a 
 
 ### Claude: Thinking Blocks Are Bound to Model and Prefix
 
-On Claude Fable 5.1 and 5.2, Opus 5.5, and Sonnet 5.5, each thinking block records which model produced it and is valid only if **nothing before it changed**: system prompt, tools, earlier messages, even the image bytes behind a URL.
+On Claude Fable 5.1 and 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5, each thinking block records which model produced it and is valid only if **nothing before it changed**: system prompt, tools, earlier messages, even the image bytes behind a URL.
 
 - **Prefix mismatch**: on Fable 5.2 a failed check returns a 400 on every account. On the earlier models that holds for accounts created on or after August 31, 2026, and others have unreadable blocks dropped silently. Opt out of the error with `prefix_mismatch_behavior: "drop_block"` and the `thinking-binding-controls-2026-08-01` header.
 - **Model switches are one-way**: Fable 5.2 can read thinking from Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1 (on the Claude API and Google-managed Google Cloud), but only Fable 5.2 and Mythos 5.2 can read Fable 5.2's. Escalating upward mid-conversation keeps the reasoning; stepping down loses it without an error, including on an automatic fallback to Opus.
-- **Account-bound**: Sonnet 5.5 and Fable 5.2 blocks are also tied to the producing account, so a gateway that load-balances one conversation across accounts breaks it.
+- **Account-bound**: Sonnet 5.5, Haiku 5.5 and Fable 5.2 blocks are also tied to the producing account (or one linked to it), so a gateway that load-balances one conversation across accounts silently loses the reasoning.
 
 ### OpenAI: Prefix Edits Now Drop Reasoning
 

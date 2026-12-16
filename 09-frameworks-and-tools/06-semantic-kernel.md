@@ -40,7 +40,7 @@ This is the framework-churn story in miniature. Prompt-based planners existed be
 
 Semantic Kernel uses **Connectors** to abstract away the underlying infrastructure.
 - **Universal Connectors**: One interface for Azure OpenAI, OpenAI, Mistral, and local ONNX models.
-- **Vector Store Abstraction**: Switch between Azure AI Search, Pinecone, and Qdrant without changing the core business logic. On .NET, MAF builds on the same `Microsoft.Extensions.AI` chat-client abstractions, which shortens the migration.
+- **Vector Store Abstraction**: Switch between Azure AI Search (renamed Foundry IQ in November 2026), Pinecone, and Qdrant without changing the core business logic. On .NET, MAF builds on the same `Microsoft.Extensions.AI` chat-client abstractions, which shortens the migration.
 
 ---
 

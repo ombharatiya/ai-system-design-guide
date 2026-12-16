@@ -200,7 +200,7 @@ Antigravity is Google's agentic development platform, an **agent-first workspace
 | **Built-in browser** | Agents can run and visually test the UI they build |
 | **Model optionality** | Gemini models by default, with support for Anthropic Claude and open models |
 | **Enterprise** | Included in eligible Gemini Enterprise Standard and Plus subscriptions since Aug 20, 2026, with sandbox and policy limits on browser and MCP permissions, budget caps, central audit logging, Workforce Identity Federation, and extensions for VS Code, Visual Studio, JetBrains, Zed and Xcode |
-| **API agent** | `antigravity-preview-09-2026` replaced `antigravity-preview-05-2026` on Sep 17 (the May version was scheduled to shut down Oct 5, 2026) with breaking tool changes: PascalCase parameters, line-range edits instead of full rewrites, new `find_by_name` and `grep_search` tools |
+| **API agent** | `antigravity-preview-09-2026` replaced `antigravity-preview-05-2026` on Sep 17 (the May version shut down on Oct 5, 2026) with breaking tool changes: PascalCase parameters, line-range edits instead of full rewrites, new `find_by_name` and `grep_search` tools |
 
 The harness defaults to Gemini 4 Neon since Nov 18, 2026 on Google AI Pro, Ultra and Gemini Enterprise, with an Orchestrator that plans on Neon and implements on Gemini 4 Hydrogen. Version 2.41.1 (Dec 15) is current; releases since mid-November added SSH hosts, GitHub pull requests, subagent workflows written in Python, personal Gemini API keys and OpenTelemetry export.
 
