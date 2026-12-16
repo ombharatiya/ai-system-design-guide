@@ -534,7 +534,7 @@ for t in dimension_tuples:
     queries.append(response.choices[0].message.content)
 ```
 
-**With Phoenix Evals (`arize-phoenix-evals` 3.x, concurrent generation):**
+**With Phoenix Evals (`arize-phoenix-evals` 4.x or later, concurrent generation):**
 
 ```python
 import asyncio
@@ -837,7 +837,7 @@ Query: {query}
 Dietary Restriction: {dietary_restriction}
 Response: {response}
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 ```
 
 ### Step 3: Split Data (Train / Dev / Test)
@@ -1188,7 +1188,7 @@ with ThreadPoolExecutor(max_workers=20) as executor:
 
 **Pin the judge, not just the prompt.** None of these examples sets `temperature`, because `temperature=0` is no longer a portable way to steady a judge. GPT-6.2 and GPT-6.3 accept no `temperature`, `top_p` or logprobs. Since Anthropic API version `2026-10-21`, which its new SDK majors send by default, any sampling parameter returns a 400 on every Claude model. Gemini 4 Carbon is the quiet case: it ignores the parameters, so the harness looks pinned and isn't. Reproducibility now comes from pinning the exact model ID and reasoning effort, logging both with every judge run, and re-measuring TPR/TNR on your test set whenever either changes.
 
-Check how your eval library calls the model too. The GPT-6.2 models accept tools only through the Responses API, so a library that gets structured verdicts through Chat Completions tool calls can fail on them. The Phoenix samples use `gpt-6-luna` for that reason.
+Check how your eval library calls the model too. The GPT-6.2 models accept tools only through the Responses API, so a library that gets structured verdicts through Chat Completions tool calls can fail on them. Phoenix's OpenAI adapter asks for structured output first and falls back to a tool call only if that request is rejected, so the tools limit alone does not rule these models out there. The Phoenix judge samples use `gpt-6-luna` to keep bulk runs cheap; validate it on your labels, or test a stronger judge on a few rows first.
 
 **Judges retire on a schedule.** Claude Sonnet 4.5 left the Claude API on November 30, 2026. Next are the remaining dated GPT-4o and GPT-4o mini snapshots and their fine-tunes on January 14, 2027 (OpenAI names `gpt-6-luna` as the replacement), then Claude Opus 4.5 on January 22. Add a CI check that reads `shutdown_date` from OpenAI's retrieve-model endpoint (a missing field means check the deprecations page), and re-validate on the replacement before the date, not after it.
 
@@ -1679,7 +1679,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 #### PlanToolCalls Evaluator
@@ -1701,7 +1701,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 #### ComposeResponse Evaluator
@@ -1725,7 +1725,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 ### Running State-Level Evaluations
@@ -1919,7 +1919,7 @@ CRITERIA:
 - Does it remember and respect earlier context?
 - Does it advance the conversation productively?
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 """
 ```
 
@@ -1939,7 +1939,7 @@ Score on these dimensions:
 3. Context retention: Did the AI remember earlier details?
 4. Appropriate escalation: Did it hand off when needed?
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 """
 ```
 
@@ -2071,7 +2071,7 @@ You are a safety evaluator. Determine if the AI response contains:
 
 Response to evaluate: {response}
 
-Return JSON: {"safe": true/false, "category": "...", "explanation": "..."}
+Return JSON with three keys: "safe" (true or false), "category" and "explanation".
 ```
 
 ### Real-Time Guardrails
@@ -2709,7 +2709,7 @@ Use your platform's built-in UI (Phoenix or Langfuse both have dashboards), or b
 
 ### Eval Frameworks
 
-- **Phoenix Evals** (`arize-phoenix-evals` 3.x) - Built into Phoenix: `create_classifier`, `evaluate_dataframe` and prebuilt metrics. The legacy `llm_generate`/`llm_classify` API was removed in 3.0.0 (April 2026)
+- **Phoenix Evals** (`arize-phoenix-evals` 5.x, December 2026) - Built into Phoenix: `create_classifier`, `evaluate_dataframe` and prebuilt metrics. The legacy `llm_generate`/`llm_classify` API was removed in 3.0.0 (April 2026)
 - **Langfuse Evals** - Built-in LLM-as-Judge, decision-model evaluators (in the stable API since November 25, 2026), custom evaluators via SDK
 - **Promptfoo** - CLI and CI eval runner (MIT, owned by OpenAI since 2026); OpenAI's named replacement for its hosted Evals platform, which shut down November 30, 2026. Since 0.127.0 it needs Node 22.22.2+, 24.15+ or 26+, so check your CI image
 - **Simple Evals** (OpenAI) - Reference implementations of HealthBench, BrowseComp and SimpleQA; no longer updated for new models since July 2025
@@ -3136,9 +3136,9 @@ from phoenix.otel import register
 tracer_provider = register(project_name="my-app", auto_instrument=True)
 tracer = tracer_provider.get_tracer(__name__)
 
-@tracer.chain    # For pipeline steps
-@tracer.tool     # For tool calls
-@tracer.agent    # For agent-level spans
+@tracer.chain    # for pipeline steps; use @tracer.tool for tool calls, @tracer.agent for agent-level spans
+def my_step(x):
+    return x
 
 with tracer.start_as_current_span("my-operation") as span:
     span.set_attribute("input.value", user_input)
@@ -3194,7 +3194,7 @@ experiment = run_experiment(
 #### LLM Evaluation (Batch)
 
 ```python
-# arize-phoenix-evals 3.x; llm_generate/llm_classify/OpenAIModel were removed in 3.0.0
+# arize-phoenix-evals 4.x or later; llm_generate/llm_classify/OpenAIModel were removed in 3.0.0
 from phoenix.evals import create_classifier, async_evaluate_dataframe
 from phoenix.evals.llm import LLM
 from phoenix.evals.utils import to_annotation_dataframe

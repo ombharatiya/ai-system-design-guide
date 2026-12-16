@@ -63,8 +63,9 @@ Scores are the Artificial Analysis (AA) Intelligence Index v5.0.2, best publishe
 | Moonshot Kimi K3.1 Pro | Weights Nov 4, 2026 (API Oct 23) | 2.8T / 104B | Kimi K3.1-Pro License: separate agreement for a MaaS business above US$20M revenue in 12 months; product must display the model name above 100M MAU or US$20M revenue | AA 47, the top open-weight score; Terminal-Bench 4.1 59.7% (Claude Code, max). About 1.56 TB of weights; API $2/$10 per 1M |
 | DeepSeek V4.1-Flash-1214 | Dec 14, 2026 | 552B; 8B active in prefill, 16B in decode | MIT | AA 41, the best score with no license conditions. It replaced build 1017 in place behind `deepseek-flash`, so self-host or use a host that names the date if you need a fixed build |
 | Amazon Ergo 1.0 | Dec 1, 2026 | 1.1T / 55B, text only | Amazon Ergo Open-Weights License: separate agreement for MaaS operators above US$20M revenue | AA 38, the top US-origin open-weight score; 33.94% on Terminal-Bench 4.1 (mini-swe-agent). Bedrock $1/$3 per 1M; one fixed reasoning level |
-| Z.ai GLM-5.3 | Weights Aug 28, 2026 | 744B / 40B | MIT, plus a security review for MaaS providers above US$10B revenue in 12 months | AA 32; API $1.40/$4.40 per 1M; 211/272 on the SWE-Bench Pro v2 private set. GLM-5.4 (AA 42) is API-only for now |
+| Tencent Hy4 | Weights Nov 20, 2026 | 770B / 49B | Tencent Hy License: a MaaS business needs a separate license above US$50M revenue in any 12 months, or for a product above 100M MAU | AA 35; 37.88% on Terminal-Bench 4.1 (Claude Code, max). Only the August preview checkpoint is Apache 2.0 |
 | Ling 3.2 Flash | Dec 7, 2026 | 560B / 25B | MIT | AA 33; 1M context through YaRN over a 262K native length |
+| Z.ai GLM-5.3 | Weights Aug 28, 2026 | 744B / 40B | MIT, plus a security review for MaaS providers above US$10B revenue in 12 months | AA 32; API $1.40/$4.40 per 1M; 211/272 on the SWE-Bench Pro v2 private set. GLM-5.4 (AA 42) is API-only for now |
 | Thinking Machines Inkling 2 Small | Nov 12, 2026 | 594B / 17B | Apache 2.0 | AA 31, the best Apache 2.0 model of US origin; needs at least 500 GB of aggregate VRAM |
 | Xiaomi MiMo-V2.6-Pro / -Flash | Sep 21, 2026 | 1.02T / 42B; 309B / 15B | MIT | AA 30 and 27; 1M context |
 | Z.ai GLM-5.3-Flash | Aug 26, 2026 | 320B / 18B | MIT | AA 28; API $0.15/$0.50 per 1M |
@@ -242,18 +243,18 @@ OpenAI's open-source terminal agent (rust-v0.178.0 on Dec 15, 2026; about 133K s
 
 **GitHub:** github.com/OpenHands/OpenHands (moved from `All-Hands-AI/OpenHands`) | **License:** MIT
 
-OpenHands has shipped as **Agent Canvas** since v1.24.0 (Sep 25, 2026), and releases roughly weekly (v1.54.0 on Dec 12): a self-hosted control center that runs the open-source OpenHands agent, or any agent that speaks the Agent Client Protocol (Claude Code, Codex, Gemini), against interchangeable backends. Older tutorials that mount the Docker socket into `docker.all-hands.dev/all-hands-ai/openhands` describe the previous architecture.
+OpenHands has shipped as **Agent Canvas** since v1.24.0 (Sep 25, 2026), and releases every two to three days (v1.54.0 on Dec 12): a self-hosted control center that runs the open-source OpenHands agent, or any agent that speaks the Agent Client Protocol (Claude Code, Codex, Gemini), against interchangeable backends. Older tutorials that mount the Docker socket into `docker.all-hands.dev/all-hands-ai/openhands` describe the previous architecture.
 
 ```bash
 # Docker sandbox option from the upstream README (pin the tag you tested)
 export PROJECTS_PATH="$HOME/projects"   # only these folders are visible to the agent
-mkdir -p "$PROJECTS_PATH" "$HOME/.openhands"
+mkdir -p "$PROJECTS_PATH"
 docker run -it --rm \
   -p 127.0.0.1:8000:8000 \
   -e AGENT_CANVAS_ALLOW_LAN_SESSION_KEY=true \
-  -v "$HOME/.openhands:/home/openhands/.openhands" \
+  -v openhands-state:/home/openhands/.openhands \
   -v "${PROJECTS_PATH}:/projects" \
-  ghcr.io/openhands/agent-canvas:1.24.0
+  ghcr.io/openhands/agent-canvas:1.54.0
 # UI at http://localhost:8000/canvas; models are configured as LLM profiles in the UI.
 # Publish only on 127.0.0.1: on a LAN or public interface, drop the session-key
 # injection flag and follow the upstream self-hosting hardening guide.
@@ -295,7 +296,7 @@ aider --model claude-3-7-sonnet-20250219
 
 **GitHub:** github.com/cline/cline | **License:** Apache 2.0
 
-Open-source VS Code extension for autonomous coding (v4.1.26, Oct 26, 2026; about 71K stars), with an SDK for embedding it elsewhere:
+Open-source VS Code extension for autonomous coding (v4.1.28, Nov 26, 2026; about 72K stars), with an SDK for embedding it elsewhere:
 
 ```
 VS Code
@@ -546,7 +547,7 @@ Only narrowly. The feature (GA since Oct 28, 2026, off by default) lets reposito
 - Scale. SWE-Bench Pro v2 (Sep 2026): https://scale.com/leaderboard
 - Terminal-Bench leaderboard: https://www.tbench.ai/leaderboard
 - Artificial Analysis. Intelligence Index leaderboard: https://artificialanalysis.ai/leaderboards/models
-- "The harness tax" study (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
+- Pan et al. "HarnessTax: How Much Does the Harness Matter for Coding Agents?" (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
 - arXiv 2609.34262. "Maintaining Benchmarks Against Increasingly Capable Agents: Detection and Remediation of Unearned Passes" (Sep 2026): https://arxiv.org/abs/2609.34262
 - OpenCode: https://github.com/anomalyco/opencode
 - Codex CLI: https://github.com/openai/codex

@@ -24,18 +24,18 @@ None of them tracks your work for you. The API provides the pause; **your applic
 
 ## Why Turns Now Last Minutes to Hours
 
-Three things stretch a turn: the model thinks longer, its tools take longer, and people answer slowly. The first is now measured. Artificial Analysis reports average time and cost per task on its Intelligence Index v5.0.2 (read December 16, 2026):
+Three things stretch a turn: the model thinks longer, its tools take longer, and people answer slowly. The first can be estimated. Artificial Analysis derives time per task from output tokens and output speed, so time spent in tools and queues is not included (Intelligence Index v5.0.2, read December 16, 2026):
 
-| Model and effort | Score | Minutes per task | Cost per task |
+| Model and effort | Score | Est. minutes per task | Cost per task |
 |---|---|---|---|
 | GPT-6.3 Astra, `medium` | 57 | 2.2 | $1.01 |
 | GPT-6.3 Astra, `xhigh` | 62 | 5.5 | $2.74 |
 | GPT-6.3 Astra, `max` | 64 | 12.1 | $6.13 |
 | GPT-6.3 Astra, persistent [beta] | 63 | 23.3 | $18.53 |
-| Claude Opus 5.5, `max` | 59 | 25.8 | $10.04 |
-| Claude Fable 5.2, `max` | 65 | about 42 | $26.54 |
+| Claude Opus 5.5, `max` (with fallback) | 59 | about 26 | $10.04 |
+| Claude Fable 5.2, `max` (with fallback) | 65 | about 42 | $26.54 |
 
-Effort alone moves the same model from about 2 minutes to 12. No HTTP timeout fits that range, so the request/response shape fails before you add a single tool.
+Effort alone moves the same model from about 2 minutes to 12. That is model time alone, and many proxies and clients give up well before 12 minutes, so a blocking request is fragile before you add a single tool.
 
 **Decide first whether you need a long run at all.** If `medium` effort passes your evals in two minutes, a synchronous call is simpler, cheaper, and easier to debug than everything below.
 
@@ -53,6 +53,7 @@ flowchart TD
     D --> G{Executor gate: policy, approval, budget}
     G -- allowed --> X[Tool executor]
     G -- refused --> D
+    G -- refused --> L
     X --> J[Slow jobs: CI, exports, people]
     J -- late result --> V[Result checks: job match, invariants]
     V --> D
@@ -82,7 +83,7 @@ The old workaround was a `start_job` tool plus a `check_job` tool that the model
 | Status | Available (not beta) since December 9, 2026; beta in Managed Agents | Documented for GPT-6 Astra and later |
 | How a call becomes async | You decide per call, by answering with `status: "running"` | You set `async: true` on the tool definition |
 | Waiting | Declare the built-in `wait_20261101` tool; your app answers it | Build your own synchronous wait function |
-| Late result | Another `tool_result` with the original `tool_use_id` | `function_call_output` with the original `call_id` |
+| Late result | Another `tool_result` with the original `tool_use_id` | `function_call_output` (or `custom_tool_call_output` for custom tools) with the original `call_id` |
 | Who tracks running calls | You | You |
 | Gaps | Custom tools only (not the built-in bash or computer tools); no Batch; not HIPAA eligible; InvokeModel only on `bedrock-runtime` | Function and custom tools only; not available through Bedrock |
 
@@ -102,7 +103,7 @@ On Claude, the exchange looks like this. First you answer the slow call at once:
 }
 ```
 
-Claude can now call other tools or talk to the user. When it has nothing left to do, it calls the wait tool you declared as `{"type": "wait_20261101", "name": "wait", "max_wait_seconds": 600}`. You hold that call until something happens, then send both answers together:
+Claude can now call other tools or talk to the user. When it has nothing left to do, it calls the wait tool you declared as `{"type": "wait_20261101", "name": "wait", "max_wait_seconds": 600}`. Hold that call until a result arrives, the user writes, or your time limit passes, whichever comes first. On a timeout, answer it with text such as "No news. The wait ended after 600 seconds." When a result arrives, send both answers together:
 
 ```json
 {
@@ -118,7 +119,7 @@ The details that break first implementations:
 
 - **`max_wait_seconds` is advice to the model, not a timer.** The API does not enforce it. If your app forgets a wait, nothing ever wakes the run.
 - **`end_turn` no longer means finished.** Claude can end its turn to answer the user while a job runs. A loop that exits on `end_turn` drops the result. Exit only when your own table shows no running call.
-- **Declare the wait tool on the first request.** Adding it later changes `tools`, which invalidates the prompt cache and can fail the thinking prefix check.
+- **Declare the wait tool on the first request.** Adding it later changes `tools`, which invalidates the prompt cache and can fail the thinking prefix check. It is required in any request that contains a running or late result.
 - **End what you abandon.** If a job is canceled or lost, send a `failed` result that says the outcome is unknown. Otherwise the model waits for a result that will never come. And stop the job itself: the `failed` result only informs the model.
 
 **When not to bother:** tools that return in seconds. Anthropic's own advice is that an ordinary result is simpler there, because a late one usually costs an extra request. If the slow work sits behind an MCP server, the [Tasks extension](03-tool-use-and-mcp.md#the-extensions-framework) gives you a durable handle to poll; your driver can then present that task to the model as an async call.
@@ -132,31 +133,46 @@ Because the API reports nothing about running calls, you need a table. The small
 | Column | Why it exists |
 |---|---|
 | `run_id`, `call_id` | Routes a late result back to the right conversation and call |
-| `action_key` (unique per run) | Hash of tool plus canonical arguments; stops a repeated call from starting a second job |
+| `action_key` (unique per run; across all runs for irreversible actions) | Hash of tool plus canonical arguments; stops a repeated call from starting a second job |
 | `external_job_id` | The thing to poll, cancel, or reconcile after a crash |
 | `state` | `intended`, `running`, `finished`, `delivered`, `abandoned` |
 | `deadline_at` | Your timeout, since the API has none |
 | `approval_id`, `preconditions` | What must still be true when the action lands |
 | `result_ref` | Pointer to the stored output, so a crash after completion does not rerun the job |
 
-**The call ID is not an idempotency key.** It protects you when *you* retry. It does not protect you when the *model* repeats itself: the second call arrives with a fresh ID. Anthropic documents this as a rare behavior. So keep both: the call ID for routing, the action key for deduplication. On a repeat, return the running job or its stored result.
+**The call ID is not an idempotency key.** It protects you when *you* retry. It does not protect you when the *model* repeats itself: the second call arrives with a fresh ID. Anthropic documents this as a rare behavior. So keep both: the call ID for routing, the action key for deduplication. On a repeat, return the stored result, or close the new call with a final result such as "Already running as job 12; its result will arrive on the original call." If you answer the repeat with `running`, you owe that call ID a final result too.
 
 Some actions should repeat, such as running the tests again after an edit. Put whatever changed (the commit SHA) in the key, or the agent gets stale results forever.
+
+Two more cases need care. For irreversible actions, key on the business object (the refund ID) across all runs, not per run, and send that same key to the provider. For a job that definitely failed, let the harness, not the model, add an attempt number to the key; never do that while the outcome is unknown.
 
 **Write before you act.** OpenAI's recovery guidance for persistent runs says the same thing durable-execution engines do:
 
 ```python
 def execute(run_id, call_id, tool, args):
     key = action_key(tool, args)
-    gate.check(run_id, tool, args)               # approval, policy, budget: raises if refused
+    call = store.find(run_id, key)               # irreversible actions: search all runs
+    if call:
+        return answer_repeat(call, call_id)      # repeat: never start a second job
+
+    gate.check(run_id, tool, args)               # approval, policy, budget: logs the refusal, then raises
     call = store.insert_if_absent(run_id, key, call_id, state="intended")
     if not call.created:
-        return store.status_or_result(call)      # repeat: never start a second job
+        return answer_repeat(call, call_id)      # lost a race
 
+    # irreversible actions: use the business key, without run_id
     job = tool.start(args, idempotency_key=f"{run_id}:{key}")
     store.mark_running(call, external_job_id=job.id, deadline_at=now() + tool.max_runtime)
     return running_result(call_id, job.id)
+
+def answer_repeat(call, call_id):
+    if call.call_id == call_id:
+        return store.status_or_result(call)      # our own retry of the same call
+    # model repeat: close this call; the outcome goes to the original
+    return final_result(call_id, store.describe(call))
 ```
+
+The lookup comes before the gate so that a repeat is not refused because its approval was already used or the budget has since run out. Consume a single-use approval only after winning the insert.
 
 This is a sketch, and the interesting case is the crash between `tool.start` and `mark_running`. Recovery finds a row stuck in `intended` and must ask the external system whether the job exists before doing anything else. If that system accepts neither an idempotency key nor a lookup, send the case to a person. Guessing is how a customer gets refunded twice.
 
@@ -184,7 +200,8 @@ The deadline is wall-clock time, and that has consequences:
 
 - **Queueing and your tools spend it.** A CI job that takes six hours uses a quarter of the budget.
 - **Compaction and mid-turn steering do not extend it.** A new user turn after a final answer starts a fresh window.
-- **A late tool result fails.** After the cutoff the API returns HTTP 400 unless the result is followed by a `configuration_update` item that renews the deadline. Make that renewal a decision in your code with a cap, not an automatic retry.
+- **A late tool result fails.** After the cutoff the API returns HTTP 400 unless the result is followed by a `configuration_update` item that renews the deadline. Setting `24h` again in the top-level reasoning settings does not renew it. Make that renewal a decision in your code with a cap, not an automatic retry.
+- **Expiry can also arrive without an error.** If time runs out before the next step, the response ends as `incomplete` with reason `reasoning_deadline_exceeded`. Map that to `budget_exhausted`, not to success.
 
 ### What the Evidence Says
 
@@ -194,11 +211,11 @@ The deadline is wall-clock time, and that has consequences:
 | OpenAI [vendor-reported] | Internal KernelGen | 76.5% | 60.8% |
 | Artificial Analysis (independent) | Intelligence Index v5.0.2 | 63 | 64 |
 
-On the independent index, persistence cost about 3x as much and took about 1.9x as long for no gain. Against `xhigh`, it bought one point for 6.8x the money.
+On the independent index, persistence cost about 3x as much and took about 1.9x the estimated model time for no gain. Against `xhigh`, it bought one point for 6.8x the money.
 
 These results do not conflict. Both of OpenAI's wins are on problems where the model can test its own progress: a proof step holds or fails, a kernel gets faster or does not. A broad index mostly lacks that signal. That reading is ours, but it gives a usable rule:
 
-> Use persistent reasoning only when the agent has a checker it can run by itself, and only after a fixed effort has failed your eval. OpenAI documents no spend cap for the parameter and recommends the fixed-effort comparison first.
+> Use persistent reasoning only when the agent has a checker it can run by itself, and only after a fixed effort has failed your eval. OpenAI documents no spend cap for the parameter and suggests comparing quality and token use against a fixed effort before using it at scale.
 
 ---
 
@@ -214,15 +231,15 @@ Two questions decide the tier: is anyone waiting, and does step two need the res
 | **Standard** | 1x | $2.00 / $10.00 | Someone will look within minutes; also background mode with no window | Synchronous calls hit proxy timeouts |
 | **Fast** | 2x | $4.00 / $20.00 | A person is blocked on each step | Faster tokens do not make your tools faster |
 
-Discounts are OpenAI's as of December 16, 2026; the dollar columns are derived from the list price. Full tables are in [Pricing and Costs](../02-model-landscape/03-pricing-and-costs.md).
+Discounts are OpenAI's as of December 16, 2026; the dollar columns are derived from the list price. The 2-hour and 8-hour windows work only on GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6 Luna. Prices shown are for prompts up to 272K tokens; above that, GPT-6.2 Sol Standard is $4.00 / $15.00 and the same multipliers apply. Full tables are in [Pricing and Costs](../02-model-landscape/03-pricing-and-costs.md).
 
 **The window is per response, not per run.** A 25-step agent on the 8-hour window has a worst-case target of 25 x 8 = 200 hours. Reusing one `continuation_id` gives follow-ups queue priority, but a "done by morning" promise cannot rest on the window. Set the run's deadline yourself and move the remaining steps to Standard when it gets close.
 
-More fine print on the discounted windows:
+More fine print on background mode:
 
-- They need the Standard tier and no streaming, and they share a queue limit with Batch.
-- Response data is stored temporarily even with `store: false` or zero data retention. Clear that with compliance first.
-- Cache entries they create cannot be reused by ordinary Standard requests, so switching tiers mid-run costs one cold prefix.
+- The discounted windows need the Standard tier and no streaming, and they share a queue limit with Batch.
+- All background requests, with or without a window, store response data temporarily even with `store: false` or zero data retention. Clear that with compliance first.
+- Cache entries the discounted windows create cannot be reused by ordinary Standard requests, so switching tiers mid-run costs one cold prefix.
 - Avoid pairing an 8-hour window with a 24-hour reasoning deadline: queue time counts against the deadline.
 
 For other vendors' discount tiers, see the [cost playbook](../04-inference-optimization/07-cost-optimization-playbook.md).
@@ -259,8 +276,8 @@ Delivery is **at least once**, and only if the upstream is durable and you resum
 1. **Verify, then parse.** Webhooks carry Standard Webhooks HMAC signatures. Check the signature over the raw body and reject old timestamps, using a maintained library. Renew the subscription before its TTL runs out, and alert when a renewal fails: an expired subscription looks exactly like a quiet day.
 2. **Commit the event and the cursor in one transaction.** Advance the cursor first and a crash loses the event.
 3. **Dedupe on (subscription, `eventId`).** A unique constraint is enough.
-4. **Acknowledge fast, work later.** The webhook handler writes a row and returns. It never calls a model.
-5. **Treat `truncated: true` as lost data.** Re-read the authoritative state with a tool. The same applies to event types that return a `null` cursor, which have no history to replay.
+4. **Acknowledge fast, work later.** The webhook handler writes a row and returns. It never calls a model. Handle control messages too: a body with a top-level `type` is not an event. If the server sends a `verification` message, check its signature and echo the `challenge` in the 2xx response, or the subscription is not activated.
+5. **Treat `truncated: true` as lost data.** Re-read the authoritative state with a tool. The same applies to event types that return a `null` cursor, which have no history to replay. In webhook mode the same signal arrives as a `gap` message: save its cursor and re-read. A `terminated` message means the subscription no longer exists, so alert on it.
 6. **Coalesce before you wake.** Forty comments on one ticket should start one run. Key pending work by the object that changed and cap concurrent runs per source. After an outage, `maxAgeMs` bounds how much backlog is replayed.
 
 Two design errors cause most of the damage. The first is **treating an event as authorization.** A payload is text from outside, and it can carry [prompt injection](../05-prompting-and-context/08-prompt-injection-defense.md). It may wake the agent; every action that follows goes through the normal gate. Pass the model an ID and a short label, and let it fetch the details. The second is **the self-triggering loop**: the agent comments on a ticket, the comment emits an event, the event wakes the agent. Drop events caused by the agent's own identity, and cap wake-ups per object per hour in case that filter misses one.
@@ -346,7 +363,7 @@ Any run measured in hours will compact, and the rules for doing it tightened thi
 
 Async agents fit append-only history well, because a late result is new content at the end. What breaks is compaction with calls in flight:
 
-- **Keep the messages of any call that is still running.** On Claude, drop them and the late result has nothing to attach to. Compaction at a token threshold works; compaction on demand returns a 400 once the conversation contains a running or late result.
+- **If a call was running at the compaction point, keep all the messages before it, even after the call ends.** On Claude, drop them and the late result returns a 400. You can drop them after a later compaction that has a summary and no running call. Compaction at a token threshold works; compaction on demand returns a 400 once the conversation contains a running or late result.
 - **Rebuild the ledger from your database, not from the summary.** After each compaction, append a short block generated from the run store: open calls, pending approvals, hard constraints, remaining budget. A summary may lose a job ID. Your table does not.
 - **Reread the notes as a harness step.** On Epoch AI's EBR-bench, earlier models forgot to about 15% of the time after compaction.
 
@@ -370,7 +387,7 @@ Three habits matter more than the exact numbers:
 
 - **Set limits explicitly on every upgrade.** Codex runs in the OpenAI Agents SDK 1.0 alphas have had no default model-call limit since alpha.6 (December 9, 2026); alpha.5 stopped at 10. Pass `max_turns`.
 - **Wind down, do not cut off.** At about 80% of any budget (our starting point, tune it), tell the agent to stop starting work and checkpoint. Keep a reserve for the final report. A hard kill at 100% leaves half-finished side effects.
-- **Stop when the work is done.** Coding agents often keep working past a correct patch, and sometimes undo it. Test intermediate states and keep the first one that passes.
+- **Stop when the work is done.** Coding agents often keep working past a correct patch, and sometimes undo it ([the study](12-loop-engineering.md#termination-and-budget-control)). Test intermediate states and keep the first one that passes.
 
 Every run ends in exactly one of five states: `succeeded` (your predicate passed, not the model's opinion), `blocked`, `budget_exhausted`, `failed`, or `canceled`. Watch the mix: a falling blocked rate can mean the agent got better, or that it stopped telling you.
 
@@ -392,7 +409,7 @@ Step 5 makes the best demo, so teams start there. Without steps 1 and 2 it is an
 ### Q: Your coding agent blocks for 20 minutes on every CI run. Redesign it.
 
 **Strong answer:**
-I would answer the CI call immediately with a running result, let the agent keep working on files the test run does not cover, and deliver the real result when CI finishes. The API part is small; the real work is state. I keep a call table with the job ID, a deadline, and an action key made of the tool, the arguments, and the commit SHA, so a repeated call returns the existing job but a run on new code starts a fresh one. CI completion arrives by webhook and poller, deduplicated with a compare-and-set. The loop exits on "no running calls and the predicate passed," not on `end_turn`. When the result lands I check that the SHA still matches the working tree, because a pass on old code is misleading.
+I would answer the CI call immediately with a running result, let the agent keep working on files the test run does not cover, and deliver the real result when CI finishes. The API part is small; the real work is state. I keep a call table with the job ID, a deadline, and an action key made of the tool, the arguments, and the commit SHA, so a repeated call is closed with a pointer to the existing job, while a run on new code starts a fresh one. CI completion arrives by webhook and poller, deduplicated with a compare-and-set. The loop exits on "no running calls and the predicate passed," not on `end_turn`. When the result lands I check that the SHA still matches the working tree, because a pass on old code is misleading.
 
 ### Q: A vendor offers a 24-hour reasoning mode. When do you turn it on?
 

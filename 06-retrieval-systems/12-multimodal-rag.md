@@ -352,7 +352,7 @@ This ensures the chart is retrievable by both text queries ("what was APAC reven
 
 Video RAG cost models used to be simple arithmetic: duration x frame rate x tokens per frame. Gemini's default static processing samples at 1 FPS and uses roughly 100 tokens per second of video at default (low) media resolution, so an hour is about 360K tokens, or about $0.54 of input at $1.50 per 1M (Gemini 4 Hydrogen, and Gemini 3.8 Flash from January 1, 2027; 3.8 Flash costs half that until December 31, 2026). A 1M-context model takes up to about 3 hours at low resolution, or 1 hour at high resolution.
 
-Google's **agentic video processing** (September 1, 2026) covers Gemini 3.8, 3.7 and 3.6 Flash and 3.5 Flash-Lite: set `"processing": "agentic"` on the video input and the model uses internal video tools to decide which segments to inspect, at what speed, and through which modality (frames, audio or transcript). It is opt-in (static 1 FPS stays the default), works for uploads and YouTube URLs, and bills at standard token prices with no feature fee. Google reports up to 88% fewer tokens, up to 66% lower cost and up to 7% higher accuracy on standard video benchmarks, with the largest gains on long-form video (vendor-reported).
+Google's **agentic video processing** (launched September 1, 2026) now covers Gemini 4 Carbon, Neon, Hydrogen and Argon plus Gemini 3.8 Flash, 3.6 Flash and 3.5 Flash-Lite: set `"processing": "agentic"` on the video input and the model uses internal video tools to decide which segments to inspect, at what speed, and through which modality (frames, audio or transcript). It is opt-in (static 1 FPS stays the default), works for uploads and YouTube URLs, and bills at standard token prices with no feature fee. Google reports up to 88% fewer tokens, up to 66% lower cost and up to 7% higher accuracy on standard video benchmarks, with the largest gains on long-form video (vendor-reported).
 
 OpenAI shipped the same idea on December 11, 2026 for **GPT-6.3 Astra only**: a `video_read` tool with which the model picks the segment, frame rate, resolution and audio, and can re-read. There is no per-call fee, but frames and audio bill as input at $8 per 1M and repeated reads count again. Limits shape the design: 20 minutes per recording, and 100 MiB uploaded or 50 MiB inline, so long videos must be split. With `execution: "client"` your app returns the requested frames, so the source video can stay on your systems. It is not available for this model on Google Cloud or Amazon Bedrock, which take text and images only.
 
@@ -606,7 +606,7 @@ Separate library search from single-video understanding, because only the second
 - HKUDS. "RAG-Anything: All-in-One Multimodal RAG Framework" (2025)
 - Vespa Blog. "PDF Retrieval with Vision Language Models" (2024)
 - Google. "Gemini Embedding 2" (March 2026) and "Introducing agentic video in Gemini" (September 2026)
-- Google. Gemini API video understanding documentation (accessed October 2026)
+- Google. Gemini API video understanding documentation (accessed December 2026)
 - [OpenAI. Video understanding guide (`video_read`, December 2026)](https://developers.openai.com/api/docs/guides/tools-video-understanding)
 - [NVIDIA. Nemotron 3.5 Embed and Rerank technical report (arXiv 2612.02850, December 2026)](https://arxiv.org/abs/2612.02850)
 - Cohere. "Embed 5" (September 2026)

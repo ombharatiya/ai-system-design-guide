@@ -528,7 +528,7 @@ class CachingLLM:
 | Claude Opus 5.5 and Sonnet 5.5 | 0.05x | 1.25x (5 min) or 2x (1 hour) |
 | GPT-6.1 and later | 0.05x | 1.25x (30 min) or 2.5x (12 hours, Responses API only) |
 | Gemini 4 | 0.05x, implicit caching only | Free until January 12, 2027, then 1.25x by default (scheduled; Batch exempt for now) |
-| Most older models | 0.1x | Varies by vendor |
+| GPT-6 Luna, Claude Haiku 5.5, Gemini 3.8 Flash, and most older models | 0.1x | Varies by vendor: Luna 1.25x (30 min) or 2.5x (12 hours, Responses API only); Haiku 5.5 1.25x (5 min) or 2x (1 hour) |
 
 The Gemini 4 change penalizes single-use prompts: from January 12, send `cache_control: {"mode": "off"}` on calls whose prefix will never be reused. Order the prompt so stable parts (system prompt, tool definitions, persistent documents) come first, append instead of editing earlier turns, and treat cache hit rate as an SLO (both OpenAI and Anthropic expose cache-miss diagnostics).
 
@@ -568,7 +568,7 @@ class RetryWithFallback:
 Four things make fallback harder than the loop suggests:
 
 - **Fallbacks must cross vendors.** Anthropic logged at least 12 major or critical incidents between August 16 and September 29, 2026, and a single OpenAI incident on September 29 degraded the API, ChatGPT, and Codex for about 5 hours 20 minutes. A fallback to a second model from the same vendor shares its failure domain.
-- **A fallback is a behavior change.** Reasoning state does not cross vendors, and only partly crosses models: Claude Fable 5.2 can read thinking blocks from Opus 5.5 on the Claude API, but no other model reads Fable 5.2's, so stepping down drops them silently. Rebuild from the visible messages. Request shapes differ too: Opus 5.5, Sonnet 5.5, and the Fable and Mythos 5.1 and 5.2 models return a 400 for forced `tool_choice` (Haiku 5.5 accepts it but skips thinking), Claude API version `2026-10-21` rejects any `temperature` on every model, and GPT-6.2 and later accept no sampling parameters; the GPT-6.2 models also need the Responses API for tool calls. Keep conversation state in a provider-neutral format and run the eval suite against every model in the chain.
+- **A fallback is a behavior change.** Reasoning state does not cross vendors, and only partly crosses models: Claude Fable 5.2 can read thinking blocks from Opus 5.5 on the Claude API, but only Mythos 5.2 can read Fable 5.2's, so stepping down to any other model drops them silently. Rebuild from the visible messages. Request shapes differ too: Opus 5.5, Sonnet 5.5, and the Fable and Mythos 5.1 and 5.2 models return a 400 for forced `tool_choice` (Haiku 5.5 accepts it but skips thinking), Claude API version `2026-10-21` rejects any `temperature` on every model, and GPT-6.2 and later accept no sampling parameters; the GPT-6.2 models also need the Responses API for tool calls. Keep conversation state in a provider-neutral format and run the eval suite against every model in the chain.
 - **A cold secondary can throttle you.** xAI (429 with code `slow_down`, since December 14, 2026) and Meta both limit sharp traffic increases, so a failover that moves everything at once can be rejected below your nominal quota. Keep a trickle of live traffic on the secondary and ramp.
 - **Refusals are not errors.** Route on `stop_reason`, not HTTP status, and since September 24, 2026 budget for them: Anthropic bills pre-output refusals in the `bio`, `frontier_llm`, and `reasoning_extraction` categories.
 

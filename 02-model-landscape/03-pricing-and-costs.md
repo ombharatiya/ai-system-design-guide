@@ -216,7 +216,7 @@ Google Search grounding: 5,000 free requests per month shared across Gemini 3 an
 | **Microsoft MAI-Thinking-1** | From $2.00 | From $8.00 | 256K total (64K max output) | August 12, 2026, Foundry public preview; price in Microsoft's Foundry blog (updated August 12). About 1T total / 35B active. Global Standard only, no PTU; default quota 0 TPM and 0 RPM, so request capacity first. |
 | **MAI-Code-1.1-Flash** | $0.20 | $1.20 | check latest | Microsoft, August 11, 2026. Still listed. |
 | **MAI Code 2 / Code 2 Flash** | $0.50 / $0.05 | $2.50 / $0.25 | - | GitHub Copilot prices until May 17, 2027, then double. Cached $0.025 / $0.005. Not a Foundry price: there, Flash is limited-access preview and Code 2 is "coming soon". |
-| **Inception Mercury 2.5** (diffusion) | $0.20 list ($0.04 launch promo) | $0.75 list ($0.15 launch promo) | - | 1,107 tokens/s (vendor-reported). A speed option, not a frontier-quality one. |
+| **Inception Mercury 2.5** (diffusion) | $0.20 | $0.75 | 260K | **API shuts down after December 28, 2026; do not start on it.** Cached $0.02. 1,107 tokens/s (vendor-reported). |
 | **Llama 3.3 70B** | $1.04 | $1.04 | 128K | Together AI list. Groq shut down `llama-3.3-70b-versatile` for free and developer tiers on August 16, 2026. |
 | **Llama 4 Scout / Maverick** | check latest | check latest | 10M / 1M | Groq retired Scout for free and developer tiers on July 17, 2026, and fast-inference hosts now center on gpt-oss, Qwen, GLM and DeepSeek. Scout's effective context degrades fast past 32K. |
 | **Gemma 4 / Qwen3.8-27B** | self-host | self-host | 256K / - | Apache 2.0. Qwen4-35B-A3B scores 5 AA points above Qwen3.8-27B if you have the host RAM. |
@@ -235,7 +235,7 @@ OpenRouter added a Batch API on September 22, 2026: generally 50% off on 70+ mod
 | **Gemini Decision 2** | $0.10 | December 15, 2026, beta API. Text, image, audio, video and PDF; no caching or Batch |
 | **Cloudflare Clef 2** | $0.24 | December 11, 2026, Workers AI; also Apache 2.0 weights |
 
-Output is free on all of them, so cost scales with input length, not with how many questions you ask over the same input. One trap on OpenAI: shared input of 1,024 tokens or more is cached by default, so a prompt you never reuse likely bills at the $0.125 write rate (derived) unless you set `prompt_cache_options.mode` to `explicit` with no breakpoint. For contracts, accuracy and when not to use them, see [Decision Models and Decision APIs](05-decision-models-and-decision-apis.md).
+Output is free on all of them, and shared input is billed once per request with question text billed on top, so asking many short questions over one long input costs little more than asking one. One trap on OpenAI: shared input of 1,024 tokens or more is cached by default, so a prompt you never reuse likely bills at the $0.125 write rate (derived) unless you set `prompt_cache_options.mode` to `explicit` with no breakpoint. For contracts, accuracy and when not to use them, see [Decision Models and Decision APIs](05-decision-models-and-decision-apis.md).
 
 #### Voice and Transcription (Per-Minute Billing)
 
@@ -382,7 +382,7 @@ PRICING = {
     "claude-sonnet-5-5": {"in": 2.00, "cached": 0.10, "out": 10.00},  # flat to 1M
     "claude-opus-5-5":   {"in": 4.00, "cached": 0.20, "out": 20.00},  # flat to 1M
     "claude-fable-5-2":  {"in": 8.00, "cached": 0.20, "out": 40.00},  # flat to 1M
-    # Gemini 4: implicit caching only. Writes are free until January 12, 2027, then 1.25x,
+    # Gemini 4: implicit caching only. Writes carry no surcharge until January 12, 2027, then 1.25x,
     # so pass write_mult=1.0 for earlier dates and 1.25 for any 2027 budget.
     "gemini-4-hydrogen": {"in": 1.50, "cached": 0.075, "out": 7.50},
     # Gemini 3.8 Flash: budget on the January 1, 2027 list price, not the $0.75/$3.75 intro.
@@ -668,8 +668,8 @@ Keep Claude Haiku 5.5 prompts at or under 100K (cached tokens count), OpenAI pro
 | GPT-6.2 Sol | $2.00 | $2.50 / $5.00 | $0.10 (0.05x) | 30 min or 12 h | 0.26 / 1.58 |
 | GPT-6.1 Terra | $1.00 | $1.25 / $2.50 | $0.05 (0.05x) | 30 min or 12 h | 0.26 / 1.58 |
 | GPT-6 Luna | $0.10 | $0.125 / $0.25 | $0.01 (0.1x) | 30 min or 12 h | 0.28 / 1.67 |
-| Gemini 4 Carbon | $4.00 | Free until January 12, 2027, then $5.00 | $0.20 (0.05x) | Implicit; 5-minute default minimum from January 12 | 0 now, 0.26 after |
-| Gemini 4 Hydrogen | $1.50 | Free until January 12, 2027, then $1.875 | $0.075 (0.05x) | Same | 0 now, 0.26 after |
+| Gemini 4 Carbon | $4.00 | $4.00 (no surcharge) until January 12, 2027, then $5.00 | $0.20 (0.05x) | Implicit; 5-minute default minimum from January 12 | 0 now, 0.26 after |
+| Gemini 4 Hydrogen | $1.50 | $1.50 (no surcharge) until January 12, 2027, then $1.875 | $0.075 (0.05x) | Same | 0 now, 0.26 after |
 | Gemini 3.8 Flash | $0.75 intro | - | $0.075 intro ($0.15 from Jan 1, 2027) + $0.50 per 1M tokens per hour of storage intro ($1.00 from Jan 1, 2027) | Explicit caches billed per hour stored | Depends on storage time |
 
 A break-even below 1 means **one reuse inside the TTL pays for the write**. Anthropic's 1-hour write and OpenAI's 12-hour write both need at least two rereads, so buy the long TTL only for prefixes reused across idle gaps longer than the short one.
@@ -933,7 +933,7 @@ Per-token list prices are the least stable input in the model. I would check eig
 
 1. **Promotions expire.** Gemini 3.8 Flash doubles to $1.50 / $7.50 on January 1, 2027, and Ultrafast on GPT-6.2 goes from 3x to 6x on March 1. GPT-5.6 Sol already went from $4 / $20 back to $5 / $30 when its promotion ended on November 30, 2026. I budget on list prices and treat promos as upside.
 2. **Long-context cliffs.** On OpenAI, a prompt one token over 272K bills the entire request at roughly 2x input and 1.5x output. On xAI the line is 200K. On Claude Haiku 5.5 it is 100K and the jump is 5x on every token, cache reads included. I model the prompt-size distribution, not the mean.
-3. **Cache multipliers differ by model, and change.** Reads are 0.1x, 0.05x or 0.025x depending on the model, and OpenAI's writes cost 1.25x for 30 minutes or 2.5x for 12 hours. Gemini 4 writes go from free to 1.25x on January 12, 2027, by default, which raises input cost by up to 25% on single-use prompts. A model swap changes cached cost even at the same list price.
+3. **Cache multipliers differ by model, and change.** Reads are 0.1x, 0.05x or 0.025x depending on the model, and OpenAI's writes cost 1.25x for 30 minutes or 2.5x for 12 hours. Gemini 4 writes go from no surcharge to 1.25x on January 12, 2027, by default, which raises input cost by up to 25% on single-use prompts. A model swap changes cached cost even at the same list price.
 4. **Speed tiers.** If product wants lower latency, Fast is 2x and Ultrafast 3x to 6x, and the newest model may not offer the tier at all. Each workload class gets an explicit tier.
 5. **Residency.** Region-pinned processing is about 1.1x at Anthropic, OpenAI, Bedrock, Google Cloud and Mistral. I apply it only to tenants that need it.
 6. **Tokens per task, not tokens per call.** GPT-6.2 Sol and Claude Sonnet 5.5 share a $2 / $10 list price, yet at max effort Artificial Analysis measured $1.01 and $10.02 per index task (v5.0.2, December 2026). Thinking tokens bill as output, so effort belongs in the model too.

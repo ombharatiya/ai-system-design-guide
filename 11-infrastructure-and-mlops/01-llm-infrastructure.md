@@ -72,7 +72,7 @@ def should_use_api(requirements: dict) -> bool:
 
 - **vLLM: 0.35.0 (December 8).** 37 advisories list it as the first fixed version, mostly denial of service, plus a `--root-path` prefix that skips the API-key check (GHSA-gjxg-fg82-xghr) and a 32-bit offset overflow that can mix rows between users in a very large batch (GHSA-mcj5-2fwq-8jq4). Two upgrade traps come from 0.34.0: `gpu_memory_utilization` now defaults to 1.0 with the KV cache sized after warmup, and the default cache block grew from 16 to 64 tokens, so recheck anything keyed on 16-token blocks, such as a KV-aware router or an external KV store.
 - **SGLang: 1.0.0 (December 4), and no release is fully fixed.** The 1.0 tag still contains both October criticals (CVE-2026-111391 and CVE-2026-93034). Set `--admin-api-key` and `SGLANG_ZMQ_ALLOWED_PEERS`, leave `DUMPER_SERVER_PORT` unset, and keep its ZMQ, dist-init and debug endpoints inside the pod.
-- **The layer above and below.** NVIDIA Dynamo 1.7.1 bundles vLLM 0.33.0 and SGLang 0.5.23, so a current orchestrator does not mean a patched engine. llm-d needs 1.1.0, which closes a critical authentication gap in its Batch Gateway. Ray 2.61.0 turns on token authentication for every cluster, which breaks unauthenticated scrapers and clients on upgrade. GPUStack needs 2.3.1; an earlier admin bypass is on CISA's exploited list.
+- **The layer above and below.** NVIDIA Dynamo 1.7.1 bundles vLLM 0.33.0 and SGLang 0.5.23, so a current orchestrator does not mean a patched engine. llm-d needs 1.1.0, which closes a critical authentication gap in its Batch Gateway. Ray 2.61.0 turns on token authentication by default, which breaks unauthenticated scrapers and clients on upgrade, except under KubeRay 1.8.0 and later, which turns it off unless you set `authOptions`. GPUStack needs 2.3.1; an earlier admin bypass is on CISA's exploited list.
 - **Transitive dependencies.** Both vLLM 0.35.0 and SGLang 1.0.0 still depend on `orjson`, which has critical heap overflows and no fixed release. Check the resolved lockfile, not only the engine version.
 
 Ollama belongs on developer machines only, on 0.35.0 or later, which fixes the `/api/pull` path traversal (CVE-2026-103663) that can end in root code execution; never expose that endpoint either way. Patch order and opt-in fixes are in [Patching the AI Stack](../12-security-and-access/03-patching-and-secure-defaults.md); version and feature detail lives in [Serving Infrastructure](../04-inference-optimization/06-serving-infrastructure.md); the security view is in [LLM Security](../12-security-and-access/01-llm-security.md#securing-the-ai-stack-itself).
@@ -748,7 +748,7 @@ The framing that matters in 2026: **no senior architect designs a serious AI pro
 - Route 60-70% of simple queries to a small model (GPT-6 Luna, or Claude Haiku 5.5 with prompts kept under its 100K-token price threshold)
 - Keep the static prefix stable for provider prompt caching, and add semantic caching (30%+ hit rate target)
 - Use batch for non-urgent requests (50% discount)
-- At this volume, self-hosting becomes cost-competitive for the high-volume narrow tasks
+- Do not assume self-hosting wins on price at this volume: small API models at $0.10/$0.50 per 1M undercut most self-hosted serving for narrow tasks, so compare fully loaded GPU cost against GPT-6 Luna first, and self-host mainly for data control, latency, or customization
 
 **Reliability:**
 - Multi-provider setup with automatic failover across vendors, not just models
@@ -779,7 +779,7 @@ At 1M queries with 2K input and 2K output tokens each, a $2/$10 mid-tier model (
 
 **Self-host when:**
 - Data cannot leave your infrastructure (compliance, security)
-- Volume exceeds 10M queries/month (significant savings)
+- Volume exceeds 10M queries/month, is steady, and the fully loaded cost still beats small API models
 - You need latency under 100ms P99
 - You need custom model weights or fine-tuning (OpenAI stopped accepting new self-serve fine-tuning jobs on December 15, 2026)
 - You want full control over model behavior

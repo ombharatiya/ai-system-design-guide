@@ -30,7 +30,7 @@ LangSmith automatically captures every node in a **LangGraph** or **Chain**.
 - **The Debugger**: You can "play back" a trace in the LangSmith UI, modifying the prompt and seeing how the response changes. This works without re-running the entire application.
 - **Trajectories view**: a session-level view (September 2026) that shows a whole multi-turn agent run rather than one trace at a time.
 - **Transport caveat**: OpenAI Python SDK 3.0 (Aug 12, 2026) and Anthropic Python SDK 1.0 (Aug 20, 2026) moved to `httpx2`. Instrumentation that hooks `httpx` (OpenTelemetry's HTTPX instrumentor, Sentry, `respx`, `vcrpy`) can silently miss SDK calls unless `httpx2.alias_httpx()` runs before anything imports `httpx`, per Anthropic's migration guide. After an SDK upgrade, check that spans still arrive before you trust a quiet dashboard.
-- **Traces are a credential store**: the attacker in Cursor's autumn 2026 breach copied a bucket of agent traces, found unredacted credentials inside a few of them, and used those to reach SaaS tools and source repositories (Cursor's account, November 13, 2026). Redact before storage, scope the keys your vendors hold to the bucket, and rotate anything a trace may contain.
+- **Traces are a credential store**: the attacker in the autumn 2026 breach at Cursor (now Grok Build) copied a bucket of agent traces, found unredacted credentials inside a few of them, and used those to reach SaaS tools and source repositories (Cursor's account, November 13, 2026). Redact before storage, scope the keys your vendors hold to the bucket, and rotate anything a trace may contain.
 
 ---
 

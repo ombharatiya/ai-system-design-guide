@@ -1,6 +1,6 @@
 # Decision Models and Decision APIs
 
-A decision model answers typed questions (yes/no, pick one, score) with probabilities instead of text. You pay for input and nothing for output, and an answer usually arrives in well under a second. That makes it the right tool for the small judgments that fill a production AI system: which model gets this request, may this tool call run, is this claim supported by this passage. It is also easy to misuse, because the probability looks more trustworthy than it is. Vendor facts here are current as of December 16, 2026.
+A decision model answers typed questions (yes/no, pick one, score) with probabilities instead of text. You pay for input and nothing for output, and an answer usually arrives in under a second. That makes it the right tool for the small judgments that fill a production AI system: which model gets this request, may this tool call run, is this claim supported by this passage. It is also easy to misuse, because the probability looks more trustworthy than it is. Vendor facts here are current as of December 16, 2026.
 
 ## Table of Contents
 
@@ -105,7 +105,7 @@ Two request formats dominate: OpenAI's (`input`, `questions` as a list, `predica
 |----------|----------|------------------------------|
 | **OpenAI** | `POST /v1/decisions` | Baseline |
 | **OpenAI on Azure** | `/openai/v1/decisions` | Microsoft documents `input` as a string or user messages with text and images, narrower than OpenAI's. Check JSON parts and tool history first. Still rolling out by region, East US 2 excluded |
-| **Google** | `v1beta/decisions` | `noul`, `choice` and `score`. Takes audio, video and PDF. Question instructions are text only. Options are sorted alphabetically before evaluation. A safety block fails the whole request with HTTP 400 |
+| **Google** | `v1beta/decisions` | `noul`, `choice` and `score`. Takes audio, video and PDF. Conversation history and tool-call blocks are not accepted as input blocks, so serialize agent history to text. Question instructions are text only. Options are sorted alphabetically before evaluation. A safety block fails the whole request with HTTP 400 |
 | **Microsoft** | `<resource>/providers/microsoft/v1/systemone` | `noul`, `choice`, `score` over text, JSON and images, 32K input tokens |
 | **Perplexity** | `POST /v1/decisions` | Same path as OpenAI, different body: `state` and `noul`. Adds `locate` for text spans |
 | **TypeSafe** | `POST /v1/systemone` | `state` plus a map of questions. Adds `box` for locating things in images |
@@ -172,31 +172,31 @@ Read the license on the exact version. Bespoke Nimble v1 and v2 are Apache 2.0 w
 
 ### Independent Scores
 
-Artificial Analysis runs a Decision Index that combines six evaluations. These are v2.1 values read on December 16, 2026. They do not compare with v1.0. "Symmetry" is its option-symmetry score, where higher is better; a dash means we did not record it.
+Artificial Analysis runs a Decision Index that combines six evaluations. These are v2.1 values read on December 16, 2026. They do not compare with v1.0. "Symmetry" checks that a decision holds when options are moved or reworded or the question is negated; higher is better. The index is not plain accuracy: five of its evaluations score accuracy less the Brier score of the chosen answer, two of them give partial credit for declining, and symmetry carries 15% of the weight.
 
 | Model | Index | Cost per 1M tasks | Time per task | Symmetry |
 |-------|-------|-------------------|---------------|----------|
 | GLiDE v1.3 (Fastino) | 79.1 | $142 | 351 ms | 92.9 |
 | Gemini Decision 2 | 78.6 | $341 | 123 ms | 81.5 |
 | SubQ Snap 1.3 | 76.9 | $137 | 138 ms | 92.2 |
-| *Claude Haiku 5.5, max effort (chat model)* | 76.5 | $6,218 | 32.3 s | - |
+| *Claude Haiku 5.5, max effort (chat model)* | 76.5 | $6,218 | 32.3 s | 68.5 |
 | Bison 31B (open) | 75.9 | $345 | 154 ms | 89.2 |
-| *GPT-6 Luna, max effort (chat model)* | 75.7 | $1,548 | 11.4 s | - |
-| Perplexity Decider v1.3 (open) | 70.4 | $68 | 289 ms | - |
-| *GPT-6 Luna, low effort (chat model)* | 68.8 | $485 | 4.4 s | - |
-| Microsoft-Decision-1.1 | 68 | $140 | about 120 ms | - |
+| *GPT-6 Luna, max effort (chat model)* | 75.7 | $1,548 | 11.4 s | 72.3 |
+| Perplexity Decider v1.3 (open) | 70.4 | $68 | 289 ms | 77.9 |
+| *GPT-6 Luna, low effort (chat model)* | 68.8 | $485 | 4.4 s | 69.5 |
+| Microsoft-Decision-1.1 | 67.8 | $140 | 123 ms | 75.7 |
 | TypeSafe Jev 1.14 | 66.2 | $156 | 92 ms | 74.5 |
-| Gemini Decision 1 | 66.0 | $345 | 211 ms | - |
+| Gemini Decision 1 | 66.0 | $345 | 211 ms | 70.5 |
 | OpenAI Decisions API | 60.2 | $339 | 206 ms | 54.9 |
 
 My reading:
 
 - **The best match a small reasoning model.** Gemini Decision 2 lands 2 points above Haiku 5.5 at max effort for about 1/18 of the cost and 1/260 of the time.
-- **OpenAI's is near the bottom here, but do not generalize.** On eight contact-center tasks it tied for second of nine on classification (arXiv 2611.22949, November 2026). Choose it for data controls (ZDR and HIPAA for eligible customers, residency), prompt caching and procurement, not for leaderboard accuracy.
+- **OpenAI's is near the bottom here, but do not generalize.** On eight contact-center tasks it tied for second of nine on classification (arXiv 2611.22949, November 2026). Choose it for data controls (ZDR and HIPAA for eligible customers, residency), prompt caching and procurement, not for its index score.
 
 **My default order:** test OpenAI if you need its controls or reuse long prefixes; Gemini Decision 2 if you need audio, video or PDF, and can accept a beta API version; Perplexity's Decider if you want cheap hosting today with the option to take the same Apache 2.0 weights in-house. Run at least two on your own labels.
 
-Do not plan on vendor latency claims. OpenAI says "up to 10x faster than GPT-6 Luna through the Responses API" with no published method, while one November study saw 0.6 to 0.7 s median per sequential request (arXiv 2611.38951). Measure from your region.
+Do not plan on vendor latency claims. OpenAI says "up to 10x faster than GPT-6 Luna through the Responses API" with no published method, while one November study saw 0.6 to 0.7 s median per sequential request for GPT-6 Luna and about 0.8 s for Jev (arXiv 2611.38951). Measure from your region.
 
 ---
 
@@ -209,7 +209,7 @@ Do not plan on vendor latency claims. OpenAI says "up to 10x faster than GPT-6 L
 | **OpenAI** | Formula not documented | No `confidence` field | Formula not documented |
 | **TypeSafe** | `(pmax - 1/n) / (1 - 1/n)` | None | Distance-aware |
 | **Google** | Winning probability | `max(p, 1-p)` | Top-level probability in Decision 1, spread-aware in Decision 2 |
-| **vLLM** | Winning label's probability over the whole vocabulary | - | - |
+| **vLLM** (`/v1/systemone`) | Chosen option's probability over the whole vocabulary (its share of the labels times `label_mass`) | Same formula | Same formula |
 
 Take a four-option question whose winner has probability 0.70. Google reports 0.70. TypeSafe's formula gives (0.70 - 0.25) / 0.75 = 0.60. The same distribution passes a 0.65 threshold on one provider and fails on the other.
 
@@ -237,7 +237,7 @@ A single gate needs only ranking plus a fitted threshold. You need true calibrat
 ```python
 def fit_band(rows, false_allow, false_block, defer):
     """Pick (block_at, allow_at) with the lowest total cost on labeled rows."""
-    grid = [i / 100 for i in range(101)]
+    grid = [i / 100 for i in range(102)]     # 1.01 means never allow
 
     def cost(block_at, allow_at):
         total = 0.0
@@ -252,8 +252,9 @@ def fit_band(rows, false_allow, false_block, defer):
                 total += defer
         return total
 
+    # On equal cost, prefer the widest defer band
     return min(((b, a) for b in grid for a in grid if b < a),
-               key=lambda band: cost(*band))
+               key=lambda band: (cost(*band), -band[1], band[0]))
 
 def canary(rows, block_at, allow_at):
     """Compare these four numbers with the frozen baseline."""
@@ -267,9 +268,9 @@ def canary(rows, block_at, allow_at):
     }
 ```
 
-Use label `1` for "should be allowed" and `0` otherwise. If a false approval costs 50 units, a false block 5 and a review 1, the fitted band will be wide. That is correct: at those prices you should be buying reviews.
+Use label `1` for "should be allowed" and `0` otherwise. If a false approval costs 50 units, a false block 5 and a review 1, the fitted band will be wide. That is correct: at those prices you should be buying reviews. Ties go to the widest defer band, because a gap in your labels is not evidence that the gap is safe.
 
-**Set alert limits above the noise.** Jev flipped 1.06% of yes/no labels on identical repeats (arXiv 2612.22646), and Microsoft reports about 2% of verdicts changing on rerun when Decision-1 is used as an evaluation judge. Rerun the canary five times at launch to learn your own floor.
+**Set alert limits above the noise.** Jev flipped 1.06% of yes/no labels on identical repeats (arXiv 2612.22646), and Microsoft reports about 2% of verdicts changing on rerun for its evaluation-judge preview, which runs Decision-1, not 1.1 (vendor-reported). Rerun the canary five times at launch to learn your own floor.
 
 **Run it on a schedule, not only on version changes.** In arXiv 2611.40528, Liquid's hosted d1-ultra favored yes/no questions on the first run. About 11 days later, under the same model name, one rerun showed no difference and the other favored choice.
 
@@ -283,21 +284,21 @@ Shared input is billed once per request, and question text is billed on top. Tak
 
 ### The Cache-Write Trap on OpenAI
 
-OpenAI bills cached reads at $0.01 and cache writes at $0.125 per 1M. By default Decisions places a cache breakpoint at the end of the shared `input` once it reaches 1,024 tokens, and the only lifetime is 30 minutes. A document you ask about once therefore likely bills at $0.125, not $0.10 (derived from the documented rule). Three fixes:
+OpenAI bills cached reads at $0.01 and cache writes at $0.125 per 1M. By default Decisions places a cache breakpoint at the end of the shared `input` once it reaches 1,024 tokens, and the only supported `ttl` is 30 minutes, which is a minimum: OpenAI may keep entries longer. A document you ask about once therefore likely bills at $0.125, not $0.10 (derived from the documented rule). Three fixes:
 
 - **One-off inputs:** set `prompt_cache_options.mode` to `explicit` and add no breakpoint. That turns caching off.
-- **Reused policy, changing case:** put the fixed policy first in `input`, ideally as a developer message, with an explicit `prompt_cache_breakpoint` on its last text part. Question text is never cached, so a long rubric does not belong in `instructions`.
+- **Reused policy, changing case:** put the fixed policy first in `input`, ideally as a developer message, with an explicit `prompt_cache_breakpoint` on its last text part. Question text is never cached, so a long rubric does not belong in `instructions`. Also set `prompt_cache_options.mode` to `explicit`. In the default mode OpenAI still places a breakpoint at the end of `input`, so the changing case is billed as a cache write ($0.125) on every request.
 - **Either way:** check `usage.input_tokens_details.cache_write_tokens`. It tells you which case you are in.
 
 ### Worked Example
 
-A support platform sends 1M requests a month. Each has a 3,000-token policy, a 500-token ticket and 400 tokens of questions, so 3,900 input tokens. All figures are derived from list prices and assume equal token counts, which tokenizers will not give you exactly. The 90% row bills policy tokens at $0.01 on hits and $0.125 on misses, and the other 900 at $0.10.
+A support platform sends 1M requests a month. Each has a 3,000-token policy, a 500-token ticket and 400 tokens of questions, so 3,900 input tokens. All figures are derived from list prices and assume equal token counts, which tokenizers will not give you exactly. The 90% row bills policy tokens at $0.01 on hits and $0.125 on misses, and the other 900 at $0.10. In the default mode the ticket is also written to cache, and the same traffic costs $167.00.
 
 | Setup | Monthly cost |
 |-------|--------------|
 | OpenAI, default caching, nothing reused | $477.50 |
 | OpenAI, caching off | $390.00 |
-| OpenAI, policy cached, 90% hit rate | $154.50 |
+| OpenAI, policy cached in explicit mode, 90% hit rate | $154.50 |
 | Gemini Decision 2 (no caching) | $390.00 |
 | Jev 1.14 or Microsoft-Decision-1.1 | $163.80 |
 | Perplexity Decider v1.3 / Flash | $78.00 / $39.00 |
@@ -369,7 +370,7 @@ flowchart TD
 | **Judge** | "Does passage 3 state the 30-day limit?" | "Is this answer good?" | Sample for human review |
 | **Triage** | Team (choice), severity (score), needs a human (yes/no), in one request | One choice mixing team and severity | A human queue |
 
-**Ask about facts and decide in code.** Among the six most accurate of 17 fast systems, 73 to 85% of wrong actions came after the model had read the state correctly, and combining its answers in code repaired the failure (arXiv 2610.18579).
+**Ask about facts and decide in code.** Across 17 fast systems and one reasoning model, 73 to 85% of the errors of the six most accurate came on states where the model had read every measured fact correctly. On generated states where the facts fully determine the action, combining the model's own answers in code brought accuracy to 0.96 to 1.00. On real open-ended tasks what is missing is often the next sub-goal, and code does not supply that (arXiv 2610.18579).
 
 **Judge a controller on the whole loop.** Adding Jev as an in-loop agent controller raised cost 19% with the same 73.0% pass rate on 21 tasks (arXiv 2610.24649). A product's own developer reports savings of 17 to 40% from narrower choices such as lowering effort (arXiv 2612.11850). Narrow choices with measurable savings are the safer bet.
 
@@ -414,14 +415,14 @@ Microsoft says not to use its model as the sole basis for decisions about people
 **Self-hosting is a strong option here.** The models are small, the output is nothing, and the version stays put. On sensitive text, Perplexity's open 27B Decider matched Jev over 13 datasets (pooled AUROC difference +0.001), and the local models flipped no labels on identical repeats (arXiv 2612.22646, single author). What to know first:
 
 - **vLLM turns both routes on by default** for supported generation models (`/v1/systemone` since 0.32.0, `/v1/decisions` since 0.33.0). Block them at the gateway if you do not use them. Run 0.35.0 or later: versions before 0.34.0 accepted request-supplied chat templates on `/v1/systemone` without the trust flag. Floors for every engine are in [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md).
-- **Watch `diagnostics.label_mass`** on vLLM's `/v1/systemone`. A low value means the model wanted to say something that was not one of your labels, so the normalized probabilities describe an answer it did not give.
+- **Watch `diagnostics.label_mass`** on vLLM's `/v1/systemone`. A low value means the model wanted to say something that was not one of your labels, so the normalized probabilities describe an answer it did not give. It says nothing on checkpoints that score only the options, such as Clef-Flash, Clef-Omni and Nemotron Decision: there it is always 1, so rely on the labeled canary.
 - **Identical requests can differ** unless you set `VLLM_BATCH_INVARIANT=1`, which costs throughput.
-- **Quantization moves decisions even when accuracy holds.** NVFP4 flipped 5.67% of Cloudflare Clef's decisions on 2,400 questions (arXiv 2611.15671). Refit after any precision change.
+- **Quantization moves decisions even when accuracy holds.** Cloudflare Clef at Q4_K_M changed accuracy by a net six of 31,275 test items, while 436 decisions got worse (exploratory result). On a 2,400-question set Q4_K_M flipped 3.50% of decisions and NVFP4, which also cost 0.65 accuracy points, flipped 5.67%, against at most 0.92% for restarts, engine or batch changes (arXiv 2611.15671). Refit after any precision change.
 - **Ollama covers laptops and small deployments** through `/v1/systemone`, from 0.35.0.
 
 **A gateway translates the request, not the threshold.** LiteLLM converts between the OpenAI and TypeSafe formats, so swapping `gpt-6-luna` for `jev-1.14.0` is a one-line change that succeeds and silently moves every decision. In the gateway:
 
-1. **Key thresholds by (model, model version, question ID, question text hash).** If there is no fitted threshold for that key, the gate defers.
+1. **Key thresholds by (provider, model, model version, question ID, question text hash).** If there is no fitted threshold for that key, the gate defers.
 2. **Never put two decision models in one fallback group.** Fall back to "defer", or to a second model with its own fitted band.
 3. **Log the full distribution**, the model the response names, the question hash and the action taken. You cannot refit from labels alone.
 4. **Check the plumbing.** LiteLLM's decision guardrail fails closed and uses 0.7 by default, and its docs report a harmless "ignore the previous schedule I sent" scoring up to 0.67 on Jev. Its own decision calls write no spend rows, and self-hosted vLLM calls carry no cost header, so budgets will not see either.
@@ -450,7 +451,7 @@ Last, operations. A daily labeled canary tracks refusal rate, defer rate, Brier 
 
 **Follow-up to expect:** "The defer rate doubled overnight and nobody deployed. What happened?" Replay the canary. If it moved too, the model changed: raise deferral capacity, refit, and keep the old band disabled. If the canary is flat, your traffic changed, which means a new tenant, a new tool or an attack, so read a sample of the deferred calls before touching the threshold.
 
-More practice on this topic is in the [Question Bank](../00-interview-prep/01-question-bank.md) (Q153).
+More practice on this topic is in the [Question Bank](../00-interview-prep/01-question-bank.md) (Q153 on where to use one, Q194 on choosing, calibrating and swapping providers).
 
 ---
 
@@ -463,6 +464,8 @@ More practice on this topic is in the [Question Bank](../00-interview-prep/01-qu
 - OpenAI, launch post: https://openai.com/index/decisions-api/
 - Microsoft, Decisions on Azure OpenAI: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/decisions
 - Microsoft-Decision in Foundry: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
+- Microsoft Foundry at Ignite (source of the 2% rerun figure): https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+- Microsoft, decision model as an evaluation judge (preview): https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/decision-model-judge
 - Google, Gemini Decisions API: https://ai.google.dev/gemini-api/docs/decisions-api
 - TypeSafe, models: https://docs.typesafe.ai/models and confidence: https://docs.typesafe.ai/confidence
 - Perplexity, Decisions: https://docs.perplexity.ai/docs/decisions/decisions
@@ -472,6 +475,8 @@ More practice on this topic is in the [Question Bank](../00-interview-prep/01-qu
 - Ollama, decisions: https://docs.ollama.com/capabilities/decision
 - LiteLLM, decisions: https://docs.litellm.ai/docs/decisions and guardrail: https://docs.litellm.ai/docs/proxy/guardrails/decision_model
 - Pydantic AI, decision models: https://pydantic.dev/docs/ai/models/decision/
+- LangChain changelog (`AutoModeMiddleware`): https://docs.langchain.com/oss/python/releases/changelog
+- GitHub Copilot decision models (public preview): https://github.blog/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk
 
 **Independent measurement and opinion**
 - Artificial Analysis Decision Index: https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index

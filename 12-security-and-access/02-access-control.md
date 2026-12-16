@@ -83,17 +83,18 @@ class APIKeyAuthenticator:
 
 ```python
 class JWTAuthenticator:
-    def __init__(self, public_key: str):
+    def __init__(self, public_key: str, algorithms: list[str]):
         self.public_key = public_key
+        self.algorithms = algorithms  # from config, e.g. ["RS256"]
     
     async def authenticate(self, token: str) -> AuthResult:
-        # Pin the algorithm list, but load it from config: post-quantum
-        # migration will change it
+        # Pinned list from config, never from the token header:
+        # post-quantum migration will change it
         try:
             payload = jwt.decode(
                 token,
                 self.public_key,
-                algorithms=["RS256"],
+                algorithms=self.algorithms,
                 audience="llm-api"
             )
             
@@ -117,7 +118,7 @@ class JWTAuthenticator:
 | Network position as identity | GPUStack sat behind a same-host reverse proxy, so every request looked like loopback and was promoted to administrator (CVE-2026-102895, known exploited) | Never grant a role because a request came from localhost |
 | A user-editable claim as identity | LiteLLM's SSO and JWT email fallback could sign in as another user when the identity provider lets people choose their email (CVE-2026-93355) | Key accounts on issuer plus subject, not on email |
 | A missing claim as a value | FastMCP tokens with no subject shared one session state (GHSA-g3qv-ccc3-7v63) | A missing identity claim is an error, never an empty match |
-| Trusting a parser after the signature check | orjson's `loads` bug let one request change what another parsed to; the researchers' example turns `admin: false` into `admin: true` on a validly signed JWT payload | The signature covers bytes, so the parser is part of your auth boundary (see [Patching the AI Stack](03-patching-and-secure-defaults.md)) |
+| Trusting a parser after the signature check | orjson's `loads` bug lets attacker-chosen key names collide with cached ones; in the researchers' example, a key name in the user's own JWT turns `admin: false` into `admin: true` while the signature stays valid | The signature covers bytes, so the parser is part of your auth boundary (see [Patching the AI Stack](03-patching-and-secure-defaults.md)) |
 
 ### Workload Identity Instead of Static Keys
 

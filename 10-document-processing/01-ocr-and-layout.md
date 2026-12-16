@@ -121,7 +121,7 @@ Frontier rows assume about 1.7K input tokens (page image plus prompt) and 800 ou
 
 | Option | Use Case | Throughput | Cost (1K pages) |
 |--------|----------|------------|-----------------|
-| **Self-hosted parsing VLM** (MinerU, PaddleOCR-VL, Nemotron 3.5 Parse, DeepSeek-OCR 2) | PII-sensitive, on-prem, high volume | Varies by model; for scale, jina-ocr-v1 reports 2.57 pages/s on one A100 at concurrency 32 (vendor-reported) | GPU $/hr ÷ (pages/s x 3.6); about $0.22 at $2/GPU-hr and 2.5 pages/s, at full utilization |
+| **Self-hosted parsing VLM** (MinerU, PaddleOCR-VL, Nemotron 3.5 Parse, DeepSeek-OCR 2) | PII-sensitive, on-prem, high volume | Varies by model; for scale, jina-ocr-v1 reports 2.57 pages/s on one A100 at concurrency 32 (vendor-reported) | GPU $/hr ÷ (pages/s x 3.6); about $0.36 at $3.20/GPU-hr (Silicon Data H100 index, December 15, 2026) and 2.5 pages/s, at full utilization |
 | **Cohere Parse API** | Managed specialist parser | 4.5 pages/s per GPU; 36 pages/s per 8xH100 node (vendor-reported) | $1.50 |
 | **Mistral OCR 4.1 API** | Managed specialist parser | Not published | $4 ($0.40 cached) |
 | **DeepSeek OCR API** | Lowest managed price, where residency allows | Not published | $0.225 |

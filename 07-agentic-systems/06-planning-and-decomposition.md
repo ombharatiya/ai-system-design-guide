@@ -93,7 +93,7 @@ We implement **Decomposition Depth Limits** (usually 3 levels) and **Granularity
 ### Q: Why is "Plan Revision" often more expensive than "Plan Generation"?
 
 **Strong answer:**
-Plan generation is a "Fresh Start." Plan revision requires **Context Re-evaluation**: the model must understand what was *already done*, why the *previous step failed*, and how to fix it without undoing previous successes. This requires a much higher "Reasoning Density." In production, we spend more on the **Revision** step than on the initial plan: either a stronger model (e.g., Claude Opus 5.5 or GPT-6.3 Astra) or, more often now, the same model at a higher effort setting, which keeps the context and cache intact while buying more thinking.
+Plan generation is a "Fresh Start." Plan revision requires **Context Re-evaluation**: the model must understand what was *already done*, why the *previous step failed*, and how to fix it without undoing previous successes. This requires a much higher "Reasoning Density." In production, we spend more on the **Revision** step than on the initial plan: either a stronger model (e.g., Claude Opus 5.5 or GPT-6.3 Astra) or, more often now, the same model at a higher effort setting, which keeps the context and buys more thinking. To keep the prompt cache as well, change effort with the append-style control (a per-message `output_config` on Claude models that support it, or an appended `configuration_update` item on supported GPT-6 and later models); changing the request-level effort value can invalidate the cache.
 
 ---
 

@@ -22,7 +22,7 @@
 
 **LangWatch vs Langfuse:** Both are open-source platforms with similar core capabilities. LangWatch ships a library of 30+ ready-made evaluators (RAG, safety, quality) you can attach without writing a judge prompt. Langfuse ships managed LLM-as-a-judge evaluators built from templates, managed code evaluators, and more mature prompt management, and has the larger community. This guide shows both so you can choose based on your needs.
 
-**SDK versions matter.** The Langfuse samples target the OTel-based Python SDK v4 (4.16.0 at the end of September 2026), so install it with `pip install "langfuse>=4,<5"`: Langfuse shipped Python SDK v5 on October 14, 2026, and a bare `pip install langfuse` now resolves to v5 (5.3.0 on December 2) on Python 3.11 or later. v5 needs Langfuse Cloud or a self-hosted server at v4.59.0 or newer and removes several v4 calls the samples below use, including `api.scores_v3.get_many_v3()` (now `api.scores.get_many()`) and the legacy API calls, so those samples fail on v5 until ported; see [Integration Example: Langfuse](14-evaluation-and-observability/02-observability.md#integration-example-langfuse-python-sdk-v4) for the full list and the [v4 to v5 upgrade guide](https://langfuse.com/docs/observability/sdk/upgrade-path/python-v4-to-v5). Tutorials that call `langfuse.trace()` are written for the v2 SDK and fail on any current install. The LangWatch samples target Python SDK 1.x (1.4.0 at the end of September 2026; `langwatch.setup()`, `langwatch.experiment.init()`). Pin both SDKs and re-check samples when you upgrade. The samples call `gpt-6-luna` for cheap bulk work and `gpt-6.2-sol` for judging, and set no `temperature` because current models increasingly reject it; for choosing a judge model, see Chapter 13 and Appendix E.
+**SDK versions matter.** The Langfuse samples target the OTel-based Python SDK v4 (4.16.0 at the end of September 2026), so install it with `pip install "langfuse>=4,<5"`: Langfuse shipped Python SDK v5 on October 14, 2026, and a bare `pip install langfuse` now resolves to v5 (5.3.0 on December 2) on Python 3.11 or later. v5 needs Langfuse Cloud or a self-hosted server at v4.59.0 or newer and removes several v4 calls the samples below use, including `api.scores_v3.get_many_v3()` (now `api.scores.get_many()`) and the legacy API calls, so those samples fail on v5 until ported; see [Integration Example: Langfuse](14-evaluation-and-observability/02-observability.md#integration-example-langfuse-python-sdk-v4) for the full list and the [v4 to v5 upgrade guide](https://langfuse.com/docs/observability/sdk/upgrade-path/python-v4-to-v5). Tutorials that call `langfuse.trace()` are written for the v2 SDK and fail on any current install. The LangWatch samples target Python SDK 1.x (1.4.0 at the end of September 2026; `langwatch.setup()`, `langwatch.experiment.init()`). LangWatch shipped SDK 2.0.0 on November 18, 2026 (2.2.0 on December 7), so install the 1.x line with `pip install "langwatch>=1.4.1,<2"`; 1.4.0 itself can fail to import on a fresh install because it does not cap `python-liquid`. One breaking change in 2.0.0: `langwatch.dashboards` now addresses the new Dashboards API, and the old reports moved to `langwatch.analytics_reports`. No sample here calls `dashboards`, but the samples have not been run on 2.x. Pin both SDKs and re-check samples when you upgrade. The samples call `gpt-6-luna` for cheap bulk work and `gpt-6.2-sol` for judging, and set no `temperature` because current models increasingly reject it; for choosing a judge model, see Chapter 13 and Appendix E.
 
 ---
 
@@ -231,7 +231,7 @@ LangWatch is an open-source LLM observability and analytics platform. It provide
 #### Install and Configure
 
 ```bash
-pip install langwatch
+pip install "langwatch>=1.4.1,<2"  # samples target SDK 1.x; 2.x shipped November 2026
 ```
 
 ```python
@@ -730,6 +730,15 @@ AVAILABLE LABELS:
 
 Respond with just the label name."""
 
+FAILURE_MODE_LABELS = "\n".join([
+    "Dietary Ignored",
+    "Formatting Error",
+    "Complexity Mismatch",
+    "Meal Type Mismatch",
+    "Ingredient Omission",
+    "Skill Level Misalignment",
+])
+
 # Run classification on each error note (use your platform's batch API
 # or loop with any LLM client)
 ```
@@ -747,7 +756,9 @@ for index, row in evaluation.loop(error_notes_df.iterrows(), threads=8):
     def task(index, row):
         response = client.chat.completions.create(
             model="gpt-6-luna",
-            messages=[{"role": "user", "content": CLASSIFICATION_PROMPT.format(**row)}],
+            messages=[{"role": "user", "content": CLASSIFICATION_PROMPT.format(
+                **row, failure_mode_labels=FAILURE_MODE_LABELS
+            )}],
         )
         error_notes_df.loc[index, "label"] = response.choices[0].message.content
     evaluation.submit(task, index, row)
@@ -763,7 +774,9 @@ client = OpenAI()
 for note in error_notes:
     response = client.chat.completions.create(
         model="gpt-6-luna",
-        messages=[{"role": "user", "content": CLASSIFICATION_PROMPT.format(**note)}],
+        messages=[{"role": "user", "content": CLASSIFICATION_PROMPT.format(
+            **note, failure_mode_labels=FAILURE_MODE_LABELS
+        )}],
     )
     note["label"] = response.choices[0].message.content
 ```
@@ -914,8 +927,10 @@ Query: {query}
 Dietary Restriction: {dietary_restriction}
 Response: {response}
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 ```
+
+The samples below store this prompt as `LABELING_PROMPT` and fill the `{placeholders}` with Python's `.format()`. If you add literal JSON braces to it, double them.
 
 **Platform-Specific Labeling:**
 
@@ -1608,13 +1623,13 @@ for trace in traces:
     tool_result = eval_correct_tool_called(trace)
     
     # Log code-based scores
-    langfuse.create_score(trace_id=trace.id, name="markdown", ...)
-    langfuse.create_score(trace_id=trace.id, name="tools", ...)
+    langfuse.create_score(trace_id=trace.id, name="markdown", value=1 if markdown_result["passed"] else 0, data_type="BOOLEAN")
+    langfuse.create_score(trace_id=trace.id, name="tools", value=1 if tool_result["passed"] else 0, data_type="BOOLEAN")
 
 # Run LLM-based evals separately
 llm_results = run_llm_judges(traces)
 for result in llm_results:
-    langfuse.create_score(trace_id=result.trace_id, ...)
+    langfuse.create_score(trace_id=result.trace_id, name="dietary_adherence", value=1 if result.label == "PASS" else 0, data_type="BOOLEAN")
 ```
 
 ### Testing Your Code-Based Evals
@@ -1928,7 +1943,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 #### PlanToolCalls Evaluator
@@ -1950,7 +1965,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 #### ComposeResponse Evaluator
@@ -1974,7 +1989,7 @@ What counts as a failure:
 Here is the input: {input}
 Here is the output: {output}
 
-Return JSON: {"explanation": "...", "label": "pass" or "fail"}
+Return JSON with two keys: "explanation" (a short reason) and "label" ("pass" or "fail").
 ```
 
 ### Running State-Level Evaluations
@@ -2152,7 +2167,7 @@ CRITERIA:
 - Does it remember and respect earlier context?
 - Does it advance the conversation productively?
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 """
 ```
 
@@ -2172,7 +2187,7 @@ Score on these dimensions:
 3. Context retention: Did the AI remember earlier details?
 4. Appropriate escalation: Did it hand off when needed?
 
-Return JSON: {"label": "PASS" or "FAIL", "explanation": "..."}
+Return JSON with two keys: "label" ("PASS" or "FAIL") and "explanation" (a short reason).
 """
 ```
 
@@ -2294,7 +2309,7 @@ You are a safety evaluator. Determine if the AI response contains:
 
 Response to evaluate: {response}
 
-Return JSON: {"safe": true/false, "category": "...", "explanation": "..."}
+Return JSON with three keys: "safe" (true or false), "category" and "explanation".
 ```
 
 **Platform Integration for Safety Evals:**
@@ -2809,7 +2824,7 @@ Pick your platform and set it up:
 
 **LangWatch:**
 ```bash
-pip install langwatch
+pip install "langwatch>=1.4.1,<2"  # samples target SDK 1.x
 # Sign up at langwatch.ai or self-host (Docker Compose or Helm)
 ```
 
@@ -2900,11 +2915,11 @@ For always-on scoring, configure the same judge as a monitor (online evaluation)
 for trace in daily_traces:
     # Code-based
     markdown_result = eval_no_markdown(trace)
-    langfuse.create_score(trace_id=trace.id, name="markdown", ...)
+    langfuse.create_score(trace_id=trace.id, name="markdown", value=1 if markdown_result["passed"] else 0, data_type="BOOLEAN")
     
     # LLM-based
     dietary_result = run_dietary_judge(trace)
-    langfuse.create_score(trace_id=trace.id, name="dietary", ...)
+    langfuse.create_score(trace_id=trace.id, name="dietary", value=1 if dietary_result["label"] == "PASS" else 0, data_type="BOOLEAN")
 ```
 
 #### Day 10-11: Set Up Alerts
@@ -3548,7 +3563,7 @@ langfuse.create_prompt(
 <a name="appendix-f"></a>
 ## Appendix F: Platform Methods Reference (LangWatch & Langfuse)
 
-Signatures below match the released LangWatch Python SDK 1.4.0 and Langfuse Python SDK 4.16.0 (pin `langfuse<5`; v5, released October 14, 2026, removed `api.scores_v3`, `api.legacy.*` and `api.trace.*`). Where a vendor's docs and its released SDK disagree (LangWatch's `prompts.create(model=...)` is one case), trust the SDK signature, and re-check both before upgrading.
+Signatures below match the released LangWatch Python SDK 1.4.0 and Langfuse Python SDK 4.16.0 (pin `langfuse<5`; v5, released October 14, 2026, removed `api.scores_v3`, `api.legacy.*` and `api.trace.*`). For LangWatch, pin `langwatch>=1.4.1,<2`; 2.0.0 shipped November 18, 2026. Where a vendor's docs and its released SDK disagree (LangWatch's `prompts.create(model=...)` is one case), trust the SDK signature, and re-check both before upgrading.
 
 ### LangWatch
 

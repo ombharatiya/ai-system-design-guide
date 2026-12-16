@@ -156,7 +156,7 @@ Refusals that arrive before any output in the `bio`, `frontier_llm`, and `reason
 
 **When to stay:** only while a harness still depends on behavior 5.2 removed, such as the older `computer_20251124` tool. Claude Code 2.1.345 and later also falls back to it when Fable 5.2 refuses a cryptography message.
 
-**Provenance applies across the line.** Anthropic's statistical text watermark shipped with Fable 5.1 and reached older models in two steps: Mythos 5, Opus 4.7, and Sonnet 4.6 on November 3, then Opus 4.6, Opus 4.5, and Haiku 4.5 on November 16, on supported platforms only. Text generated with a non-default `temperature`, `top_p`, or `top_k` may carry no mark, so check model and sampling settings before relying on vendor marking for disclosure duties. Media retrieved through the Files API carries signed C2PA Content Credentials.
+**Provenance applies across the line.** Anthropic's statistical text watermark shipped with Fable 5.1 and reached older models in two steps: Mythos 5, Opus 4.7, and Sonnet 4.6 on November 3, then Opus 4.6, Opus 4.5, Sonnet 4.5, and Haiku 4.5 on November 16, on supported platforms only. Text generated with a non-default `temperature`, `top_p`, or `top_k` may carry no mark, so check model and sampling settings before relying on vendor marking for disclosure duties. Media retrieved through the Files API carries signed C2PA Content Credentials.
 
 ### Claude 5.5 / 5.1 Migration Checklist
 
@@ -203,7 +203,7 @@ Still Active on the Claude API with no deprecation notice as of December 16. Its
 | Model ID | `claude-opus-5` |
 | Context Window | 1M tokens (default and max; 128K max output) |
 | Input / Output Cost | $5.00 / $25.00 per 1M (unchanged from Opus 4.8) |
-| Fast mode | $10.00 / $50.00 per 1M, about 2.5x faster |
+| Fast mode | $10.00 / $50.00 per 1M, about 2.5x faster (research preview) |
 | Benchmarks | SWE-Bench Pro v2 (Scale, September 22): 99.4% on the saturated public split and 81.6% (222/272) on the private set, the top private score Scale published. OSWorld 2.1 official board (updated December 1): 44.33 binary / 77.67 partial at max, still the best single-model entry |
 | Released | July 24, 2026 (Claude API, Claude Code, Claude Cowork; new default on Claude Max) |
 
@@ -983,7 +983,7 @@ Artificial Analysis Intelligence Index v5.0.2, read December 16, 2026: best publ
 | DeepSeek-R1 | 671B (MoE) | 128K | Reasoning | Matched o1 on math/code; first open-source reasoning model. |
 | DeepSeek-R1-Distill | 7B to 70B | - | Reasoning | Distilled to smaller models; cost-efficient reasoning. |
 
-**Key December 2026 context:** DeepSeek's prices depend on the clock. Peak is 01:00-04:00 and 06:00-10:00 UTC on weekdays, excluding Chinese public holidays; everything else, including weekends, is half price. At peak, `deepseek-flash` output ($1.20) sits well above GPT-6 Luna's $0.50 and Muse Ember 1.1's $0.35, so cache-friendly batch work scheduled off-peak is where DeepSeek still wins on cost (cache hits are about 98% off).
+**Key December 2026 context:** DeepSeek's prices depend on the clock. Peak is 01:00-04:00 and 06:00-10:00 UTC on weekdays, excluding Chinese public holidays; everything else, including weekends, is half price. At peak, `deepseek-flash` output ($1.20) sits well above GPT-6 Luna's $0.50 and Muse Ember 1.1's $0.35. Off-peak ($0.15 in, $0.003 cached, $0.60 out) it still costs more than Muse Ember on every line, and on prompts up to 272K tokens it beats Luna only on cached input ($0.003 vs $0.01). Schedule DeepSeek work off-peak to halve its bill, but choose it for the MIT weights, not for the lowest price.
 
 **The API name does not pin a build.** `deepseek-flash` changed models on October 17 and again on December 14, both announced in the changelog, with prices and calling method unchanged. The second swap moved the AA score by 8 points across index versions, which is good news you still did not test. Self-host the dated weights or use a host that names the build, and alert when an endpoint starts serving something else.
 
@@ -1034,7 +1034,7 @@ Read the LICENSE file for each checkpoint, not the family name: within one famil
 | Mistral 3 (14B/8B/3B) | 3B to 14B | - | Unified family: multilingual, multimodal, Apache 2.0. |
 | Mixtral 8x22B | 141B (MoE) | - | Previous gen; still viable for throughput. |
 
-Large 4's license is the strictest in this chapter for anyone selling inference: Medium 3.5's cap bites only above US$20M monthly revenue, while Large 4 needs a separate deal for any MaaS business.
+For anyone selling inference, Large 4's license and Qwen Community License 1.0 (Qwen3.8-Flash-Next) are the strictest in this chapter: Medium 3.5's cap bites only above US$20M monthly revenue, while these two need a separate deal for any MaaS business, whatever its revenue.
 
 **Codestral 25.08 retires December 31, 2026, on one month's notice and with no named replacement.** It is the only non-retired model in Mistral's own docs that lists fill-in-the-middle, so autocomplete built on Mistral's API needs a new model in two weeks. Google Cloud still lists `codestral-2` as GA. La Plateforme also serves Z.ai's GLM-5.4 (GA there December 2, $1.40 / $4.40, EU inference 10% extra), so Europe's leading "sovereign" provider resells a Chinese model. Provenance and hosting jurisdiction are separate questions.
 
@@ -1349,7 +1349,7 @@ Static decision trees are being replaced by **Semantic Routers**:
 - **Effort is part of the route.** GPT-6.3 Astra at `medium` matches GPT-6.2 Sol at `max` on AA score and cost, in about a fifth of the time, and Terra at `max` costs as much per task as Sol while scoring lower. Route to (model, effort) pairs, and compare them on cost per task.
 - **Prompt length is a price input.** Claude Haiku 5.5 bills the whole request at 5x once the prompt passes 100K tokens (cache reads count), OpenAI bills it at long-context rates above 272K input, xAI doubles every token once a prompt reaches 200K, and the other Claude 4.6-and-later models and Gemini 4 stay flat. Measure prompt length with the target model's tokenizer and route long prompts by price, not just by window size.
 - **Speed is a tier, not a model.** OpenAI Fast (2x) and Ultrafast (3x on GPT-6.2 through February 28, 2027, 6x on GPT-6 Astra and GPT-6.1 Sol, none on GPT-6.3), Claude fast mode ($8/$40 on Opus 5.5, $16/$80 on Fable 5.2), and Gemini Priority (1.8x) mean a latency SLO maps to a tier per route.
-- **Conversation state is model-bound, and now on both sides.** No other model can read Fable 5.2's thinking blocks, so stepping down mid-conversation loses them while escalating up to it keeps them. On GPT-6.2 and later, editing earlier turns or changing to certain models drops reasoning items. Switch at task boundaries and keep history append-only.
+- **Conversation state is model-bound, and now on both sides.** No other model except Mythos 5.2 can read Fable 5.2's thinking blocks, so stepping down mid-conversation loses them while escalating up to it keeps them. On GPT-6.2 and later, editing earlier turns or changing to certain models drops reasoning items. Switch at task boundaries and keep history append-only.
 - **Safety refusals are routing events.** Fable 5.2 refusals come back as HTTP 200 with `stop_reason: "refusal"`; handle them with `fallbacks: "default"` or your own retry, and remember that benchmark scores labeled "with fallback" already include that routing.
 - **IDs do not pin behavior.** Google now answers `gemini-2.5-pro` with 3.8 Flash, `gemini-2.5-flash` with 3.5 Flash-Lite, and `gemini-4-argon` with Carbon; `deepseek-flash` has changed builds twice since October; and Codex moved its default from a $2/$10 model to an $8/$40 one in a point release. Verify the served model, alert on changes, and rerun evals on vendor changelog events.
 - **Failover needs a ramp.** xAI (since December 14) and Meta return 429s on sharp traffic increases even under your nominal quota, so keep secondaries warm instead of shifting all traffic at once.
@@ -1368,7 +1368,7 @@ Enterprises must comply with GDPR (EU), DPDPA (India), Saudi Arabia PDPL, and se
 | **Azure Government/Sovereign** | Microsoft | Dedicated infra in 40+ regions; approved for US Gov/EU NIS2 |
 | **AWS Sovereign Cloud** | Amazon | Physically isolated VPCs; GDPR-safe EU regions |
 | **Google Distributed Cloud** | Google | Air-gapped on-prem Gemini deployment |
-| **Residency-pinned API endpoints** | Anthropic (`inference_geo: "us"`, 1.1x on Claude 4.6 and later, stacking on Haiku 5.5's over-100K prices), OpenAI (regional endpoints, +10% for models released from March 5, 2026), Bedrock and Google Cloud regional Claude, Bedrock in-Region GPT-6 and GPT-6.3 Astra, Mistral EU, Gemini 4 on non-global Vertex AI endpoints (each about +10%). On Google Cloud (Google managed), regional endpoints serve Claude Sonnet 4.6 and earlier only; Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.1 need the global endpoint or the `us` or `eu` multi-region endpoints (10% over global), so residency there is geography-level, not single-region | Residency without self-hosting, priced as a published line item |
+| **Residency-pinned API endpoints** | Anthropic (`inference_geo: "us"`, 1.1x on Claude 4.6 and later, stacking on Haiku 5.5's over-100K prices), OpenAI (regional endpoints, +10% for models released from March 5, 2026), Bedrock and Google Cloud regional Claude, Bedrock in-Region GPT-6 and GPT-6.3 Astra, Mistral EU, Gemini 4 on non-global Vertex AI endpoints (each about +10%). On Google Cloud (Google managed), regional endpoints serve Claude Sonnet 4.6 and earlier only; newer models, including Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.2, need the global endpoint or the `us` or `eu` multi-region endpoints (10% over global), so residency there is geography-level, not single-region | Residency without self-hosting, priced as a published line item |
 | **Frontier models on your premises** | Claude (Opus, Sonnet, Haiku, and Fable through the Bedrock APIs) and OpenAI models on AWS AI Factories, both announced December 2026 | Inference inside your own data center without open weights; no OpenAI price or date given |
 | **Private Llama 4 / 3.3** | Meta (self-host) | Maximum data sovereignty; open weights (Llama 4 MoE or 3.3 dense) |
 | **Permissive open weights (self-host)** | DeepSeek V4.1-Flash-1214, Z.ai GLM-5.3-Flash, Xiaomi MiMo-V2.6, Qwen4-35B-A3B; US origin: Inkling 2 Small, IBM Granite 4.2; EU origin: Aleph Alpha Bienenelfe 1.1 | MIT or Apache 2.0 weights; no data leaves your infra |

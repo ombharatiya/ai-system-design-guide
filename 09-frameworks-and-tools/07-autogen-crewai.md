@@ -133,7 +133,7 @@ workflow = (
 
 ## The Agent SDK Landscape
 
-Every major AI lab now ships its own agent framework. The pattern across them in Q3 2026: harness-first APIs, durable state, and sandboxed code execution as built-ins.
+Every major AI lab now ships its own agent framework. The pattern across them in late 2026: harness-first APIs, durable state, and sandboxed code execution as built-ins.
 
 ### Claude Agent SDK (Anthropic)
 

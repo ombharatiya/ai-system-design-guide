@@ -50,7 +50,7 @@ flowchart TD
     C -->|No| D{Can an untrusted or<br/>low-privilege caller reach it?}
     D -->|No, tested| P3[P3: next scheduled rebuild]
     D -->|Yes| E{Code, secrets or<br/>cross-tenant data?}
-    E -->|Yes| P1[P1: contain within a day]
+    E -->|Yes| P1[P1: contain within<br/>12 to 24 hours]
     E -->|Availability only| P2[P2: cap inputs,<br/>then upgrade]
     P0 --> F{Is the release enough?}
     P1 --> F
@@ -60,18 +60,20 @@ flowchart TD
     F -->|No fixed release| H[Isolate, log an exception<br/>with an expiry date]
 ```
 
-AI-stack entries in the CISA feed released December 15, 2026:
+Selected AI-stack entries that CISA added from September to December 2026 (feed released December 15):
 
 | Listed | Product | Bug | Beyond upgrading |
 |---|---|---|---|
 | Sep 2 | LiteLLM, CVE-2026-59822 | MCP endpoint accepted any bearer token | Review MCP calls made through the proxy |
-| Nov 9 | GPUStack, CVE-2026-102895 (9.8) | Behind a same-host reverse proxy, every request looked like loopback and became administrator | Take 2.3.1, not the first fix 2.2.0: it closes another critical |
-| Nov 18 | LiteLLM, CVE-2026-40217 (8.8) | Sandbox escape in `POST /guardrails/test_custom_code`; needs a proxy-admin credential by default | Block the route, shorten the admin list |
+| Nov 9 | GPUStack, CVE-2026-102895 (9.8) | Requests that looked like loopback became administrator, either through a same-host reverse proxy or with a forged `X-GPUStack-Real-IP` header | To contain, set `force_auth_localhost=true` and strip that header at the edge. Take 2.3.1, not the first fix 2.2.0: it closes another critical. Look for API keys an attacker minted |
+| Nov 18 | LiteLLM, CVE-2026-40217 (8.8 under CVSS v3.1 in the CVE record, 5.9 under CVSS v4 in the vendor advisory) | Sandbox escape in `POST /guardrails/test_custom_code`; needs a proxy-admin credential by default | Block the route, shorten the admin list |
 | Nov 23 | MONAI Label, CVE-2026-133968 | Unauthenticated path traversal that can lead to code execution | Take annotation servers off shared networks |
 | Dec 4 | Azure API Management Classic, CVE-2026-139934 | Unauthenticated admin operations, secrets management included | CISA says to rotate credentials and secrets too |
 | Dec 9 | F5 AI Guardrails and AI Red Team, CVE-2026-144435 | Server-side request forgery (SSRF); needs high-level admin access and a non-default setting | Turn off `CAI_MODERATOR_ALLOW_WORKFLOW_PRIVATE_URL` |
 
-None of the vLLM, SGLang, Milvus or FastMCP bugs in this chapter was listed. So the December order was: exploited control planes, then bugs that give an untrusted caller code, secrets or another tenant's data, then engine denial of service.
+This is not the full list. The same feed holds Starlette (CVE-2026-48710, September 2), the web framework under FastAPI, and older entries that still count: MLflow (CVE-2026-64849, fixed in 3.15.0), Ray (CVE-2025-62593, fixed in 2.52.0), several Langflow bugs, n8n, Marimo, and two earlier LiteLLM bugs (CVE-2026-42208 and CVE-2026-42271). Search it for every product you run.
+
+The vendor rates one of these exploited bugs only Moderate, which is why CVSS does not set the order. None of the vLLM, SGLang, Milvus or FastMCP bugs in this chapter was listed. So the December order was: exploited control planes, then bugs that give an untrusted caller code, secrets or another tenant's data, then engine denial of service.
 
 KEV has a blind spot. It lists CVE IDs, and some AI advisories never get one: two high-rated FastMCP token bugs from December have only GitHub IDs. Feed both sources into triage. Absence from KEV lowers urgency; it never closes a ticket.
 
@@ -91,12 +93,12 @@ A floor is the oldest version we would accept where untrusted input can arrive. 
 | TensorRT-LLM; Ollama | 1.3.0; 0.35.0 | Never expose Ollama's `/api/pull` |
 | Triton | 26.05 | Two unauthenticated remote denial-of-service bugs in every release through 26.04 |
 | NVIDIA data center driver | 580.196.11, 595.112.13 or 620.70.10 | "580 or newer" satisfies CUDA 13, not security. Shared-GPU container hosts are the exposed case |
-| Ray | 2.57.0, prefer 2.61.0 | 2.61.0 turns on token authentication |
+| Ray | 2.57.0, prefer 2.61.0 | 2.61.0 turns on token authentication, **except under KubeRay 1.8.0+, which turns it off unless you set `authOptions`** |
 | Milvus | 3.0.7, or 2.6.28 on 2.6 | **Plus a setting** |
 | Qdrant; pgvector | 1.20.4; 0.8.7 | pgvector 1.0.0 lists no security fix and drops Postgres 13 and 14: a migration, not a patch |
 | MLflow | 3.18.0 | **Plus a setting** |
 | Phoenix; Docling | 23.0.0; 2.154.0 | Sandbox Docling as well |
-| MCP SDKs | Python 1.30.0 or 2.2.0; TypeScript `server` 2.3.0 or `sdk` 1.32.0 | **Plus settings** |
+| MCP SDKs | Python 1.30.0 or 2.2.0; TypeScript v2 `server` 2.3.0, `client` 2.3.0 and `express` 2.0.2, or v1 `sdk` 1.32.0 | **Plus settings** |
 | FastMCP | 3.4.16 or 4.2.10 | 2.x never got the token-forwarding fix |
 | MCP reference servers | `mcp-server-git` 2026.12.5, `server-filesystem` 2.4.2, `mcp-server-fetch` 2026.12.11 | `--repository` is not a sandbox |
 | Pydantic AI; CrewAI | 2.80.0 or 1.107.12, harness 0.80.0; 1.15.44 | Agent frameworks get the engine's SLA |
@@ -118,28 +120,40 @@ These upgrades do nothing by default, or half the job. The scanner turns green a
 | Milvus (GHSA-v48h-wg8v-4qxq, 9.8) | `common.security.adminAuthEnabled` (3.0.3 and later) or `common.security.managementMetricsOnly` (2.6.25 and later); both default to `false`. Block port 9091 | Anyone who reaches 9091 on MixCoord or standalone can turn authentication off and change superusers |
 | SGLang 1.0.0 | `--admin-api-key` to use admin routes at all; `SGLANG_ZMQ_ALLOWED_PEERS` on multi-node hosts; keep `DUMPER_SERVER_PORT` unset | An empty peer list admits every peer to a decoder that unpickles data; the dumper server runs `eval` on a filter it receives |
 | MLflow 3.18.0 | `MLFLOW_ALLOW_MODEL_CODE_EXECUTION=false` in every process that loads untrusted models. The pickle-only switch does not cover this | Opening a malicious model runs its code |
-| Ray below 2.61.0 | Upgrade, or keep the dashboard and job API on a private network | The job API exists to run code, and it answers without a token |
+| Ray 2.61.0 on KubeRay | `authOptions: {mode: token}` in the RayCluster spec (KubeRay 1.7.0 or later). Below Ray 2.61.0: upgrade, or keep the dashboard and job API on a private network | KubeRay 1.8.0 and later sets `RAY_AUTH_MODE=disabled`, so the job API, which exists to run code, still answers without a token. On 1.7.x and earlier the head does not start |
 | MCP Python SDK | `issuer=` on machine-to-machine providers | A server can choose where your client credentials go |
-| MCP TypeScript SDK | `expectedResource`, `maxToolInputElements`, a lower `maxRequestBodySize` | Tokens issued for other services are accepted; oversized input is not stopped |
+| MCP TypeScript SDK | Server: `expectedResource` **and** return the token audience as `AuthInfo.resource` from `verifyAccessToken()` (with only the first, every request gets 401); `maxToolInputElements`; a lower `maxRequestBodySize`. Client: `expectedIssuer` on the bundled machine-to-machine providers, and add `issuer` to (or clear) credentials saved before the upgrade. Separately, on v2, build one server per request or session, or requests fail after the upgrade | Tokens issued for other services are accepted; oversized input is not stopped; a server can choose where your client credentials go |
 | LiteLLM LTS with SSO or JWT | Administrator-assigned, verified emails only, or remove `user_email_jwt_field` | A user who can edit their email can sign in as someone else |
 
 Milvus is the one people miss:
 
 ```yaml
-# Milvus 3.0.3 or later. On 2.6.25 or later, set managementMetricsOnly instead.
+# Milvus 3.0.3 or later. On 2.6.25 or later, set managementMetricsOnly: true
+# on every process instead, then restart.
 common:
   security:
     adminAuthEnabled: true
 ```
 
+With `adminAuthEnabled`, management routes need root credentials, and scripts must also send `X-Milvus-Admin-Request: true`. With `managementMetricsOnly`, management operations, profiling, the console and the legacy `/api/v1/health` route stop answering on that port, so move those checks first. Metrics and the standard probes work in both modes, so block 9091 for everything except your monitoring and health checks.
+
 Then test the **control** from where an attacker would stand, not from a laptop on the VPN:
 
 ```bash
-# Run from an ordinary application pod. Reaching the port is the failure.
-if nc -z -w 3 milvus.internal 9091; then
+# Run from an ordinary application pod. Reaching the management port is the failure.
+set -u
+DATA_HOST=milvus.internal     # proxy or standalone: the app is allowed to reach it
+MGMT_HOST=milvus.internal     # MixCoord in a cluster; same host when standalone
+command -v nc >/dev/null || { echo "ERROR: nc missing, nothing tested"; exit 2; }
+getent hosts "$MGMT_HOST" >/dev/null || { echo "ERROR: cannot resolve $MGMT_HOST"; exit 2; }
+nc -z -w 3 "$DATA_HOST" 19530 || { echo "ERROR: cannot reach Milvus at all, test invalid"; exit 2; }
+if nc -z -w 3 "$MGMT_HOST" 9091; then
   echo "FAIL: management port reachable from the app tier"; exit 1
 fi
+echo "PASS"
 ```
+
+This tests the network block only. From a host that may reach 9091, also confirm that anonymous and ordinary-user requests to a `/management/` route are rejected.
 
 If the port was reachable before, flipping the flag is not the end: review credentials and all persisted configuration, because an attacker could have changed either.
 
@@ -153,7 +167,7 @@ The healthier problem still causes outages.
 
 | Upgrade | What breaks | Prepare by |
 |---|---|---|
-| Ray 2.61.0 (Dec 5) | Every node and client needs the cluster token: `ray start --head`, the dashboard, the Jobs, State and Serve CLIs, Prometheus scrapes | Generate it with `ray get-auth-token --generate` and distribute it first. `RAY_AUTH_SKIP_METRICS=1` exempts metrics only |
+| Ray 2.61.0 (Dec 5) | Every node and client needs the cluster token: `ray start --head`, the dashboard, the Jobs, State and Serve CLIs, Prometheus scrapes | Generate it with `ray get-auth-token --generate` and distribute it first. `RAY_AUTH_SKIP_METRICS=1` exempts metrics only. On KubeRay 1.7.x and earlier the head does not start without `authOptions: {mode: token}`; on 1.8.0 and later nothing breaks because auth is off |
 | FastMCP 4.2.9 (Dec 12) | Loopback servers started with `run()` answer HTTP 421 to foreign `Host` or `Origin`, which stops ngrok-style tunnels | List exact names in `FASTMCP_HTTP_ALLOWED_HOSTS` |
 | SGLang 1.0.0 | `--api-key` no longer unlocks admin routes; invalid environment values stop startup | Give a separate admin key to the weight-update automation only |
 | vLLM 0.34.0 and 0.35.0 | Routers and cache math keyed on 16-token blocks; Model Runner V1; the `lm-format-enforcer` backend | Re-run the load test. Per-token latency can rise 6 to 18% on some H200 models at concurrency 128 |
@@ -167,7 +181,7 @@ The failure to avoid is the 2 a.m. rollback. Metrics vanish after the Ray upgrad
 `orjson` is a fast Python JSON library that sits on the untrusted request path of most Python LLM servers. On December 8 (CERT/CC) and December 10, 2026 (Trail of Bits, with OpenAI), researchers disclosed:
 
 - **Heap overflows in `orjson.dumps`**, with code execution demonstrated by both Trail of Bits and OpenAI. Exploiting them needs attacker influence over the structure or values being serialized.
-- **A key-cache weakness in `orjson.loads`** that lets one request change what another request parses to. Their example turns `admin: false` into `admin: true` on a JWT payload whose signature is valid. The bytes are fine; the parser is not.
+- **A key-cache weakness in `orjson.loads`** that lets attacker-chosen key names collide with cached ones. In one example a user who controls a key name in their own JWT turns `admin: false` into `admin: true` while the signature stays valid; in another, one request changes what a later request parses to. The bytes are fine; the parser is not.
 
 Affected versions run from 3.10.6 (July 2024) through 3.13.0, the latest. **No fixed upstream release exists**, and older versions may be affected, so do not downgrade. That breaks "run the latest version" in one move:
 
@@ -182,8 +196,8 @@ What to do when there is no fixed version:
 
 1. **Find every copy** inside built images, not in `requirements.txt`.
 2. **Replace it where the code is yours** with the standard `json` module or `jiter`. Trail of Bits' `meteorjson` fork keeps the orjson 3.13 API and gets security fixes through May 31, 2027: a bridge, not a destination.
-3. **Reduce attacker influence elsewhere.** Cap body size and nesting at the gateway and validate against a schema with a different parser. This lowers the odds; it does not fix the bug.
-4. **Do not hang authorization on one parse.** Verify and decode tokens in a separate process and pass the engine a minimal, checked identity.
+3. **Reduce attacker influence elsewhere.** Cap body size at the gateway, keep nesting below 200 levels (CERT/CC's limit), and validate against a schema with a different parser. Validate array sizes and values before serializing NumPy data, which is a separate overflow. This lowers the odds; it does not fix the bug.
+4. **Do not hang authorization on one parse.** Verify and decode tokens in a separate process **that does not use orjson** and pass the engine a minimal, checked identity.
 5. **Write an exception** with an owner and an expiry date.
 
 One trap: `pip install 'meteorjson[orjson]'` adds an import shim but does not uninstall orjson. Check the image, not the install log:
@@ -219,7 +233,7 @@ An ingestion worker takes a file from a stranger and hands it to a stack of nati
 | A folder of documents | Docling's CLI loaded a `.env` from the working or parent folder, so an untrusted folder could run a program (7.8) | 2.154.0; never run the CLI inside the upload directory |
 | Embedded pictures | Docling could pass embedded EPS images to Ghostscript | 2.154.0; leave Ghostscript out of the image |
 | NumPy arrays | `ray.data.read_numpy` unpickled `.npy` content unconditionally (CVE-2026-126195) | Ray 2.57.0 |
-| GGUF and MLflow models | Code execution from files the user opens (recorded December 10) | Load only from a reviewed mirror; set the MLflow switch |
+| GGUF and MLflow models | Opening a malicious file runs code: llama.cpp CVE-2026-131828 (7.8), MLflow CVE-2026-133997 (7.8) | A llama.cpp build newer than November 12, 2026, which has the GGUF fix (PR #31336) and a later server memory fix (PR #32133); MLflow 3.18.0 plus the switch; load only from a reviewed mirror |
 | Paths inside retrieved text | Ragas multimodal metrics could fetch internal URLs or read local images (CVE-2026-6587) | 0.4.4; give evaluation workers no internal network |
 
 Floors are necessary and not enough, because the next parser bug is already in there. Run one short-lived container or microVM per document or tenant batch, with no network, read-only input, one output path, and hard limits on CPU, memory, pages, decompressed size and time. Keep credentials outside: a separate process fetches the file and stores the result, and the consumer validates that result as untrusted input. If the parser needs a GPU model server, give it a private one. The extracted text can still carry an injection, which is a separate problem ([Prompt Injection Defense](../05-prompting-and-context/08-prompt-injection-defense.md)).
@@ -236,7 +250,7 @@ A coding-agent CLI in CI is a server you forgot you run. It holds repository wri
 | The job goes red with no code change | Since 2.1.337, `claude -p` exits 1 when auto mode could not check an action | Treat it as a signal; do not set the opt-out to get green |
 | House rules disappear | Since 2.1.347, setting `CLAUDE_CONFIG_DIR` stops `~/.claude` instructions from loading | A canary task that must obey one known rule |
 | Config overrides stop working | Codex CLI 0.175.0 limits `-c` to legacy keys | Use `config.toml` or dedicated flags |
-| Token price goes up fourfold | The Codex default went from GPT-6.2 Sol ($2 / $10 per million tokens) to GPT-6.3 Astra ($8 / $40) for eligible accounts in 0.178.0 | Always name the model |
+| Token price goes up fourfold | The Codex default went from GPT-6.2 Sol ($2 / $10 per million tokens) to GPT-6.3 Astra ($8 / $40): in the bundled catalog from 0.177.3, and for new chats on eligible accounts in 0.178.0 | Always name the model |
 | The safety check changes path | Claude Code is moving its auto-mode check to the server; a gateway that drops the `safeguards` fields forces a fallback that is going away | Pass unknown headers and fields through, and test it |
 
 The version-by-version list is in [Claude Code](../09-frameworks-and-tools/09-claude-code.md#defaults-that-moved-november-to-december-2026). Our upgrade procedure:
@@ -301,8 +315,10 @@ Exfiltration patterns are in [Safety and Governance](../17-tool-use-and-computer
 |---|---|
 | December 5: Anthropic and OpenAI said their researchers, testing unreleased models, separately found weaknesses in the underlying mathematics of some cryptography that protects the internet | Which algorithms, and the methods |
 | Both labs say NIST's post-quantum standards are not affected | Evidence outsiders can check |
-| December 2: the Office of the National Cyber Director, NSA and CISA called for faster migration and said the advances "do not present an immediate and widespread threat" | A deadline more specific than "immediately" |
+| December 2: the Office of the National Cyber Director, NSA and CISA called for faster migration and said the advances "do not present an immediate and widespread threat" | A new deadline. NSA's separate guidance to national security systems says only to "immediately accelerate" |
 | Both labs aim to migrate their own systems in the first half of 2027, critical systems earlier | |
+
+Dates do exist from before December. Executive Order 14412 (June 2026) has federal high-value and high-impact systems, national security systems excluded, move to post-quantum key establishment by December 31, 2030 and signatures by December 31, 2031. It also orders a proposed procurement rule that would hold covered contractors to December 31, 2030.
 
 Avoid two readings. One is panic: nothing public says your TLS sessions are readable today, and a rushed cipher change is a good way to cause an outage. The other is "wake me when there is a quantum computer". The labs described a weakness in mathematics, not a new machine, so a plan keyed to a hardware forecast watches the wrong trigger (our reading, not theirs). If a design review names the affected algorithm, ask for the source.
 
@@ -333,12 +349,12 @@ The goal is **crypto-agility**: changing an algorithm by configuration, without 
 
 Keep one inventory row per component and environment: running version by image digest, required settings, watched dependencies, who can reach it (with a test date), and which secrets it holds and how to rotate them.
 
-The targets below are our suggestion, not a standard. Both clocks start when the advisory is public, not when a scanner notices.
+The targets below are our suggestion, not a standard. Both clocks start when the fix or the advisory is public, whichever comes first, not when a scanner notices.
 
 | Class | Definition | Contain | Fix live | Also required |
 |---|---|---|---|---|
 | P0 | Known exploited and reachable, or signs of compromise | 4 hours | 24 hours | Rotate every secret it held; review persisted config and access logs |
-| P1 | Code execution, secrets or cross-tenant data for an untrusted or low-privilege caller | 24 hours | 72 hours | Test the control from the attacker's position |
+| P1 | Code execution, secrets or cross-tenant data for an untrusted or low-privilege caller | 12 hours if internet-reachable without authentication, otherwise 24 hours | 72 hours | Test the control from the attacker's position |
 | P2 | Remote denial of service on a shared engine | 48 hours, by caps at the gateway | 14 days | Load test |
 | P3 | Needs operator access, or tested as unreachable | Not needed | Next monthly rebuild | Re-test after network changes |
 | No fix | No patched release exists | By the class above | When released | Owner, compensating control, weekly check, 30-day expiry |
@@ -373,7 +389,7 @@ I would not sort by CVSS. I match against what actually runs, including engines 
 ### Q: A critical library in your request path has no fixed version. What do you do?
 
 **Strong answer:**
-That was orjson in December 2026, and the newest vLLM and SGLang still installed it. I scan built images to find every copy. Where the code is mine I switch to `json` or `jiter`, or a maintained fork as a bridge. I do not downgrade, because older versions may be affected. Where a vendor pins it, I cap size and nesting, validate with a different parser, and decode identity in a separate process so one bad parse cannot grant admin. Then I write an exception with an owner and an expiry, and take the first engine release that contains the swap.
+That was orjson in December 2026, and the newest vLLM and SGLang still installed it. I scan built images to find every copy. Where the code is mine I switch to `json` or `jiter`, or a maintained fork as a bridge. I do not downgrade, because older versions may be affected. Where a vendor pins it, I cap size and nesting, validate with a different parser, and decode identity in a separate process that does not use orjson, so one bad parse cannot grant admin. Then I write an exception with an owner and an expiry, and take the first engine release that contains the swap.
 
 ### Q: The CISO read that AI labs found weaknesses in deployed cryptography and asks if the platform is safe. What do you say?
 
@@ -387,8 +403,10 @@ I separate what is known from what is not. The labs did not name algorithms or p
 **Patch order**
 - CISA Known Exploited Vulnerabilities catalog: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 - GPUStack CVE-2026-102895: https://github.com/gpustack/gpustack/security/advisories/GHSA-gj9m-f8ph-pmhr
+- GPUStack critical fixed in 2.3.1: https://github.com/gpustack/gpustack/security/advisories/GHSA-33f6-vcmh-2xfm
 - LiteLLM CVE-2026-40217: https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p
 - Azure API Management and F5: https://nvd.nist.gov/vuln/detail/CVE-2026-139934 and https://nvd.nist.gov/vuln/detail/CVE-2026-144435
+- Rotating credentials in Azure API Management: https://techcommunity.microsoft.com/blog/integrationsonazureblog/rotating-credentials-in-azure-api-management/4575478
 
 **Engines, gateways and GPU hosts**
 - vLLM advisories and 0.34.0 notes: https://github.com/vllm-project/vllm/security/advisories and https://github.com/vllm-project/vllm/releases/tag/v0.34.0
@@ -397,12 +415,15 @@ I separate what is known from what is not. The labs did not name algorithms or p
 - NVIDIA Dynamo 1.7.1: https://github.com/ai-dynamo/dynamo/releases/tag/v1.7.1
 - NVIDIA Triton and driver bulletins: https://github.com/NVIDIA/product-security/blob/main/2026/5923/5923.md and https://github.com/NVIDIA/product-security/blob/main/2026/5950/5950.md
 - llm-d: https://github.com/llm-d/llm-d/security/advisories/GHSA-7g8c-7633-fqhp
-- Ray 2.61.0: https://github.com/ray-project/ray/releases/tag/ray-2.61.0
+- Ray 2.61.0 and KubeRay 1.8.0: https://github.com/ray-project/ray/releases/tag/ray-2.61.0 and https://github.com/ray-project/kuberay/releases/tag/v1.8.0
+- Ray CVE-2026-126195: https://github.com/ray-project/ray/security/advisories/GHSA-3pfc-79r8-p8r7
 
 **Data, evaluation and documents**
 - Milvus: https://github.com/milvus-io/milvus/security/advisories/GHSA-v48h-wg8v-4qxq
 - MLflow: https://github.com/mlflow/mlflow/security/advisories/GHSA-mr9f-g8qf-4w4j and https://www.zerodayinitiative.com/advisories/ZDI-26-1201/
 - Phoenix: https://github.com/Arize-ai/phoenix/security/advisories/GHSA-xffh-vgvr-5fpf
+- llama.cpp: https://www.zerodayinitiative.com/advisories/ZDI-26-1071/ and https://www.zerodayinitiative.com/advisories/ZDI-26-1079/
+- Ragas 0.4.4: https://github.com/vibrantlabsai/ragas/releases/tag/v0.4.4
 - Docling: https://github.com/docling-project/docling/security/advisories/GHSA-73f3-fm24-hwwp
 - MinerU 4.4.0 and PaddleOCR 3.8.0: https://github.com/opendatalab/MinerU/releases/tag/mineru-4.4.0-released and https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.8.0
 
@@ -414,6 +435,7 @@ I separate what is known from what is not. The labs did not name algorithms or p
 **Agents and egress**
 - FastMCP and MCP reference server advisories: https://github.com/PrefectHQ/fastmcp/security/advisories and https://github.com/modelcontextprotocol/servers/security/advisories
 - MCP Python SDK CVE-2026-115563: https://github.com/advisories/GHSA-qx49-fqc8-xw99
+- MCP TypeScript SDK advisories: https://github.com/modelcontextprotocol/typescript-sdk/security/advisories
 - Claude Code and Codex CLI releases: https://github.com/anthropics/claude-code/releases and https://github.com/openai/codex/releases
 - Docker Sandboxes CVE-2026-136998: https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes
 - ReLeak (secondary coverage): https://www.scworld.com/brief/researchers-identify-releak-zero-click-vulnerabilities-in-microsoft-365-copilot
@@ -423,6 +445,8 @@ I separate what is known from what is not. The labs did not name algorithms or p
 **Post-quantum**
 - Anthropic and OpenAI joint statement (December 5, 2026): https://www.anthropic.com/news/joint-statement-cryptography
 - ONCD, NSA and CISA statement: https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
+- Executive Order 14412: https://www.federalregister.gov/documents/2026/06/25/2026-12909/securing-the-nation-against-advanced-cryptographic-attacks
+- NSA guidance (press coverage): https://www.networkworld.com/article/4256431/nsa-urges-immediate-post-quantum-shift-after-ai-labs-report-cryptography-breakthroughs-2.html
 - NIST FIPS 203, 204 and 205: https://csrc.nist.gov/pubs/fips/203/final, https://csrc.nist.gov/pubs/fips/204/final and https://csrc.nist.gov/pubs/fips/205/final
 
 ---

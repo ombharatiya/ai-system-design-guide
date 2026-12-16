@@ -637,7 +637,10 @@ HIPAA/SOC2 requirements:
   Claude Opus 5.5 and Sonnet 5.5 are available with zero data
   retention, while Fable 5.2 requires 30-day retention. Its ZDR
   route, Enterprise Frontier Safeguards (beta since November 23,
-  2026), is not HIPAA eligible, so keep PHI off Fable
+  2026), is not HIPAA eligible and is closed to organizations with
+  a BAA, so never send PHI through it. If your policy demands zero
+  retention for PHI, that rules out Fable; otherwise confirm what
+  your BAA covers before sending PHI to any model
 ```
 
 ---

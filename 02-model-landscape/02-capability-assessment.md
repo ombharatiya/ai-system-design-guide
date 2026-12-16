@@ -79,7 +79,7 @@ The rule that follows: **only same-harness, same-effort, same-runner numbers are
 | Task Type | Evaluation Approach | Key Metric |
 |-----------|---------------------|------------|
 | **Autonomous Coding** | SWE-Bench Pro v2 (private set), DeepSWE v1.1, Terminal-Bench 4.1, then your own repositories | % tasks resolved, cost per resolved task |
-| **Long-Horizon Planning** | Agentic loop testing (tau3-bench v1.0.1, Agents' Last Exam) | Success rate on 10+ step plans |
+| **Long-Horizon Planning** | Agentic loop testing (tau-bench 2.0.0, Agents' Last Exam v1.1) | Success rate on 10+ step plans |
 | **Computer Use** | OSWorld 2.1 | Binary completion first, partial credit second |
 | **Reasoning Depth** | Effort sweep (low to max) | Accuracy and tokens at each effort level |
 | **Long Context RAG** | Multi-needle and reasoning recall (MRCR, AA-LCR) at up to 1M tokens | Recall and cross-document reasoning at depth |
@@ -487,7 +487,7 @@ class ModelABTest:
         }
 ```
 
-Route on a stable unit (user or conversation ID), not a request ID, when the models carry state across turns. Reasoning rarely survives a model switch: no other model reads Claude Fable 5.2's thinking blocks, Haiku 5.5 drops blocks from Opus 5.5 and Sonnet 5.5, and GPT-6.2 and later drop reasoning items on some model changes, including downgrades. Flipping a conversation between arms mid-stream silently loses that reasoning.
+Route on a stable unit (user or conversation ID), not a request ID, when the models carry state across turns. Reasoning rarely survives a model switch: no other model except Mythos 5.2 reads Claude Fable 5.2's thinking blocks, Haiku 5.5 drops blocks from Opus 5.5 and Sonnet 5.5, and GPT-6.2 and later drop reasoning items on some model changes, including downgrades. Flipping a conversation between arms mid-stream silently loses that reasoning.
 
 ### Metrics to Track
 

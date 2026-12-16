@@ -132,7 +132,7 @@ async def generate(prompt):
     return await primary_model.generate(prompt)
 ```
 
-Fallbacks have to cross vendors, because one incident can hit everything a vendor serves at once (OpenAI's September 29, 2026 incident degraded the API, ChatGPT, and Codex together for about 5 hours 20 minutes). Fallback also changes behavior, not just the endpoint: Claude thinking blocks are bound to the model that produced them and cannot be replayed into another, and a Claude safety refusal arrives as HTTP 200 with `stop_reason: "refusal"`, so a status-code check never sees it. See [Design Patterns](15-ai-design-patterns/01-design-patterns.md#pattern-retry-with-fallback).
+Fallbacks have to cross vendors, because one incident can hit everything a vendor serves at once (OpenAI's September 29, 2026 incident degraded the API, ChatGPT, and Codex together for about 5 hours 20 minutes). Fallback also changes behavior, not just the endpoint: Claude thinking blocks do not always survive a model switch (on the Claude API and Google Cloud, Fable 5.2 reads blocks from Opus 5.5 and other recent Claude models, but Opus 5.5 cannot read Fable 5.2's, so the API silently drops that reasoning on a step down, and no other vendor can use it), and a Claude safety refusal arrives as HTTP 200 with `stop_reason: "refusal"`, so a status-code check never sees it. See [Design Patterns](15-ai-design-patterns/01-design-patterns.md#pattern-retry-with-fallback).
 
 ---
 

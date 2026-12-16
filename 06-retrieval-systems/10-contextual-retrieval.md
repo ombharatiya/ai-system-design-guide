@@ -320,7 +320,7 @@ def contextualize_with_caching(
 
 Four operational traps erase that saving:
 - **Interleaving and cold fan-out.** The default cache TTL is 5 minutes. Schedule all chunks of one document inside that window; a queue that spreads a document's chunks over hours turns every call into a cache write. Send the first call alone and fan out the rest after it returns: parallel first calls all miss and all pay the write.
-- **Short documents.** The minimum cacheable prefix depends on the model: 512 tokens on Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.1, but 4,096 on Claude Haiku 4.5. A 3,000-token document silently never caches on Haiku 4.5; check `usage.cache_read_input_tokens` instead of assuming.
+- **Short documents.** The minimum cacheable prefix depends on the model: 512 tokens on Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2, but 4,096 on Claude Haiku 4.5. A 3,000-token document silently never caches on Haiku 4.5; check `usage.cache_read_input_tokens` instead of assuming.
 - **Long documents on Haiku 5.5.** Its $0.10/$0.50 price holds only while the whole prompt, cached document included, stays at or under 100K tokens. Above that the entire request bills $0.50/$2.50, so a 150K-token contract reprices every one of its chunk calls at 5x. Split very long documents into sections under the line, or budget the higher tier (still half of Haiku 4.5's list price).
 - **Retired model IDs.** Dated model IDs retire: `claude-sonnet-4-20250514` left the Claude API on June 15, 2026, breaking every pipeline that hard-coded it. Keep the model ID in config, not code, and store it next to every generated context string.
 

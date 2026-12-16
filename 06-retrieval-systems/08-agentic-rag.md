@@ -75,7 +75,7 @@ Modern agents use **Sub-Step Plans**.
 
 The cost problem with agentic RAG is that every query pays for the loop, including the simple ones a single retrieval would have answered. **Adaptive RAG** fixes this with a router; in 2026 the router became a managed setting.
 
-Azure AI Search is the clearest example. Its knowledge bases went GA in REST API 2026-04-01 for extractive retrieval (LLM query planning and answer synthesis remain preview). The 2026-08-01-preview API adds an `auto` effort (`"retrievalReasoningEffort": {"kind": "auto"}`, which needs a model on the knowledge base and returns 400 on earlier API versions): run a lightweight retrieval pass first, and escalate to LLM query planning (up to medium effort) only when grounding is insufficient. The same preview lets the planner turn query hints into filters and boosts. Separately, knowledge sources added in June 2026 (MCP servers, Fabric, Azure SQL) let one retrieve call fan out beyond search indexes; check each source's preview or GA status before you depend on it.
+Foundry IQ (Azure AI Search until a November 2026 rename) is the clearest example. Extractive retrieval went GA in REST API 2026-04-01; LLM query planning, answer synthesis and the `low` and `medium` efforts went GA in 2026-10-01. The `auto` effort (`"retrievalReasoningEffort": {"kind": "auto"}`) is still preview and is not supported in 2026-10-01; in 2026-11-01-preview it needs two models on the knowledge base, Microsoft Retriever 1 plus one external planning model. It runs a lightweight retrieval pass first, and escalates to LLM query planning (up to medium effort) only when grounding is insufficient. Query hints, also introduced in preview, let the planner generate filters and boosts. Separately, knowledge sources added in June 2026 (MCP servers, Fabric, Azure SQL) let one retrieve call fan out beyond search indexes. Indexed Azure SQL is GA in 2026-10-01; check every other source's preview or GA status before you depend on it.
 
 ```mermaid
 flowchart TD
@@ -134,7 +134,7 @@ The general lesson for any synthetic-data loop: never let the component that gen
 ### Q: What is the "Reasoning-Retrieval Balance" in Agentic RAG?
 
 **Strong answer:**
-Every "Reasoning turn" in an agentic loop adds token cost and user latency. The goal of a production engineer is to find the "Retrieval Threshold." We use **Token-Budgeting** where we allow the agent only 3-5 "turns" before forcing a final answer. We also use **Speculative Retrieval**, where the agent predicts the next 2 steps it will take and retrieves for both simultaneously to reduce round-trip latency. The cheapest turn is the one you never take, so I put an adaptive gate in front: a single hybrid-plus-rerank pass with a sufficiency check, escalating to planning only on failure (Azure AI Search ships this as `retrievalReasoningEffort` with `kind: "auto"` in the 2026-08-01-preview API).
+Every "Reasoning turn" in an agentic loop adds token cost and user latency. The goal of a production engineer is to find the "Retrieval Threshold." We use **Token-Budgeting** where we allow the agent only 3-5 "turns" before forcing a final answer. We also use **Speculative Retrieval**, where the agent predicts the next 2 steps it will take and retrieves for both simultaneously to reduce round-trip latency. The cheapest turn is the one you never take, so I put an adaptive gate in front: a single hybrid-plus-rerank pass with a sufficiency check, escalating to planning only on failure (Foundry IQ, formerly Azure AI Search, ships this in preview as `retrievalReasoningEffort` with `kind: "auto"`).
 
 ### Q: Why does Agentic RAG often lead to higher quality but lower "Reliability" (Determinism)?
 
@@ -153,7 +153,7 @@ When the question shapes repeat and the domain structure is stable. If 80% of qu
 - Yan et al. "Corrective Retrieval Augmented Generation (CRAG)" (2024)
 - Jeong et al. "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity" (2024)
 - LangChain. "Agentic RAG with LangGraph" (2025)
-- [Microsoft. "What's new in Azure AI Search"](https://learn.microsoft.com/en-us/azure/search/whats-new)
+- [Microsoft. "What's new in Foundry IQ (Azure AI Search)"](https://learn.microsoft.com/en-us/azure/search/whats-new)
 - [Pinecone. "Pinecone Nexus is generally available" (Aug 2026)](https://www.pinecone.io/blog/pinecone-nexus-generally-available/)
 - ["False Frontiers" (arXiv 2609.39102, Sep 2026)](https://arxiv.org/abs/2609.39102)
 - [SilentGuard: API faults that still return HTTP 200 (arXiv 2611.20595, Nov 2026)](https://arxiv.org/abs/2611.20595)

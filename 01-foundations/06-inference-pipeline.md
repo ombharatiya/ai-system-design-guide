@@ -378,7 +378,7 @@ Providers now sell speed separately from the model:
 - **OpenAI**: Fast tier (renamed from Priority on July 30, 2026) at 2x Standard (2.5x on GPT-5.5); Ultrafast at 3x on GPT-6.2 through February 28, 2027 (GPT-6.2 Sol: $6/$30 per 1M), then 6x from March 1. GPT-6.1 Sol and GPT-6 Astra stay at 6x, and GPT-6.3 Astra has no Ultrafast at all, so a model upgrade can remove your speed tier.
 - **Anthropic**: fast mode at 2x standard on Claude Opus 5.5 ($8/$40 per 1M) and, since November 9, 2026, Claude Fable 5.2 ($16/$80, up to 2.5x output speed per Anthropic). Platform coverage differs by model, so check before you design around it.
 - **Slower for less**: OpenAI's background completion windows (public beta since November 17, 2026) cost 0.7x for a 2-hour target and 0.6x for 8 hours, and unlike Batch they cover the follow-up requests of a tool-calling agent. See [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
-- **Diffusion LMs** replace token-by-token decode with parallel refinement: Inception reports Mercury 2.5 at 1,107 tok/s on NVIDIA GPUs, at $0.20/$0.75 per 1M list.
+- **Diffusion LMs** replace token-by-token decode with parallel refinement: Inception reports Mercury 2.5 at 1,107 tok/s on NVIDIA GPUs (Inception is shutting down this API after December 28, 2026).
 
 Latency is now a routing dimension: send the user-facing turn to a fast tier, background agent runs to a 2-hour or 8-hour window, and independent offline calls to Batch.
 

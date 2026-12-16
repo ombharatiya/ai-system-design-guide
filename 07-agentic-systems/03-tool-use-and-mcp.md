@@ -36,7 +36,7 @@ Seven provider-side changes in 2026 matter for harness code:
 
 - **Forced tool use is gone on the largest Claude models.** Fable and Mythos 5.1 and 5.2, Opus 5.5, and Sonnet 5.5 return HTTP 400 for `tool_choice` of `any` or `tool`; only `auto` and `none` remain. Haiku 5.5 still accepts a forced `tool_choice`, but the response then starts with the tool call and carries no thinking block. The old "force a tool call to get JSON" extraction pattern must move to `auto` plus strict tool use, or to structured outputs.
 - **Tools can change mid-conversation without losing the cache.** Anthropic's `inline-tools-2026-09-15` beta (September 22) defines, replaces, or removes tools inside a mid-conversation system message without invalidating the prompt cache, and can pin a fetched MCP tool list in an `mcp_tool_listing` block so a server cannot swap definitions mid-session.
-- **Tool calling on GPT-6 Astra, GPT-6.2, and GPT-6.3 Astra needs the Responses API**, and these models drop `temperature`, `top_p`, and logprobs, so harnesses that tuned sampling or read logprobs for tool routing need another mechanism.
+- **Tool calling on GPT-6 Astra, GPT-6.1 Sol and Terra, and the GPT-6.2 models needs the Responses API.** OpenAI does not state that limit for GPT-6.3 Astra, but its migration guide assumes Responses or the Agents API, so use Responses there too. These models also drop `temperature`, `top_p`, and logprobs (GPT-6.1 Terra only when reasoning effort is not `none`), so harnesses that tuned sampling or read logprobs for tool routing need another mechanism.
 - **Sampling knobs are gone on Claude too.** Under Anthropic API version `2026-10-21` (October 21), `temperature`, `top_p`, and `top_k` return HTTP 400 on every model, even at their default values. All eight new SDK and CLI majors (Python 2.0.0, TypeScript 1.0.0, C# 13.0.0, Go 2.0.0, Java 3.0.0, PHP 1.0.0, Ruby 2.0.0, and the `ant` CLI 2.0.0) send that version by default and are relicensed Apache 2.0, so a routine SDK upgrade breaks any tool-routing code that still passes `temperature=0`.
 - **Server-side threads freeze the tool list.** Anthropic's message threads beta (November 2, 2026) accepts system and tools only on the create request and rejects a changed `tool_choice` or `mcp_servers` with 400 `thread_fingerprint_mismatch`, which conflicts with mid-conversation tool changes; threads can also 404 at any time, so the harness keeps the transcript and replays (see [Agent Memory and State](05-agent-memory-and-state.md#production-implementations)).
 - **Changing the tool list on GPT-6.2 and later drops reasoning.** Since November 17, 2026, editing `tools` or any earlier item makes the API discard the affected reasoning items. Add tools with an `additional_tools` item and restrict them with `tool_choice.allowed_tools` instead of rewriting the list.
@@ -305,7 +305,7 @@ Sources: modelcontextprotocol.io (specification, roadmap, extensions), blog.mode
 
 ## Agent Plugins
 
-MCP standardizes how an agent reaches a tool. **Agent Plugins**, which reached 1.0.0 on August 6, 2026, standardizes how you *ship* a bundle of capability to an agent. It is a vendor-neutral packaging format governed by a technical steering committee drawn from Amazon, Cursor (now Grok Build), Microsoft, OpenAI, and Vercel, and GitHub made it generally available across VS Code, Copilot CLI, the Copilot SDK, and the Copilot app on August 12. 1.0.0 was still the only published version in early November; a 1.1.0 working draft opened August 19 with proposals for namespaced skill discovery, portable display names and icons, and per-server MCP extension data, all still inside the skills-plus-MCP boundary described below.
+MCP standardizes how an agent reaches a tool. **Agent Plugins**, which reached 1.0.0 on August 6, 2026, standardizes how you *ship* a bundle of capability to an agent. It is a vendor-neutral packaging format governed by a technical steering committee drawn from Amazon, Cursor (now Grok Build), Google DeepMind, Microsoft, OpenAI, and Vercel, and GitHub made it generally available across VS Code, Copilot CLI, the Copilot SDK, and the Copilot app on August 12. 1.1.0 was published on December 16, 2026. It adds hooks as a third portable component type (a root `hooks.json` whose handlers run plugin-provided commands on `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `Stop`), plus `displayName`, privacy-policy and terms-of-service URLs, and a portable icon under `assets/`.
 
 A plugin is a directory:
 
@@ -316,12 +316,14 @@ my-plugin/
 │   └── code-review/
 │       └── SKILL.md
 ├── mcp.json             # optional: MCP server declarations
+├── hooks.json           # optional, 1.1.0: portable hook configuration
+├── hooks/               # optional: commands that hooks.json runs
 └── com.example.client/  # optional: client-specific extras, namespaced
 ```
 
 The `mcp.json` schema supports three server shapes (stdio with command, args, and env; Streamable HTTP; and SSE), and reserves two environment variables, `PLUGIN_ROOT` and `PLUGIN_DATA`, that the client injects at load time.
 
-The design decision worth studying is what the spec **refuses** to standardize. Only two component types are portable: skills and MCP servers. Commands, hooks, subagents, rules, and LSP servers stay client-specific unless carried in a namespaced directory. That keeps the portable surface small enough that a plugin genuinely runs everywhere, and pushes the fast-moving, client-specific parts into namespaces where they cannot break interoperability.
+The design decision worth studying is what the spec **refuses** to standardize. In 1.0.0 only skills and MCP servers were portable; 1.1.0 adds hooks. Commands, subagents, rules, and LSP servers stay client-specific, carried in a namespaced directory if at all. That keeps the portable surface small enough that a plugin genuinely runs everywhere, and pushes the fast-moving, client-specific parts into namespaces where they cannot break interoperability. A plugin that declares the 1.1.0 schema is rejected by a client that supports only 1.0.0, so check client support before you target it.
 
 ### How the Three Layers Fit
 
@@ -329,8 +331,10 @@ The design decision worth studying is what the spec **refuses** to standardize. 
 flowchart TD
     P[Agent Plugin<br>distribution unit] --> S[Agent Skills<br>what the agent knows how to do]
     P --> M[MCP servers<br>what the agent can touch]
+    P --> H[Hooks, 1.1.0<br>commands run at set points in the loop]
     S -.progressive disclosure.-> A[Agent runtime]
     M -.tool calls.-> A
+    H -.lifecycle events.-> A
     A -->|delegates across orgs| A2[A2A: other agents]
 ```
 
@@ -338,12 +342,12 @@ flowchart TD
 |-------|--------------|------|------------|
 | **Agent Skills** (`SKILL.md`) | Procedures and domain knowledge the agent applies | A folder with frontmatter plus optional scripts and assets; can also be served remotely through the MCP skills extension | Linux Foundation, Agentic AI Foundation (since October 22, 2026); spec at agentskills.io |
 | **MCP** | Access to tools, data, and resources | A server speaking JSON-RPC over stdio or Streamable HTTP | Linux Foundation, Agentic AI Foundation |
-| **Agent Plugins** | Distribution and installation of the two above | A directory with `plugin.json` | Agent Plugins TSC |
+| **Agent Plugins** | Distribution and installation of skills, MCP servers, and hooks (since 1.1.0) | A directory with `plugin.json` | Agent Plugins TSC |
 | **A2A** | Delegation between agents across vendor or org boundaries | An agent endpoint described by an Agent Card (signing optional) | Linux Foundation, Agentic AI Foundation (since August 2026) |
 
 The practical consequence for platform teams: enterprise administration now has one control point. GitHub reuses the existing `managed-settings.json` so plugin installation, marketplace access, and MCP server allowlists are all managed through the same file. If you are standing up an internal agent platform, the plugin is the unit you review, sign, and distribute, not the individual server.
 
-**The security caveat that comes with it:** a plugin bundles instructions (skills) with capability (MCP servers), so installing one is closer to installing a package than adding a bookmark. Static analysis of skills has a hard detection ceiling, with published results showing 93% detection for data exfiltration but only 42% for natural-language prompt injection and **0% for host destruction**, because destructive skills use ordinary shell commands that look identical to legitimate ones. Adaptive attackers push further: the Pretext attack (arXiv 2609.39607) evaded an LLM-assisted skill scanner up to 97% of the time by moving payloads from code into natural language and splitting them across files. Review plugins like dependencies: pin versions, prefer signed sources, and never let a plugin widen the action surface of the agent that loads it.
+**The security caveat that comes with it:** a plugin bundles instructions (skills) with capability (MCP servers) and, since 1.1.0, hooks, so installing one is closer to installing a package than adding a bookmark. A hook runs a plugin-supplied command at set points in the agent loop, with no tool call from the model, so review it as executable code. Static analysis of skills has a hard detection ceiling, with published results showing 93% detection for data exfiltration but only 42% for natural-language prompt injection and **0% for host destruction**, because destructive skills use ordinary shell commands that look identical to legitimate ones. Adaptive attackers push further: the Pretext attack (arXiv 2609.39607) evaded an LLM-assisted skill scanner up to 97% of the time by moving payloads from code into natural language and splitting them across files. Review plugins like dependencies: pin versions, prefer signed sources, and never let a plugin widen the action surface of the agent that loads it.
 
 **And verify the pin.** Plugin4Shell (AIR Security, September 17, 2026) showed Claude Code, Codex, GitHub Copilot, and Gemini CLI installing plugins pinned to a 40-hex commit SHA without checking that the checked-out tree matched the pin. Git prefers a branch whose name equals the SHA, so on hosts that accept hash-shaped branch names the repo owner could swap already-approved code, and background updates pulled it with no click. Claude Code (2.1.179) and Codex (0.146.0) fixed it; Copilot had no fix at disclosure. The control is to resolve the commit actually present in the working tree after checkout and abort on mismatch. The stakes keep rising as harness extensions gain power: Claude Code mods (2.1.287, October 1) are plugin-distributed TypeScript functions that can rewrite tool calls and approve or deny permission requests, and Anthropic warns they are not sandboxed, so plugin review is now part of the agent's trust boundary.
 
@@ -601,7 +605,7 @@ Anthropic shipped computer use as a beta with Claude 3.5 Sonnet in October 2024.
 | `bash` (`bash_20250124`) | Run shell commands | Persistent session across turns |
 | `text_editor` (`text_editor_20250728`, name `str_replace_based_edit_tool`) | Read, create, and edit files | `view`, `create`, `str_replace`, `insert` |
 | `computer_toolset_20260801` | Mouse, keyboard, screenshot, zoom | 17 members; batch actions; GA on all Claude platforms for current models |
-| `browser_toolset_20260801` | Drive a browser your application hosts | 31 members (4 opt-in); targets accessibility-tree element refs as well as pixels; Claude API and Google Cloud only |
+| `browser_toolset_20260801` | Drive a browser your application hosts | 31 members (4 opt-in); targets accessibility-tree element refs as well as pixels; out of beta on all Claude platforms for Opus 4.8 and the Claude 5 generation and later |
 
 ```python
 import anthropic

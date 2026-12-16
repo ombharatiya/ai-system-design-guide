@@ -101,7 +101,7 @@ For complex data extraction (e.g., 50 fields from a medical record), don't do it
 - **Stage 1 (Text-to-Text)**: Extract a "messy" but complete set of facts in natural language.
 - **Stage 2 (Text-to-JSON)**: Use a smaller, cheaper model to convert those natural language facts into a strict JSON schema.
 - **Benefit**: Reduces "hallucination under pressure": large models struggle when forced to reason AND follow strict syntax simultaneously. On reasoning models this matters less, because the thinking phase is unconstrained and only the final answer is schema-bound.
-- **Drop the `reasoning` field on the newest Claude models.** A common trick was to put a `reasoning` string first in the schema so the model "thinks" before filling the answer fields. On Claude Fable 5.1, Opus 5.5, Sonnet 5.5, and Haiku 5.5, a `reasoning`, `thinking`, or `trace` field in JSON output or a tool input is a listed trigger for `reasoning_extraction` refusals. Let native thinking do that work, and if you need a rationale for audit, use a short `explanation` or `evidence` field.
+- **Drop the `reasoning` field on the newest Claude models.** A common trick was to put a `reasoning` string first in the schema so the model "thinks" before filling the answer fields. On Claude Fable 5.1 and 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5, a `reasoning`, `thinking`, or `trace` field in JSON output or a tool input is a listed trigger for `reasoning_extraction` refusals. Let native thinking do that work, and if you need a rationale for audit, use a short `explanation` or `evidence` field.
 
 ---
 

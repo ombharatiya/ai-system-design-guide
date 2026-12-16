@@ -33,7 +33,7 @@ Standard LLMs are "Next Token Predictors." For complex math or logic, a single p
 
 On reasoning models, these prompts are mostly redundant: the model already thinks before it answers. Set the effort level instead, and state the success criteria the answer must meet.
 
-On the newest Claude models (documented for Fable 5 and 5.1, Opus 5 and 5.5, Sonnet 5.5, and Haiku 5.5; assume the same on Fable 5.2) they can also fail outright. A prompt that asks the model to write its reasoning into the output, such as a `<thinking>` or scratchpad section filled in before the answer or a `reasoning` field in JSON, can be declined under the `reasoning_extraction` refusal category, and a refusal in that category that arrives before any output is billed. Ask for a short explanation or the evidence behind the answer instead, and read summarized thinking blocks when you need to see how the model reasoned.
+On the newest Claude models (documented for Fable 5, 5.1 and 5.2, Opus 5 and 5.5, Sonnet 5.5, and Haiku 5.5) they can also fail outright. A prompt that asks the model to write its reasoning into the output, such as a `<thinking>` or scratchpad section filled in before the answer or a `reasoning` field in JSON, can be declined under the `reasoning_extraction` refusal category, and a refusal in that category that arrives before any output is billed. Ask for a short explanation or the evidence behind the answer instead, and read summarized thinking blocks when you need to see how the model reasoned.
 
 ---
 
@@ -99,7 +99,7 @@ CoT improves performance by aligning the model's computational complexity with t
 
 **Strong answer:**
 We use a **Hybrid Reasoning Architecture**:
-1. **Tier 1 (Routing)**: A cheap classifier picks the effort level per request (`low` for most traffic, `high` only for queries that need it), rather than one global setting.
+1. **Tier 1 (Routing)**: A cheap classifier picks the effort level once per conversation or task (`low` for most traffic, `high` only for work that needs it), rather than one global setting. Changing it on every turn can invalidate the prompt cache (see [Context Engineering](05-context-engineering.md#choosing-an-effort-level)).
 2. **Tier 2 (Condensed reasoning)**: For high-volume paths, use a small, fast model at low effort, or **Knowledge Distillation**: train a smaller model to produce the final answer directly from a teacher's reasoning traces.
 3. **Tier 3 (Streaming)**: Stream something while the model thinks. Raw CoT is not available, so stream summarized thinking or progress updates (Claude's `display: "summarized"`, or the `display: "updates"` beta for between-tool progress notes) so the UI does not look frozen.
 

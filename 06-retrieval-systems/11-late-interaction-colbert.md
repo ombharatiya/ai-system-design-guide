@@ -305,7 +305,7 @@ The other lever is storing fewer vectors per document. For page-image retrievers
 
 ## Implementation with RAGatouille
 
-RAGatouille (by Answer.AI) is the standard Python library for using ColBERT in RAG pipelines. It wraps the Stanford ColBERT codebase with a simple, high-level API.
+RAGatouille (by Answer.AI) wraps the Stanford ColBERT codebase with a simple, high-level API. It has had no release or commit since May 2025, so use it to learn and prototype, pin `ragatouille==0.0.9.post2`, and for new production work choose PyLate (1.6.0, June 2026) or a vector database with native multi-vector support.
 
 ### Basic Usage
 
@@ -374,7 +374,7 @@ response = chain.invoke("What features does the Enterprise plan include?")
 
 | Library | Use Case | Notes |
 |---------|----------|-------|
-| **RAGatouille** | Python-first, simple API | Best for prototyping and small-medium scale |
+| **RAGatouille** | Python-first, simple API | Prototyping only; no release since May 2025 |
 | **colbert-ai** (Stanford) | Research, full control | Lower-level, more configuration options |
 | **Vespa** | Production-scale deployment | Managed infrastructure with native ColBERT support |
 | **PyLate** | Flexible training/fine-tuning | Built on Sentence Transformers, good for custom models |

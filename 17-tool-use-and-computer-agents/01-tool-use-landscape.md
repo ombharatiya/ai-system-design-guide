@@ -113,7 +113,7 @@ Agents that interact with software the way humans do: by looking at screenshots 
 - Higher latency (screenshot-action loop is 1-3 seconds per model round trip; batch actions now put several steps in one round trip)
 - Requires sandboxed environments for safety (VM + VNC)
 
-**Examples:** Claude's computer and browser toolsets (GA August 19, 2026), Gemini computer use (GA October 30, 2026; Gemini 4 Neon and Hydrogen, both released in November, support it), computer use in the OpenAI Agents API through an OpenAI-hosted browser (public beta since September 29, 2026) and through the Responses API on GPT-6.1 Terra ($1/$5 per 1M tokens, October 26), GitHub Copilot computer use (public preview October 1, 2026), OpenAI's Skydive (December 14, 2026; real-time voice or text control of a Mac from a live screen stream), and the original Python Open Interpreter's Computer API
+**Examples:** Claude's computer and browser toolsets (GA August 19, 2026), Gemini computer use (GA October 30, 2026; supported across the Gemini 4 models), computer use in the OpenAI Agents API through an OpenAI-hosted browser (public beta since September 29, 2026) and through the Responses API on current models, from GPT-6.1 Terra ($1/$5 per 1M tokens) to GPT-6.2 Sol and GPT-6.3 Astra, GitHub Copilot computer use (public preview October 1, 2026), OpenAI's Skydive (December 14, 2026; real-time voice or text control of a Mac from a live screen stream), and the original Python Open Interpreter's Computer API
 
 The browser variants increasingly target **accessibility-tree element references** rather than raw pixels, which survive layout shifts and cut misclicks. Pixels remain the fallback for desktop apps.
 
@@ -157,7 +157,7 @@ OpenClaw is a self-hosted, open-source personal AI assistant created by Austrian
 - 38 million monthly visitors to the project site
 - 24+ messaging platform integrations
 
-In early November 2026 the repository showed about 394K stars and 83K forks. The project is now stewarded by the **OpenClaw Foundation**, an independent 501(c)(3) with no paid tier, hosted service or token; its README describes OpenAI as "a donor, not an owner." Releases run on two trains: calendar-versioned builds (2026.12.12 on December 15) and gateway-only extended-stable builds that the project treats as its LTS line (2026.11.33 on December 14). Anything below 2026.11.4 (2026.10.33 on extended-stable) carries a high-severity config-change bug. The code is MIT-licensed. See the [OpenClaw deep dive](03-openclaw-deep-dive.md) for the architecture in detail.
+In early November 2026 the repository showed about 394K stars and 83K forks. The project is now stewarded by the **OpenClaw Foundation**, an independent 501(c)(3) with no paid tier, hosted service or token; its README describes OpenAI as "a donor, not an owner." Releases run on two trains: calendar-versioned builds (2026.12.12 on December 15) and gateway-only extended-stable builds that the project treats as its LTS line (2026.11.33 on December 14). Builds from 2026.9.2 up to the fixes in 2026.11.4 (2026.10.33 on extended-stable) carry a high-severity config-change bug (GHSA-pw3x-g8v8-fvj2). The code is MIT-licensed. See the [OpenClaw deep dive](03-openclaw-deep-dive.md) for the architecture in detail.
 
 ### How It Works
 
@@ -189,7 +189,7 @@ OpenClaw's architecture has six core components:
 
 **1. Gateway**: The message ingress/egress layer. Connects to WhatsApp (via Baileys), Telegram, Discord, Slack, Signal, iMessage, Microsoft Teams, Matrix, and 16+ other platforms. Supports both DMs and group conversations with mention-based activation.
 
-**2. LLM (The Brain)**: Model-agnostic by design. Supports OpenAI (recent releases added GPT-6 Astra and GPT-6.1 Sol), Claude (including Fable 5.1), Gemini, Meta Muse Spark 1.3, DeepSeek, or local models via Ollama. The user picks the model; the architecture does not care.
+**2. LLM (The Brain)**: Model-agnostic by design. Supports OpenAI (fall 2026 releases added GPT-6 Astra and GPT-6.1 Sol), Claude (including Fable 5.1), Gemini, Meta Muse Spark 1.3, DeepSeek, or local models via Ollama; check the release notes for newer models. The user picks the model; the architecture does not care.
 
 **3. Agent Runtime and Core Tools**: OpenClaw's embedded agent loop wires the model to core tools (read, write, edit and exec, plus browser, messaging and others), always subject to tool policy. The LLM generates code or commands, and the runtime writes and executes them. This is the "hands" of the agent. (The README credits Mario Zechner's pi agent toolkit; current docs describe a single OpenClaw-owned runtime, and external harnesses such as Codex or Claude can be swapped in as plugins.)
 
@@ -380,7 +380,7 @@ Claude Computer Use is an Anthropic API feature that allows Claude to control a 
 | Tool | Capability | Notes |
 |------|------------|-------|
 | `computer_toolset_20260801` | 17 member tools: screenshot, zoom, left/right/middle/double/triple click, drag, mouse move and button down/up, cursor position, scroll, type, key, hold_key, wait | GA; zoom on by default; no display-size parameters (the model reads coordinates off your screenshots); members can be disabled or deferred individually |
-| `browser_toolset_20260801` | 31 member tools (27 on by default, 4 opt-in): `read_page` returns the accessibility tree with element refs such as `[ref_2]`, plus find, form input, tab management and pixel actions | For a browser your own application hosts; Claude API and Google Cloud only |
+| `browser_toolset_20260801` | 31 member tools (27 on by default, 4 opt-in): `read_page` returns the accessibility tree with element refs such as `[ref_2]`, plus find, form input, tab management and pixel actions | For a browser your own application hosts; available on every Claude platform (model coverage varies) |
 | `bash` (`bash_20250124`) | Run shell commands | Persistent session across turns |
 | `text_editor` (`text_editor_20250728`) | Read/write/edit files | Supports view, create, str_replace |
 
@@ -480,7 +480,7 @@ Built-in Tools: bash, read, write, edit, glob, grep, browser,
 
 **Ownership changed in August 2026, and model supply nearly did.** Cursor announced on August 14 that it is part of SpaceX (TechCrunch reported about $60B in SpaceX stock). On August 28 OpenAI proposed to stop supplying its models on November 12. The cutoff did not happen: OpenAI extended access on the deadline day, and a December 2 agreement keeps OpenAI models in Grok Build and will expand access to Astra models. The December 16 model table lists GPT models up to GPT-6.3 Astra. The lesson survives the happy ending: when a tool vendor is owned by a model vendor, a rival's models can hang on a contract for three months, so keep model choice in your own routing layer.
 
-**Price it as seat plus metered tokens.** New individual plans (Free to $200 a month) include a weekly pool that covers only Grok and Composer models. Claude, GPT and Gemini bill at API list price from the first request on Premium and above, and are excluded on Free and Plus. Teams and Enterprise add $0.25 per million tokens on most third-party models, including with your own keys.
+**Price it as seat plus metered tokens.** Paid individual plans ($8 to $200 a month) include a weekly pool that covers only Grok and Composer models; Free has limited usage. Claude, GPT and Gemini bill at API list price from the first request on Premium and above, and are excluded on Free and Plus. Teams and Enterprise add $0.25 per million tokens on most third-party models, including with your own keys.
 
 What shipped before the rename, all vendor-described:
 - **Self-hosted Machines** (September 2): cloud agents run on your own machines or autoscaling team pools (AWS Lambda, Coder, Cloudflare, Daytona, Modal, Namespace, Vercel or E2B), with computer use on Linux and Mac workers. This is the data-residency answer for cloud agents.

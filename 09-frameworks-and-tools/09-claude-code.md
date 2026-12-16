@@ -345,7 +345,7 @@ An unattended pipeline upgraded across this range can fail on `git push` over SS
 | 2.1.340 (Dec 8) | Auto mode blocks flagged browser and simulator actions from MCP servers even when a rule allows them | Use an explicit mode for UI test jobs |
 | 2.1.341 (Dec 9) | Sandboxed commands can no longer read saved SSH, cloud and similar logins | Grant one path with `sandbox.filesystem.allowRead`; `sandbox.credentials.preset: "none"` restores everything |
 | 2.1.345 (Dec 10) | In auto mode, approvals from hooks of skills, commands and agents are ignored; invalid managed `sandbox` values can stop startup | Move approving hooks to settings or plugins; validate managed settings first |
-| 2.1.347 (Dec 14) | `Bash(rm *)` rules no longer cover `xargs rm`; in the Agent SDK and GitHub Action, read-only Bash with shell syntax needs permission; non-CA trusted certificates are refused | Add narrow allow rules for the commands the job really runs |
+| 2.1.347 (Dec 14) | `Bash(rm *)` rules no longer cover `xargs rm`; in the Agent SDK and GitHub Action, read-only Bash with shell syntax needs permission; trusted root and intermediate certificates not marked as a CA, or limited to another use, are refused | Add narrow allow rules for the commands the job really runs; reissue the affected proxy or gateway certificates with the CA flag set and remove the old copies |
 
 ### Production Safety Rules
 
@@ -526,7 +526,7 @@ I start from where the money goes: coding-agent sessions run at roughly 300 inpu
 - Terminal-Bench. "Terminal-Bench 4.1" (Nov 2026): https://www.tbench.ai/news/terminal-bench-4-1
 - Claude Code releases: https://github.com/anthropics/claude-code/releases
 - Anthropic. "Permission modes" (server-side classifier review): https://code.claude.com/docs/en/permission-modes#server-side-classifier-review
-- "The harness tax" study (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
+- Pan et al. "HarnessTax: How Much Does the Harness Matter for Coding Agents?" (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
 - Permission checkers and out-of-scope actions (arXiv 2611.39420, Nov 2026): https://arxiv.org/abs/2611.39420
 - GitHub. `pull_request_target` blocked by default from December 2, 2026: https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/
 

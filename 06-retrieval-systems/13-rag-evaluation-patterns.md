@@ -499,7 +499,7 @@ List prices on December 16, 2026, assuming 90% of tokens are input and 10% outpu
 
 Haiku 5.5's price holds only while a prompt (counting cache reads and writes) stays at or under 100K tokens. Judge prompts sit far below that, but its tokenizer counts about 30% more tokens than Haiku 4.5's for the same text, so measure its token counts instead of assuming parity with Luna.
 
-Two caveats change the real bill. Claude Opus 5.5 cannot run with thinking disabled (default effort `medium`), so set `low` effort for judge calls and measure the reasoning tokens. And the binary verification calls can move to a decision-model judge (about $0.0003 per query at Jev's $0.042 per 1M input tokens, or $0.0007 at the $0.10 that OpenAI and Google charge), leaving only claim extraction and question generation on a generative model.
+Two caveats change the real bill. Claude Opus 5.5 cannot run with thinking disabled (default effort `medium`), so set `low` effort for judge calls and measure the reasoning tokens. And the binary verification calls can move to a decision-model judge (at most about $0.0002 per query at Jev's $0.042 per 1M input tokens, or $0.0005 at the $0.10 that OpenAI and Google charge), leaving only claim extraction and question generation on a generative model.
 
 ### Scaling Strategy
 

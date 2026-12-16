@@ -22,12 +22,12 @@ The key mental model: these tools are **not substitutes**. They occupy different
 
 | Tool | Layer | What it is for |
 |------|-------|----------------|
-| **Ollama** | Experience layer / local daemon | One-command model pull and run, OpenAI-ish API, single-user dev. Builds on llama.cpp; on Apple Silicon it is moving to MLX by default for supported architectures. Current release v0.40.22 (December 5, 2026). Keep it on 0.35.0 or later and off untrusted networks (see below). |
+| **Ollama** | Experience layer / local daemon | One-command model pull and run, OpenAI-ish API, single-user dev. Builds on llama.cpp; on Apple Silicon, architectures its MLX runtime supports run on MLX by default since v0.40.0 (September 2026), and the rest use llama.cpp. Current release v0.40.22 (December 5, 2026). Keep it on 0.35.0 or later and off untrusted networks (see below). |
 | **LM Studio** | Experience layer / GUI | A desktop GUI for browsing and running local models. Single-user focused. Run 0.4.16 or later, which fixes a critical code injection through MCP tool schemas (CVE-2026-133995, CVSS 9.8). |
 | **llama.cpp** | Inference engine | Portable C/C++ CPU/GPU inference (the GGUF format); runs almost anywhere; powers the experience-layer tools. |
 | **MLX** | Inference engine | Apple's array framework; the fastest Apple Silicon path; research and fine-tuning. |
 | **vLLM** | Serving system | High-throughput concurrent serving with PagedAttention and continuous batching; OpenAI-compatible. The production answer. |
-| **vllm-metal** | Serving system (Apple Silicon) | vLLM's Apple Silicon plugin (v0.30.0, September 23, 2026): the vLLM scheduler, paged KV cache, continuous batching, and OpenAI server on MLX models, with batched MTP speculative decoding and a Homebrew install. |
+| **vllm-metal** | Serving system (Apple Silicon) | vLLM's Apple Silicon plugin (v0.35.0, December 12, 2026, built on vLLM 0.35.0): the vLLM scheduler, paged KV cache, continuous batching, and OpenAI server on MLX models, with batched MTP speculative decoding and a Homebrew install. |
 | **SGLang / TensorRT-LLM** | Serving system | High-throughput servers (SGLang with RadixAttention prefix caching; TensorRT-LLM for maximum NVIDIA performance); production. Hugging Face TGI is in maintenance mode (repository archived March 2026), and Hugging Face recommends vLLM or SGLang for new deployments. |
 | **ExecuTorch** | Embedded/mobile runtime | PyTorch-native on-device inference (phone to microcontroller); reached 1.0 in late 2025 and ships in apps for billions of users. Publishers now release official exports (Meta's Muse Glimmer 30B `.pte`, August 2026). |
 | **Apple Foundation Models framework** | OS-provided model | An on-device model that ships with the OS, so the app downloads nothing; see the next section. |
@@ -119,7 +119,7 @@ A model-size-to-hardware guide (Q4 quant assumed; planning guidance, not guarant
 
 Notes:
 - **Consumer GPUs** top out at 24-32 GB of VRAM, which is the binding constraint on local model size.
-- **Apple Silicon** shares one memory pool between CPU and GPU, so system RAM doubles as VRAM, letting a large-RAM Mac hold models a same-priced discrete GPU cannot. Apple's MLX path keeps improving: Ollama's MLX backend reports sizable prefill and decode gains on Apple Silicon from exploiting unified memory and is becoming the default for supported architectures, and a separate update adds NVFP4, NVIDIA's 4-bit floating-point format (not Apple's), reported around 20% faster than Q4_K_M.
+- **Apple Silicon** shares one memory pool between CPU and GPU, so system RAM doubles as VRAM, letting a large-RAM Mac hold models a same-priced discrete GPU cannot. Apple's MLX path keeps improving: Ollama's MLX backend reports sizable prefill and decode gains on Apple Silicon from exploiting unified memory and has been the default for supported architectures since v0.40.0, and a separate update adds NVFP4, NVIDIA's 4-bit floating-point format (not Apple's), reported around 20% faster than Q4_K_M.
 - **NPUs** in phones and AI PCs advertise high TOPS, but a teaching nuance: TOPS alone does not predict LLM speed, because limited operator support and memory bandwidth gate real performance. NPUs suit lightweight, battery-efficient tasks; discrete GPUs still win for heavy local inference.
 - **Mobile** is bandwidth-bound and memory-constrained: realistic *dense* on-phone models are sub-1B to about 3B (MBZUAI positions its open K2 Horizon 3.7B and 7B for phones and the 0.9B for watches), available app RAM is often under 4 GB even on flagships, and mobile memory bandwidth is 30-50x below a datacenter GPU. The on-device standard is 4-bit quantization. Sparse models with flash-resident experts raise the total-parameter ceiling (Apple's 20B AFM 3 Core Advanced activates 1-4B per request) without raising the DRAM budget.
 
@@ -181,7 +181,7 @@ Start with the OS model and earn the right to bundle. Apple's on-device models s
 
 - Red Hat Developer, ["Ollama vs vLLM: a deep dive into performance benchmarking"](https://developers.redhat.com/articles/2025/08/08/ollama-vs-vllm-deep-dive-performance-benchmarking)
 - vLLM, [docs](https://docs.vllm.ai/) and the [PagedAttention blog](https://blog.vllm.ai/2023/06/20/vllm.html)
-- Ollama, [now powered by MLX on Apple Silicon](https://ollama.com/blog/mlx) and the [concurrency FAQ](https://docs.ollama.com/faq)
+- Ollama, [now powered by MLX on Apple Silicon](https://ollama.com/blog/mlx) (preview announcement), the [v0.40.0 release notes](https://github.com/ollama/ollama/releases/tag/v0.40.0) (MLX by default), and the [concurrency FAQ](https://docs.ollama.com/faq)
 - PyTorch, [Introducing ExecuTorch 1.0](https://pytorch.org/blog/introducing-executorch-1-0/)
 - Chandra and Krishnamoorthi (Meta), ["On-Device LLMs: State of the Union, 2026"](https://v-chandra.github.io/on-device-llms/)
 - Apple Machine Learning Research, ["Introducing the third generation of Apple Foundation Models"](https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models)

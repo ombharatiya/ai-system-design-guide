@@ -276,7 +276,7 @@ Snowflake, Confluence, Jira, and Slack all run on HTTP MCP servers now (Slack th
 - Google DeepMind, [CaMeL: Defending against indirect prompt injection](https://arxiv.org/abs/2503.18813)
 - Anthropic, [Agent safety best practices](https://docs.anthropic.com/en/docs/agents/safety)
 - [NIST National Vulnerability Database](https://nvd.nist.gov/)
-- [OWASP LLM Top 10](https://genai.owasp.org/llm-top-10/)
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/)
 - [Splunk SOC 2 logging patterns](https://www.splunk.com/en_us/blog/learn/soc-2-compliance.html)
 - [Open Policy Agent for gateway policy](https://www.openpolicyagent.org/docs/latest/)
 - Embrace the Red, [IPI demonstration blog series](https://embracethered.com/blog/)

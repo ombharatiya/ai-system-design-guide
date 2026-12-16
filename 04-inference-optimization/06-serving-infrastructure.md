@@ -59,7 +59,7 @@ Runs attention (which owns the KV cache) and the FFN or expert layers as separat
 
 ## Multi-GPU Orchestration
 
-Kubernetes is the default substrate, with LLM-specific layers on top: **KubeRay** for Ray-based serving (Ray 2.61.0, December 5, 2026, turns on token authentication for every cluster by default, so dashboards, job clients and Prometheus scrapers fail on upgrade until they carry the token), **LeaderWorkerSet** for multi-node replicas, **llm-d** for KV-aware routing and autoscaling on the Gateway API Inference Extension, and **NVIDIA Dynamo** as an orchestration layer above vLLM, SGLang, and TensorRT-LLM.
+Kubernetes is the default substrate, with LLM-specific layers on top: **KubeRay** for Ray-based serving (Ray 2.61.0, December 5, 2026, turns on token authentication by default, so dashboards, job clients and Prometheus scrapers fail on upgrade until they carry the token; KubeRay 1.8.0 and later turns it off again unless you set `authOptions: {mode: token}`, and on 1.7.x and earlier the head does not start without it), **LeaderWorkerSet** for multi-node replicas, **llm-d** for KV-aware routing and autoscaling on the Gateway API Inference Extension, and **NVIDIA Dynamo** as an orchestration layer above vLLM, SGLang, and TensorRT-LLM.
 
 - **Heterogeneous Clusters**: Mixing H100s for frontier models and L4s for small models in the same cluster. Mixed vendors in one pool are now benchmarked too: Cisco's MLPerf Inference v6.1 submission ran 8 H200 plus 8 MI350X as one inference pool.
 - **Autoscaling**: Scaling based on **KV Cache utilization** and queue depth rather than CPU or standard memory usage. Dynamo's Kubernetes planner can also clamp scaling to a total GPU power limit.
@@ -160,7 +160,7 @@ The old shortcut was "for sub-50ms TTFT on a large model, call Cerebras or Groq.
 | Pairing | Status | Notes |
 |---------|--------|-------|
 | NVIDIA Vera Rubin NVL72 plus Groq 3 LPX | LPX in full production since August 24, 2026; Nebius first cloud | 256 LPUs and 128 GB of SRAM per rack. Modes: P/D (Rubin prefill, LPX decode), attention-FFN split, or LPX as a speculative drafter. The Register estimates one LPX rack tops out around batch 12 at 100K-token inputs because of SRAM capacity |
-| AWS Trainium3SR | Limited preview since December 1, 2026, on Bedrock | Trainium3 for prefill, a new SRAM-based chip for decode. AWS reports Amazon's Ergo model at up to 2,200 output tok/s against 400+ on Trainium3 alone (vendor-reported; no price for the fast mode) |
+| AWS Trainium3SR | Limited preview since December 1, 2026 | Trainium3 for prefill, a new SRAM-based chip for decode. AWS reports Amazon's Ergo model at up to 2,200 output tok/s against 400+ on Trainium3 alone (vendor-reported; no price for the fast mode) |
 | AMD Helios plus Cerebras WSE | Announced; first through Cerebras Cloud in H2 2026 | Helios for prompt and large-context processing, Cerebras for decode; up to 5x tokens/s per watt versus Cerebras alone (AMD/Cerebras modeling) |
 | GPUs plus SambaNova RDUs (SambaNova and Intel) | Blueprint (April 8, 2026) | GPUs for prefill, SambaNova RDUs for decode, Intel Xeon 6 CPUs for agentic tool execution |
 
@@ -257,7 +257,7 @@ First I would check whether buying it is enough: OpenAI's Ultrafast tier (3x Sta
 - vLLM. [v0.35.0](https://github.com/vllm-project/vllm/releases/tag/v0.35.0) and [v0.34.0](https://github.com/vllm-project/vllm/releases/tag/v0.34.0) release notes (2026)
 - vLLM. [GHSA-4xqp-c3mv-qff7](https://github.com/vllm-project/vllm/security/advisories/GHSA-4xqp-c3mv-qff7) (engine hang behind a healthy `/health`) and [GHSA-h3rc-j82p-2c3h](https://github.com/vllm-project/vllm/security/advisories/GHSA-h3rc-j82p-2c3h) (CVE-2026-115915)
 - NVIDIA. [Dynamo v1.7.1](https://github.com/ai-dynamo/dynamo/releases/tag/v1.7.1), [TensorRT-LLM v1.3.0](https://github.com/NVIDIA/TensorRT-LLM/releases/tag/v1.3.0), [GPU driver bulletin](https://github.com/NVIDIA/product-security/blob/main/2026/5950/5950.md) (December 2026), [TensorRT-LLM security bulletin](https://raw.githubusercontent.com/NVIDIA/product-security/main/2026/5883/5883.md) (October 27, 2026) and ["Groq 3 LPX now in full production"](https://nvidianews.nvidia.com/news/nvidia-groq-3-lpx-now-in-full-production-with-world-class-speed-for-agentic-ai) (2026)
-- Kubernetes SIGs. [Gateway API Inference Extension v1.6.0](https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/tag/v1.6.0)
+- Kubernetes SIGs. [Gateway API Inference Extension v1.6.2](https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/tag/v1.6.2)
 - AWS. [Trainium3SR announcement](https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip) (December 1, 2026)
 - MLCommons. [MLPerf Inference v6.1 results](https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/) (2026)
 

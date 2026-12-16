@@ -106,7 +106,7 @@ As a Staff Engineer, you must resist **Framework Bloat**.
 
 A strong design answer describes these mechanisms and treats the framework as an implementation detail. If your framework lacks one, it is usually a few hundred lines to add.
 
-**Buy less harness than you think you need, and measure it.** In a December 2026 study (arXiv 2612.05657; eight models in Claude Code, Codex and Pi), swapping the harness around a fixed model moved success by 1.8 points (one standard deviation) but cost by about 1.5x, mostly through re-sent prompts, unused tool definitions and accumulated context. Lower-tier models can still need the scaffolding (first-party harnesses won by 5.1 to 6.7 points with three of them in arXiv 2612.02442), so make the test per model tier: remove one component, rerun the eval, and keep it only if success drops. Sandboxing, permissions and egress limits are not up for that test. More in [Loop Engineering](../07-agentic-systems/12-loop-engineering.md).
+**Buy less harness than you think you need, and measure it.** In a December 2026 study (arXiv 2612.05657; eight models in Claude Code, Codex and Pi), swapping the harness around a fixed model moved success by 1.8 points (one standard deviation) but cost by about 1.5x, mostly through re-sent prompts, unused tool definitions and accumulated context. A second study disagrees on success: Freehand (arXiv 2612.02442), a minimal harness, beat first-party harnesses in all 11 frontier-model settings by 5.1 points on average at 45% lower cost. Both find that a leaner harness costs less. With three lower-tier models the order reversed and first-party harnesses won by 5.1 to 6.7 points, so make the test per model tier: remove one component, rerun the eval, and keep it only if success drops. Sandboxing, permissions and egress limits are not up for that test. More in [Loop Engineering](../07-agentic-systems/12-loop-engineering.md).
 
 ---
 
@@ -171,7 +171,8 @@ The key is to **separate the orchestration layer from the model layer**. I use a
 - Vercel. "AI SDK 7" (Jun 2026): https://vercel.com/blog/ai-sdk-7
 - deepset. Haystack 3.0 release notes (Jul 2026): https://github.com/deepset-ai/haystack/releases/tag/v3.0.0
 - Agno 3.0 release notes (Aug 2026): https://github.com/agno-agi/agno/releases/tag/v3.0.0
-- "The harness tax" study (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
+- Pan et al. "HarnessTax: How Much Does the Harness Matter for Coding Agents?" (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
+- "Freehand: The Bitter Lesson Comes to Agent Harnesses" (arXiv 2612.02442, Dec 2026): https://arxiv.org/abs/2612.02442
 - LiteLLM security advisories: https://github.com/BerriAI/litellm/security/advisories
 
 ---

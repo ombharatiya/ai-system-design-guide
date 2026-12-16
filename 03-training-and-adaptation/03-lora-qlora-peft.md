@@ -74,7 +74,7 @@ Uses a scaling factor of `alpha / sqrt(r)`.
 
 ## Multi-LoRA Serving (Adapters)
 
-Production systems now serve one base model (e.g., Llama 3.3 70B, Qwen3.8-27B or Qwen4-35B-A3B) and dynamically swap adapters in the same batch.
+Production systems now serve one base model (e.g., Llama 3.3 70B or Qwen3.8-27B) and dynamically swap adapters in the same batch.
 
 ```python
 # vLLM / SGLang multi-LoRA pattern:

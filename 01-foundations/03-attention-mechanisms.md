@@ -327,7 +327,7 @@ Optimized for A100/H100 by improving parallelism across heads and sequence lengt
 - **Speedup**: ~1.5x-2.0x faster than FlashAttention-2 in FP16 (all figures paper-reported).
 
 ### FlashAttention-4 (Hopper and Blackwell)
-FlashAttention-3 targets Hopper only. **FlashAttention-4** is written in CuTe DSL, targets both Hopper and Blackwell (H100, B200), and ships as its own package (`flash-attn-4`), which was still on 4.0.0 beta releases through September 2026. Serving engines on Blackwell-class parts also ship other attention backends (FlashInfer and vendor kernels), so check which backend your engine actually selects before quoting attention throughput.
+FlashAttention-3 targets Hopper only. **FlashAttention-4** is written in CuTe DSL, targets both Hopper and Blackwell (H100, B200), and ships as its own package (`flash-attn-4`), which is still in beta (4.0.0b43, December 9, 2026). Serving engines on Blackwell-class parts also ship other attention backends (FlashInfer and vendor kernels), so check which backend your engine actually selects before quoting attention throughput.
 
 ---
 

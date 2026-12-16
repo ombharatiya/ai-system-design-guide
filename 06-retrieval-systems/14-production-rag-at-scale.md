@@ -781,7 +781,7 @@ def plan_retrieval_budget(query: str, max_budget_tokens: int = 4000):
 
 ### Adaptive Effort as a Managed Feature
 
-Managed search services now ship this escalation pattern as configuration. Azure AI Search knowledge bases went GA in REST API 2026-04-01 (extractive retrieval; query planning and answer synthesis remain preview), and the 2026-08-01-preview API adds an `auto` effort (`"retrievalReasoningEffort": {"kind": "auto"}`, which needs a model on the knowledge base and returns 400 on earlier API versions): run a lightweight retrieval pass first and escalate to LLM query planning, up to medium effort, only when grounding is insufficient. The same preview streams retrieve results over server-sent events and lets you bypass reranking per knowledge source. If you build the router yourself, copy the shape: the cheap path must be the default, and the escalation trigger must be a measured grounding signal, not a guess about query complexity.
+Managed search services now ship this escalation pattern as configuration. Foundry IQ (formerly Azure AI Search) is one example. Extractive retrieval went GA in REST API 2026-04-01; LLM query planning, answer synthesis and the `low` and `medium` efforts went GA in 2026-10-01. The `auto` effort (`"retrievalReasoningEffort": {"kind": "auto"}`) is still preview and is not supported in 2026-10-01; in 2026-11-01-preview it needs two models on the knowledge base, Microsoft Retriever 1 plus one external planning model. It runs a lightweight retrieval pass first and escalates to LLM query planning, up to medium effort, only when grounding is insufficient. The stable 2026-10-01 API also streams retrieve responses; bypassing reranking per knowledge source was introduced in preview, so check its status. If you build the router yourself, copy the shape: the cheap path must be the default, and the escalation trigger must be a measured grounding signal, not a guess about query complexity.
 
 ---
 
@@ -1594,7 +1594,7 @@ The fix depends on the root cause, but common interventions are: tune the semant
 - RAGAS Framework. "Context Precision, Recall, Faithfulness, and Relevancy Metrics"
 - AWS. "Multi-Tenant RAG with Amazon Bedrock Knowledge Bases" (2025)
 - Microsoft. "Design a Secure Multitenant RAG Inferencing Solution" (2025)
-- Microsoft. "What's new in Azure AI Search" (agentic retrieval, 2026-08-01-preview)
+- Microsoft. "What's new in Foundry IQ (Azure AI Search)" (2026-10-01 and 2026-11-01-preview)
 - Cloudflare. "AI Search is now generally available" and AI Search limits and pricing (October 2026)
 - Pinecone. "Pinecone Nexus is generally available" (August 2026)
 - Qdrant. "Qdrant 1.19" release notes (August 2026)
