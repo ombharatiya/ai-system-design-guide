@@ -117,6 +117,8 @@ flowchart LR
     SCORE -->|< 0.5| ESCALATE[Immediate Escalate]
 ```
 
+**Where the intent confidence comes from matters.** A number the LLM writes about itself is not a probability. A decision model returns one per option at about GPT-6 Luna's input price with no output charge, but test its "none of these" answer before you trust it here: in a November 2026 preprint on contact-center tasks (arXiv 2611.22949), eight of nine decision models caught only 6% to 27% of requests with no valid intent. For a router, a missed "none" is a wrong automatic answer, so measure it as its own metric and set thresholds per intent. See [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
+
 **Key insight:** A VIP customer asking a simple question still goes to Hybrid path because the cost of a mistake is higher.
 
 ---
@@ -175,7 +177,7 @@ Treat the escalation reason as product data, not just routing data. Anthropic's 
 
 ## Cost Analysis
 
-November 2026 list prices; assumes ~3 turns per ticket at ~4K input tokens per turn.
+December 2026 list prices; assumes ~3 turns per ticket at ~4K input tokens per turn.
 
 | Component | Cost per Ticket |
 |-----------|-----------------|
@@ -186,7 +188,7 @@ November 2026 list prices; assumes ~3 turns per ticket at ~4K input tokens per t
 | Handoff summary translation (when the agent needs it) | $0.0005 |
 | **Average total** | **~$0.0044** |
 
-At a 60% auto-resolution rate: **about $0.007 per resolved ticket**, well under the $0.05 target. Model spend is no longer the constraint at 2M tickets a month (under $10,000 in tokens). The money is in escalations and in wrong answers: a single wrong refund promise can cost more than a month of intent classification (about $200). Spend the headroom on a stronger model for the Hybrid path's drafts (a $2 / $10 model such as Claude Sonnet 5.5 or GPT-6 Sol) rather than squeezing the auto path further.
+At a 60% auto-resolution rate: **about $0.007 per resolved ticket**, well under the $0.05 target. Model spend is no longer the constraint at 2M tickets a month (under $10,000 in tokens). The money is in escalations and in wrong answers: a single wrong refund promise can cost more than a month of intent classification (about $200). Spend the headroom on a stronger model for the Hybrid path's drafts (a $2 / $10 model such as GPT-6.2 Sol or Claude Sonnet 5.5) rather than squeezing the auto path further.
 
 ---
 

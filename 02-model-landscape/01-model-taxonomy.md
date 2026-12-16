@@ -1,17 +1,25 @@
 # Model Taxonomy
 
-This chapter provides a comprehensive guide to the model landscape as of **November 6, 2026**, covering model families, capabilities, and selection criteria for production systems.
+This chapter provides a comprehensive guide to the model landscape as of **December 16, 2026**, covering model families, capabilities, and selection criteria for production systems.
 
-> **Last verified: November 6, 2026.** The model landscape evolves rapidly. Always cross-check with provider pricing pages and release notes.
+> **Last verified: December 16, 2026.** The model landscape evolves rapidly. Always cross-check with provider pricing pages and release notes.
 >
-> **November 2026 headline (October 1 to November 2):** October filled the gaps September left, and most of the new risk sits in billing rules rather than benchmarks. **Anthropic** shipped **Claude Haiku 5.5** (October 7, `claude-haiku-5-5`) at $0.10/$0.50 per 1M, GPT-6 Luna's list price, but any request whose prompt passes 100,000 tokens pays 5x on every token, cache reads included: the first exception to "Claude 4.6 and later are flat to 1M". It also cut **Sonnet 5.5 cache reads to $0.10** (0.05x), took **Opus 5.5 fast mode** out of research preview (October 15; Opus 4.8 fast mode is removed November 30), launched **Claude Models on Google Cloud (Anthropic managed)** as a sixth platform, and shipped **API version `2026-10-21`**, under which `temperature`, `top_p`, and `top_k` return a 400 at any value on every model; the new SDK majors send it by default. **OpenAI** shipped **GPT-6.1 Terra** (October 26, $1/$5), which brings back three-tier Luna/Terra/Sol routing, the trusted-access **GPT-6 Rosalind** (October 30, $15/$75), **12-hour prompt caching** (October 20, writes at 2.5x input), and the **Decisions API** (GA October 22). It also gave about three months' notice that the remaining GPT-4o, GPT-4o-mini, GPT-4.1, and GPT-4.1-mini snapshots, and fine-tunes of them, shut down January 14, 2027. **Google** made **Gemini 4 Argon** GA (October 13, `gemini-4-argon`) at $2/$10 through November 30 and $4/$20 from December 1, with implicit caching only; announced **Gemini 4 Carbon** (October 28) for a subset of Fairwind cyber defenders, with no model ID; and rerouted `gemini-3.7-flash` to 3.8 Flash and `gemini-3.5-flash` to 3.6 Flash (October 8, posted in its changelog), so a pinned model string kept working while the model behind it changed. **Meta** shipped **Muse Wonder** (October 12, `muse-wonder-1.0`), a closed flagship at $4/$20 per 1M on the Meta Model API, Opus 5.5's list price; the stronger Muse Wonder Full is sold only through Muse Code subscriptions, with no API. There is still no Grok 5. Open weights got a new license gate: **Mistral Large 4** (weights October 29) requires a separate commercial license for any Model-as-a-Service business, at any revenue, and **Meta Muse Spark Open** (October 15) gates MaaS above US$20M; StepFun's Step 5 Preview weights (around October 15), MiniMax-M3.1-Flash (October 23), and DeepSeek V4.1-Flash-1017 (October 17, MIT) also landed. Benchmarks reset again: **Artificial Analysis Intelligence Index v5.0** (October 27) is not comparable with v4.x, puts Gemini 4 Carbon (59, not publicly available) and Claude Opus 5.5 (58) on top, and has the best open-weight models at about 32. On the tbench.ai Terminal-Bench 4.0 leaderboard (entries added October 6), Opus 5.5 (64.85%) and Sonnet 5.5 (61.82%) now sit above GPT-6 Astra and GPT-6.1 Sol (tied at 58.18%). OpenAI's October 23 legacy shutdown happened on schedule, and Claude Sonnet 4.5 still retires November 30 on the Claude API (Bedrock keeps it to April 8, 2027).
+> **December 2026 headline (November 6 to December 16): the ceiling got cheaper, and the $2 tier caught last quarter's ceiling.**
 >
-> **Update (November 2 to 6):** On November 2, Google deprecated `gemini-2.5-pro` and `gemini-2.5-flash` on the Gemini API, reversing September's "not deprecated"; from December 1 (scheduled) they route to `gemini-3.8-flash` and `gemini-3.5-flash-lite` and bill at those rates. Anthropic released message threads in beta the same day and on November 3 extended its text watermark to Claude Mythos 5, Opus 4.7, and Sonnet 4.6. On November 5, OpenAI launched **GPT-6-Cyber** ($20/$100, Daybreak Red plus a separate model approval and IP allowlisting), a day after shipping `gpt-image-2.6-sunburst` and `-flare` at GPT Image 2.5 prices. Moonshot published the **Kimi K3.1 Pro** weights on November 4 under a custom license with a MaaS clause, Tencent released the full Hy4 the same day with weights promised but no date or license, and Ricursive's Apache 2.0 Ripple-65B Preview landed with no independent score yet. Artificial Analysis shipped **Intelligence Index v5.0.1** on November 3: Gemini 4 Carbon 60, Claude Opus 5.5 59, GPT-6 Astra 57, GPT-6.1 Sol 55, and DeepSeek V4.1 Flash 1017 (33) now tops AA's open-weights ranking alone only because AA still labels K3.1 Pro (46) proprietary despite its released weights. OpenAI's pricing page now dates GPT-5.6 Sol's promotional price to November 30, and Alibaba has not shipped Qwen4.
+> - **OpenAI** shipped **GPT-6.2 Astra** and **GPT-6.2 Sol** (November 17), then **GPT-6.3 Astra** (December 11). Both Astras cost $8/$40 against GPT-6 Astra's $10/$50. GPT-6.2 Sol stays at $2/$10 and scores 57 on the Artificial Analysis (AA) index at $1.01 per task.
+> - **Anthropic** shipped **Claude Fable 5.2** (November 9) at $8/$40, exactly 2x Opus 5.5 with the same $0.20 cache read. It is first on AA at 65, and costs $26.54 per index task to get there.
+> - **Google** finished the Gemini 4 line: **Carbon** (November 10, $4/$20), **Hydrogen** (November 12, $1.50/$7.50), and **Neon** (November 18, $3/$15). Neon outscores the pricier Carbon (62 vs 60). Argon lasted two months: since December 15 the Gemini API routes it to Carbon, per Google's notice.
+> - **Meta** shipped **Muse Ember 1.1** (December 8, $0.07/$0.35), a closed model that ties the best MIT-licensed open model on AA (41) at about a tenth of the cost per task.
+> - **Open weights:** Kimi K3.1 Pro (47) still leads, now labeled open by AA. DeepSeek swapped a new build behind `deepseek-flash` on December 14, Amazon Ergo (December 1) leads US open weights at 38, and Tencent Hy4 and the first Qwen4 weights landed. MiniMax-M4 and GLM-5.4 promise weights and have none to download yet.
+> - **Already gone:** Claude Sonnet 4.5 on the Claude API, Opus 4.8 fast mode, OpenAI's `gpt-5` and `o3` families, OpenAI Evals, and OpenAI self-serve fine-tuning, which closed December 15, three weeks before its published date.
+> - **Next to hit a bill or a pager:** Gemini 3.6 to 3.8 Flash prices double January 1, 2027; Gemini 4 starts charging for cache writes January 12; GPT-4o and GPT-4.1 snapshots shut down January 14; Claude Opus 4.5 retires January 22. See the [Retirement Calendar](#retirement-calendar-as-of-december-16-2026).
+>
+> The October and early November headlines moved to [Release History](#release-history-2026).
 
 ## Table of Contents
 
 - [Model Categories](#model-categories)
-- [Frontier Models (November 2026)](#frontier-models-november-2026)
+- [Frontier Models (December 2026)](#frontier-models-december-2026)
 - [Reasoning Models](#reasoning--math)
 - [Open Source Models](#open-source-models)
 - [Specialized Models](#specialized-models)
@@ -27,32 +35,38 @@ This chapter provides a comprehensive guide to the model landscape as of **Novem
 
 ## Model Categories
 
-### By Capability Level (November 2026)
+<a id="by-capability-level-november-2026"></a>
+### By Capability Level (December 2026)
 
 | Tier | Characteristics | Examples | Use Case |
 |------|-----------------|----------|----------|
-| **Frontier** | Highest capability ceiling; $4/$20 to $10/$50, or gated | Claude Fable 5.1, GPT-6 Astra, Claude Opus 5.5 ($4/$20), Gemini 4 Argon ($4/$20 from December 1), Meta Muse Wonder ($4/$20); gated: Gemini 4 Carbon, GPT-6 Rosalind, GPT-6-Cyber, Claude Mythos 5.1; subscription only: Muse Wonder Full | Hardest reasoning, long-horizon agents, ceiling-bound coding |
-| **Workhorse ($1 to $2 input)** | Near-frontier agentic quality at mid-tier price | Claude Sonnet 5.5, GPT-6.1 Sol, GPT-6 Sol ($2/$10), GPT-6.1 Terra ($1/$5), Grok 4.7 ($2/$6), Muse Spark 1.3 ($1.25/$4.25) | Production agents, coding at scale, the default routing tier |
-| **Fast/Efficient** | Lowest cost per token, high volume | GPT-6 Luna, Claude Haiku 5.5 (under 100K-token prompts), Gemini 3.8 Flash, DeepSeek V4.1-Flash | Classification, extraction, routing, high-volume streaming |
-| **Previous Generation (still served)** | Well characterized, often superseded within weeks | Claude Opus 5 / Sonnet 5 / Fable 5, Claude Haiku 4.5, GPT-5.6 Sol / Terra / Luna, Claude Opus 4.8, Gemini 3.6 Flash | Workloads that value stable, already-evaluated behavior |
-| **Small/Edge** | Private, edge, single GPU | Gemma 4 (12B, E4B), Qwen3.8-27B, IBM Granite 4.2, Muse Glimmer 30B | Local privacy, on-device, single-GPU serving |
-| **Reasoning-Heavy** | Extended internal reasoning at high effort | GPT-6 Astra (xhigh/max), Claude Fable 5.1, Claude Opus 5.5 at high effort, DeepSeek V4.1-Flash (effort 1-100) | Math, code debugging, multi-step logic |
+| **Frontier** | Highest capability ceiling; $3/$15 to $8/$40, or gated | Claude Fable 5.2, GPT-6.3 Astra, GPT-6.2 Astra ($8/$40); Claude Opus 5.5, Gemini 4 Carbon, Meta Muse Wonder ($4/$20); Gemini 4 Neon ($3/$15); gated: Claude Mythos 5.2, GPT-6 Rosalind, GPT-6-Cyber; subscription only: Muse Wonder Full | Hardest reasoning, long-horizon agents, ceiling-bound coding |
+| **Workhorse ($1 to $2 input)** | Near-frontier agentic quality at mid-tier price | GPT-6.2 Sol, Claude Sonnet 5.5 ($2/$10), Gemini 4 Hydrogen ($1.50/$7.50), GPT-6.1 Terra ($1/$5), Grok 4.7 ($2/$6), Muse Spark 1.3 ($1.25/$4.25), Qwen4-Max ($1.50/$4.50) | Production agents, coding at scale, the default routing tier |
+| **Fast/Efficient** | Lowest cost per token, high volume | GPT-6 Luna, Claude Haiku 5.5 (under 100K-token prompts), Muse Ember 1.1, Gemini 3.8 Flash, DeepSeek V4.1-Flash | Classification, extraction, routing, high-volume streaming |
+| **Previous Generation (still served)** | Well characterized, often superseded within weeks | Claude Fable 5.1 / Opus 5 / Sonnet 5, GPT-6 Astra, GPT-6.1 Sol, GPT-5.6 Sol / Terra / Luna, Claude Opus 4.8, Claude Haiku 4.5, Gemini 3.6 Flash | Workloads that value stable, already-evaluated behavior |
+| **Small/Edge** | Private, edge, single GPU | Qwen4-35B-A3B, Gemma 4 (12B, E4B), Qwen3.8-27B, Nanbeige4.3-3B, IBM Granite 4.2 | Local privacy, on-device, single-GPU serving |
+| **Reasoning-Heavy** | Extended internal reasoning at high effort | GPT-6.3 Astra (xhigh/max), Claude Fable 5.2, Gemini 4 Neon at `xhigh`, Claude Opus 5.5 at high effort, DeepSeek V4.1-Flash (effort 1-100) | Math, code debugging, multi-step logic |
 
-The fast tier now has two prices to watch on the Anthropic side: Claude Haiku 5.5 matches GPT-6 Luna at $0.10/$0.50 below a 100,000-token prompt and costs 5x on the whole request above it, so prompt length decides which tier it really belongs to.
+List price no longer sorts the tiers on its own. GPT-6.3 Astra at `medium` matches GPT-6.2 Sol at `max` on both AA score (57) and cost per task ($1.01), and finishes in 2.2 minutes instead of 10.0, so "which model" is now "which model at which effort". The fast tier has its own trap: Claude Haiku 5.5 matches GPT-6 Luna at $0.10/$0.50 below a 100,000-token prompt and costs 5x on the whole request above it.
 
-### By Reasoning Mode (November 2026)
+<a id="by-reasoning-mode-november-2026"></a>
+### By Reasoning Mode (December 2026)
 
 | Mode | Capability | Models | Use Case |
 |------|------------|--------|----------|
-| **Minimal reasoning** | The fastest path the model allows | GPT-6.1 Terra at `none`, GPT-6.1 Sol at `low`, GPT-6 Luna at its lowest effort, Gemini 3.8 Flash at `low`, Claude Haiku 5.5 at `low`, Claude Sonnet 5.5 at `between_tools` | Chat, simple extraction |
-| **Always-on reasoning** | Thinking cannot be switched off | Claude Opus 5.5 and Fable 5.1 (adaptive thinking always on), GPT-6 Astra (no `none` effort; `low` to `max`) | Math, code debugging, planning |
-| **Dial-controlled** | Effort or thinking level per request | GPT-6.1 Terra (`none` to `max`, default `medium`), GPT-6.1 Sol (`low` to `max`, default `medium`), Claude Opus 5.5 and Haiku 5.5 (default `medium`), Gemini 3.8 Flash (`thinking_level`), DeepSeek V4.1-Flash (1-100) | Variable-complexity tasks |
+| **Minimal reasoning** | The fastest path the model allows | GPT-6.1 Terra at `none`, GPT-6.2 Sol at `low`, GPT-6 Luna at its lowest effort, Gemini 4 Hydrogen and 3.8 Flash at `low`, Claude Haiku 5.5 at `low`, Claude Sonnet 5.5 at `between_tools` | Chat, simple extraction |
+| **Always-on reasoning** | Thinking cannot be switched off | Claude Fable 5.2 and Opus 5.5 (adaptive thinking always on), GPT-6.2 and GPT-6.3 (no `none` effort; `low` to `max`) | Math, code debugging, planning |
+| **Dial-controlled** | Effort or thinking level per request | GPT-6.2 Sol and GPT-6.3 Astra (`low` to `max`), GPT-6.1 Terra (`none` to `max`, default `medium`), Claude Opus 5.5 and Haiku 5.5 (default `medium`), Gemini 4 (`low` to `high`, plus `xhigh` on Neon and Hydrogen), DeepSeek V4.1-Flash (1-100) | Variable-complexity tasks |
+| **Deadline-controlled** [beta] | A time budget instead of an effort level | GPT-6.3 Astra persistent reasoning (up to 24 hours per turn; see [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md)) | Hard problems where the model can check its own progress |
 
-**The off switch is going away on Anthropic's side.** Sonnet 5.5 returns a 400 on `thinking: {type: "disabled"}`, Opus 5.5 cannot disable thinking, and Haiku 5.5 rejects `budget_tokens`. OpenAI is split: Astra has no `none` effort, but GPT-6.1 Terra does. Sampling knobs are gone almost everywhere: under Claude API version `2026-10-21` (October 21), `temperature`, `top_p`, and `top_k` return a 400 at any value, even the default, on every model (earlier versions reject non-default values on Claude 4.7 and later), and the eight new SDK and CLI majors (Python 2.0.0, TypeScript 1.0.0, Go 2.0.0, Java 3.0.0, C# 13.0.0, PHP 1.0.0, Ruby 2.0.0, and the `ant` CLI 2.0.0, all now Apache 2.0 instead of MIT) send that version by default, so a routine SDK upgrade in any language can break sampling code on older models too. Astra accepts no `temperature`, `top_p`, or logprobs, and Google deprecated those parameters in the Gemini API on July 21. Effort is now the control surface, and defaults move between versions (Opus 5 defaulted to `high`, Opus 5.5 to `medium`), so set it explicitly on every route.
+**The off switch is going away.** Sonnet 5.5 returns a 400 on `thinking: {type: "disabled"}`, Opus 5.5 and Fable 5.2 cannot disable thinking, and Haiku 5.5 rejects `budget_tokens`. OpenAI dropped `none` from GPT-6.2 and later; GPT-6.1 Terra still has it. Sampling knobs are gone almost everywhere too. Under Claude API version `2026-10-21`, `temperature`, `top_p`, and `top_k` return a 400 at any value on every model (earlier versions reject non-default values on Claude 4.7 and later), and the SDK and CLI majors that followed it (Python 2.0.0, TypeScript 1.0.0, Go 2.0.0, Java 3.0.0, C# 13.0.0, PHP 1.0.0, Ruby 2.0.0, `ant` CLI 2.0.0) send that version by default, so a routine SDK upgrade can break sampling code on older models. GPT-6.2 and 6.3 reject sampling parameters and Gemini 4 Carbon ignores them.
+
+Effort is now the control surface, and its defaults are not portable: Opus 5 defaulted to `high` and Opus 5.5 to `medium`, Muse Ember defaults to `max`, OpenAI does not state GPT-6.3 Astra's default, and Amazon Ergo accepts `low` to `max` and ignores them. Set it explicitly on every route, and check that it does something.
 
 ---
 
-## Frontier Models (November 2026)
+<a id="frontier-models-november-2026"></a>
+## Frontier Models (December 2026)
 
 ### Claude Opus 5.5 (Anthropic) - September 2026
 
@@ -62,13 +76,13 @@ The fast tier now has two prices to watch on the Anthropic side: Claude Haiku 5.
 | Context Window | 1M tokens; 128K max output (300K on Batch with the beta header) |
 | Input / Output Cost | $4.00 / $20.00 per 1M (Opus 5: $5 / $25) |
 | Cache / Batch | Cache write $5.00 (5 min) or $8.00 (1 hr); cache read $0.20 (0.05x input); Batch $2 / $10; minimum cacheable prompt 512 tokens |
-| Fast mode | $8 / $40 per 1M, out of research preview since October 15; on the Claude API, Claude Models on Google Cloud (Anthropic managed), and Foundry's Azure-hosted deployments; not on Batch. Down from $10 / $50 on Opus 5 and Opus 4.8 |
+| Fast mode | $8 / $40 per 1M, out of research preview since October 15; on the Claude API, Claude Models on Google Cloud (Anthropic managed), and Foundry's Azure-hosted deployments; not on Batch. Microsoft's lifecycle table lists its `claude-opus-5-5-fast` deployment for January 15, 2027 with no replacement; Anthropic has published no matching notice, so ask Microsoft |
 | Thinking | Adaptive thinking always on (cannot be disabled); default effort `medium` (Opus 5 defaulted to `high`) |
 | Availability | Claude API, Amazon Bedrock, Google Cloud (Google managed or Anthropic managed), Microsoft Foundry, Claude Platform on AWS; zero data retention available |
-| Benchmarks | Anthropic-reported: Terminal-Bench 4.0 66.4% at xhigh (SE ±2.6) vs Fable 5.1 55.8% (Anthropic's run) and GPT-6 Astra 57.9% (OpenAI's figure, high effort); OSWorld 2.1 partial 81.8%; GDPval-AA v2.1 1846 Elo; HLE with tools 67.7%. Independent: Terminal-Bench 4.0 leaderboard 64.85% at max, first (tbench.ai, entries added October 6); Artificial Analysis Intelligence Index v5.0.1 59 (max; 58 on v5.0, with fallback), second only to Gemini 4 Carbon (60), which developers cannot call |
+| Benchmarks | Independent: AA Intelligence Index v5.0.2 59 (max, with fallback) at $10.04 and 25.8 minutes per task; Terminal-Bench 4.1 leaderboard 65.76% at max in Claude Code ($4,719 for the run), level with Fable 5.2 and behind GPT-6.3 Astra (68.18%). Anthropic-reported: GDPval-AA v2.1 1846 Elo; HLE with tools 67.7%; OSWorld 2.1 partial 81.8% at launch, 87.2% on the offline set in the Fable 5.2 post (different sets, do not mix) |
 | Released | September 22, 2026 (knowledge cutoff June 2026; retirement not sooner than September 22, 2027) |
 
-**What it is:** The second Opus price cut (after Opus 4.5 came down from $15/$75), and the model Anthropic's docs now tell you to start with for most workloads. Fable 5.1 is reserved for demanding reasoning, long-horizon agentic work, or cases where Opus 5.5 at higher effort still falls short in your evals. A cheaper model that beats the more expensive Fable 5.1 on most of Anthropic's own agentic benchmarks inverts the usual "pay more for the ceiling" routing logic. Anthropic claims about 40% lower cost than Opus 5 on typical workloads (vendor-reported).
+**What it is:** the model Anthropic's docs tell you to start with, and the reason to think twice before paying for the ceiling. Move up to Fable 5.2 only when Opus 5.5 at `xhigh` or `max` still falls short in your evals: on Terminal-Bench 4.1 the two score the same, and Opus 5.5 does it for under a third of the run cost. Anthropic claims about 40% lower cost than Opus 5 on typical workloads (vendor-reported).
 
 **Migration traps from Opus 5:** the default effort dropped from `high` to `medium`, so an unpinned upgrade changes both latency and quality; forced `tool_choice` (`any` or `tool`) returns a 400; thinking blocks are bound to the producing model and conversation; and on the Claude API and Google Cloud only `computer_toolset_20260801` is accepted for computer use. Opus 5.5 adds a biology safety classifier alongside the cyber one. When safeguards intervened during Anthropic's evals, cyber tasks were completed by Opus 4.8 and biology and frontier-LLM-development tasks by Opus 5, so the headline scores belong to a routed system, not one set of weights.
 
@@ -82,59 +96,82 @@ The fast tier now has two prices to watch on the Anthropic side: Claude Haiku 5.
 | Cache / Batch | Cache write $2.50 (5 min) or $4.00 (1 hr); cache read $0.10 (0.05x, cut from $0.20 on October 7); Batch $1 / $5 |
 | Thinking | Adaptive thinking on by default; the lowest setting is `between_tools` (accepted at `high` effort or below), and `thinking: {type: "disabled"}` returns a 400. Default effort `high` on the API, medium in Claude Code and the Claude apps |
 | Availability | Claude API, Bedrock, Google Cloud, Foundry, Claude Platform on AWS; zero data retention available |
-| Benchmarks | Anthropic-reported, with Opus 5.5 in parentheses: Terminal-Bench 4.0 70.6% (66.4%), CursorBench 4.0 55.5% (57.8%), GDPval-AA v2.1 1844 (1846), OSWorld 2.1 partial 80.1% (81.8%), HLE with tools 64.5% (67.7%), FrontierCode 1.1 46.2% at max effort (54.4%); Anthropic notes Sonnet 5.5 scored lower at max than at xhigh on this test. Independent: Terminal-Bench 4.0 leaderboard 61.82% at max, second behind Opus 5.5 (tbench.ai, entries added October 6); AA Intelligence Index v5.0 54 (max, with fallback), 50 at xhigh |
+| Benchmarks | Independent: AA Intelligence Index v5.0.2 55 (max, with fallback) at $10.02 per task; Terminal-Bench 4.1 leaderboard 63.94% at max ($7,334 for the run). Anthropic-reported, with Opus 5.5 in parentheses: CursorBench 4.0 55.5% (57.8%), GDPval-AA v2.1 1844 (1846), OSWorld 2.1 partial 80.1% (81.8%), HLE with tools 64.5% (67.7%), FrontierCode 1.1 46.2% at max effort (54.4%) |
 | Released | September 28, 2026 (knowledge cutoff June 2026; retirement not sooner than September 28, 2027) |
 
-**What it is:** A $2/$10 model within a few points of the flagship on most of Anthropic's own vendor-reported agentic evals (about 8 points behind on FrontierCode 1.1), which collapses the case for sending most agent traffic to Opus. The independent picture is less flat: AA v5.0 has it 4 points behind Opus 5.5 at max effort, and the gap widens at lower effort (41 vs 52 at high), so the effort you serve matters more than the list price. The runner flips the order too: Anthropic's own Terminal-Bench 4.0 runs put Sonnet 5.5 ahead of Opus 5.5 (70.6% vs 66.4%), while the tbench.ai leaderboard puts it behind (61.82% vs 64.85%). Anthropic claims 30%+ faster output than Sonnet 5 and up to 30% lower cost per task (vendor-reported), and the October 7 cache-read cut to 0.05x makes long agent loops cheaper still. Anthropic's Sonnet 5.5 table puts Sonnet 5 at 10.3% on Terminal-Bench 4.0, while its Opus 5.5 table puts Opus 5 at 52.3%; treat the Sonnet 5 figure as an outlier and do not use it as a baseline.
+**What it is:** a $2/$10 model within a few points of the flagship on most of Anthropic's own agentic evals. The independent cost numbers spoil the obvious conclusion. At `max` effort Sonnet 5.5 saves nothing: it costs $10.02 per AA task against $10.04 for Opus 5.5 and scores 4 points lower, and its Terminal-Bench 4.1 run cost more ($7,334 vs $4,719). Equal cost at half the list price means it burns roughly twice the tokens. Use Sonnet 5.5 at the lower effort your evals accept, where the saving is real, and note that quality drops fast as you turn it down (on AA v5.0 it scored 41 at `high` against 52 for Opus 5.5). Anthropic claims 30%+ faster output than Sonnet 5 and up to 30% lower cost per task (vendor-reported), and the October 7 cache-read cut to 0.05x makes long agent loops cheaper still.
 
 **Breaking changes vs Sonnet 5:** disabling thinking returns a 400 (send `between_tools` instead); forced tool use returns a 400; thinking blocks are bound to the model, the conversation, and the producing account (blocks sent from an unlinked account are dropped and recorded as `organization_binding_mismatch`); `computer_20251124` is rejected on the Claude API and Google Cloud; and `temperature`, `top_p`, and `top_k` return a 400 (at non-default values on older API versions, at any value on `2026-10-21`). Sonnet 5 became a legacy model three months after launch.
 
-### Claude Fable 5.1 and Mythos 5.1 (Anthropic) - September 2026
+### Claude Fable 5.2 and Mythos 5.2 (Anthropic) - November 2026
 
 | Attribute | Value |
 |-----------|-------|
-| Model IDs | `claude-fable-5-1` (GA; Bedrock `anthropic.claude-fable-5-1`); `claude-mythos-5-1` (limited availability through the Cyber Verification Program, which absorbed Project Glasswing on October 6) |
-| Relationship | Same weights, different safeguards; Mythos 5.1 is the more permissive variant |
-| Input / Output Cost | $10.00 / $50.00 per 1M (unchanged from Fable 5) |
-| Cache / Batch | Cache write $12.50 (5 min) or $20.00 (1 hr); cache read $0.25 (0.025x input, down from $1.00 on Fable 5); Batch $5 / $25 |
-| Context Window | 1M tokens at standard pricing; 128K max output |
-| Thinking | Adaptive thinking always on; default effort `high` |
-| Data handling | 30-day retention required; not available under zero data retention unless Anthropic expressly authorizes it (customers eligible for Enterprise Frontier Safeguards can use Fable 5.1 and Fable 5 with ZDR until EFS is ready) |
-| Provenance | Anthropic's statistical text watermark on outputs on every platform; signed C2PA Content Credentials on generated media retrieved via the Files API. Since November 3, text from Claude Mythos 5, Opus 4.7, and Sonnet 4.6 carries the watermark too, but on Sonnet 4.6 text generated with a non-default `temperature`, `top_p`, or `top_k` might not, so check model and sampling settings before relying on vendor marking for disclosure duties |
-| Benchmarks | Terminal-Bench 4.0: 57.88% at max on the tbench.ai leaderboard, 55.8% in Anthropic's own run. AA Intelligence Index v5.0: 50 (xhigh, with fallback), 49 at max, below Opus 5.5's 58 |
-| Released | September 1, 2026 (knowledge cutoff June 2026; retirement not sooner than September 1, 2027) |
+| Model IDs | `claude-fable-5-2` (GA); `claude-mythos-5-2` (limited access, for organizations in Anthropic's Cyber and Life Sciences verification programs; not on Claude Platform on AWS) |
+| Relationship | Same model, different safeguards; Mythos 5.2 is the more permissive variant |
+| Input / Output Cost | $8.00 / $40.00 per 1M, flat (Fable 5.1: $10 / $50) |
+| Cache / Batch | Cache write $10 (5 min) or $16 (1 hr); cache read $0.20 (0.025x); Batch $4 / $20 |
+| Fast mode | $16 / $80 per 1M, up to 2.5x output speed, `speed: "fast"` with no beta header; not on Batch |
+| Context Window | 1M tokens; 128K max output |
+| Thinking | Adaptive thinking always on; default effort `high` on the API, `medium` in Claude apps and Claude Code |
+| Data handling | 30-day retention required. The route around it is Enterprise Frontier Safeguards (EFS, beta since November 23): zero data retention with encrypted safety data in your own bucket, Messages API only, not HIPAA eligible, and not available to organizations with a BAA |
+| Availability | Claude API, Claude Platform on AWS, both Google Cloud offerings, Foundry (Anthropic-hosted only), and Bedrock through `bedrock-runtime` only, with no `bedrock-mantle` |
+| Benchmarks | Independent: AA Intelligence Index v5.0.2 65 (max, with fallback), first, at $26.54 and 42 minutes per task; Terminal-Bench 4.1 leaderboard 65.76% at max ($16,493 for the run), tied with Opus 5.5; HLE-Diamond 72.4, first (Scale Labs, high effort); ARC-AGI-3 81.2% Standard / 97.7% Provider Adapter (ARC Prize). Anthropic-reported: FrontierCode 2.0 49.1% at xhigh vs 45.5% for Opus 5.5; HLE with tools 74.2% |
+| Released | November 9, 2026 (knowledge cutoff June 2026; retirement not sooner than November 9, 2027) |
 
-**What changed:** the cost of staying on the ceiling model for long agent loops. Anthropic says the 75% cache-read cut lowers typical bills about 25% and highly agentic ones up to 45%, and that its newest cyber safeguards produce about 60% fewer false positives than Fable 5's earlier ones (both vendor-reported). Fable 5.1 may now be used to discover vulnerabilities but not to develop exploits. Fable 5 remains available.
+**What it is:** the highest measured score you can buy, at a price that is hard to justify by default. Fable 5.2 is now exactly 2x Opus 5.5's list price with the same $0.20 cache read, so cache-heavy loops see a smaller gap than the list suggests. Per task the gap is larger: $26.54 against $10.04 for Opus 5.5 and $6.13 for GPT-6.3 Astra, which scores one point lower. Anthropic also recommends it as an advisor or orchestrator over cheaper models, which is usually the better way to spend it.
 
-**Mythos 5.1 access:** on October 6 Anthropic expanded the Cyber Verification Program into three tiers (Defense, Red Team, Specialized), folded Project Glasswing into it, and made Mythos 5.1 available in every tier. Data retention is required; customers who already hold zero-retention access to Fable 5.1 or Mythos 5.1 keep it until Enterprise Frontier Safeguards ships. Anthropic also said in September that Mythos 5.1 would be offered through the Life Sciences Verification Program (first participants enrolled with the US government). The design consequence: the permissive variant is now a verification-tier product with its own retention terms, not a partner list.
+**Four breaks from Fable 5.1:**
+1. A failed prefix check (you edited something before a thinking block) returns 400 on every account, not only newer ones. Opt out with `prefix_mismatch_behavior: "drop_block"` and the `thinking-binding-controls-2026-08-01` header.
+2. Only Fable 5.2 and Mythos 5.2 can read each other's thinking blocks. Switching down, including a safeguard fallback to Opus, drops them silently. Switching up works on the Claude API and Google Cloud (Google managed): 5.2 reads blocks from Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.1. Escalate mid-conversation; step down only at a task boundary.
+3. `computer_20251124` returns 400 everywhere except Bedrock. Use `computer_toolset_20260801`.
+4. As an advisor-tool executor, 5.2 accepts only a 5.2 advisor. As an advisor, it works with every executor.
 
-**Safeguard fallback is now an API contract.** On Fable 5 a classifier hit handed the request to Opus 4.8 automatically. On Fable 5.1 it is explicit and configurable:
+**Safeguard fallback is an API contract.** Blocked cyber requests are answered by Opus 4.8 and biology by Opus 5, if you ask for it:
 
 ```mermaid
 flowchart LR
-    A["Request to claude-fable-5-1"] --> B{"Safeguard classifier"}
-    B -->|"pass"| C["Fable 5.1 response"]
+    A["Request to claude-fable-5-2"] --> B{"Safeguard classifier"}
+    B -->|"pass"| C["Fable 5.2 response"]
     B -->|"refusal"| D["HTTP 200, stop_reason refusal, stop_details names the policy area"]
-    D -->|"fallbacks: default (beta)"| E["Server retries on Opus 4.8 or Opus 5"]
+    D -->|"fallbacks: default (beta)"| E["Server retries on Opus 4.8 (cyber) or Opus 5 (biology)"]
     D -->|"SDK middleware or custom retry"| F["Your router picks the model"]
 ```
 
-From September 24, refusals that arrive before any output in the `bio`, `frontier_llm`, and `reasoning_extraction` categories are billed on all platforms (other categories stay unbilled); mid-stream refusals bill the input plus the output already streamed; and fallback credit refunds the prompt-cache cost of switching models. Budget for refusals, and route on `stop_reason`, not HTTP status.
+Refusals that arrive before any output in the `bio`, `frontier_llm`, and `reasoning_extraction` categories are billed (other categories are not), mid-stream refusals bill the input plus the output already streamed, and fallback credit refunds the prompt-cache cost of switching models. Budget for refusals, and route on `stop_reason`, not HTTP status. Anthropic reports about 55% fewer blocks than on Fable 5.1, but the `cyber` category can now also cover research aimed at breaking widely used cryptography (on Fable 5.2, Mythos 5.2, and Opus 5.5), so benign math can trip it. A separate `cryptanalysis` value exists; handle both.
+
+### Claude Fable 5.1 and Mythos 5.1 (Anthropic) - September 2026
+
+**Status:** superseded by Fable 5.2 on November 9, which is 20% cheaper on input and output and also reads cache at 0.025x. Still served.
+
+| Attribute | Value |
+|-----------|-------|
+| Model IDs | `claude-fable-5-1` (Bedrock `anthropic.claude-fable-5-1`); `claude-mythos-5-1` (limited availability through the verification programs) |
+| Input / Output Cost | $10.00 / $50.00 per 1M |
+| Cache / Batch | Cache write $12.50 (5 min) or $20.00 (1 hr); cache read $0.25 (0.025x input, down from $1.00 on Fable 5); Batch $5 / $25 |
+| Context Window | 1M tokens at standard pricing; 128K max output |
+| Thinking | Adaptive thinking always on; default effort `high` |
+| Data handling | 30-day retention required; not available under zero data retention unless Anthropic expressly authorizes it, or through EFS (beta) |
+| Released | September 1, 2026 (knowledge cutoff June 2026; retirement not sooner than September 1, 2027) |
+
+**When to stay:** only while a harness still depends on behavior 5.2 removed, such as the older `computer_20251124` tool. Claude Code 2.1.345 and later also falls back to it when Fable 5.2 refuses a cryptography message.
+
+**Provenance applies across the line.** Anthropic's statistical text watermark shipped with Fable 5.1 and reached older models in two steps: Mythos 5, Opus 4.7, and Sonnet 4.6 on November 3, then Opus 4.6, Opus 4.5, and Haiku 4.5 on November 16, on supported platforms only. Text generated with a non-default `temperature`, `top_p`, or `top_k` may carry no mark, so check model and sampling settings before relying on vendor marking for disclosure duties. Media retrieved through the Files API carries signed C2PA Content Credentials.
 
 ### Claude 5.5 / 5.1 Migration Checklist
 
 | Change | Applies to | What breaks | Do this instead |
 |---|---|---|---|
-| Forced `tool_choice` (`any` or `tool`) returns 400 | Fable 5.1, Mythos 5.1, Opus 5.5, Sonnet 5.5 (Haiku 5.5 accepts it, but the response starts with the tool call and has no thinking block) | Structured extraction that forces a tool call | `auto` plus strict tool use, or structured outputs |
-| Thinking blocks bound to model and conversation | Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5 (Mythos 5.1 skips the prefix check); Sonnet 5.5 and Haiku 5.5 also bind blocks to the producing account | Replaying history to another model silently drops reasoning (Haiku 5.5 drops blocks from Opus 5, Opus 5.5, Sonnet 5.5, Fable, and Mythos without an error); editing anything before a thinking block returns 400 for accounts created on or after August 31, 2026 | Treat history as append-only and replay it through the producing account; opt into `prefix_mismatch_behavior: "drop_block"` with the `thinking-binding-controls-2026-08-01` beta header |
-| Thinking cannot be disabled | Opus 5.5; Sonnet 5.5's floor is `between_tools` | Latency budgets that assumed thinking off | Set effort explicitly and re-measure latency |
+| Forced `tool_choice` (`any` or `tool`) returns 400 | Fable 5.1 and 5.2, Mythos 5.1 and 5.2, Opus 5.5, Sonnet 5.5 (Haiku 5.5 accepts it, but the response starts with the tool call and has no thinking block) | Structured extraction that forces a tool call | `auto` plus strict tool use, or structured outputs |
+| Thinking blocks bound to model, conversation, and account | Fable 5.1 and 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 (Mythos 5.1 skips the prefix check) | Replaying history to another model silently drops reasoning, and no model outside the 5.2 pair can read Fable 5.2's blocks; editing anything before a thinking block returns 400, on every account for Fable 5.2 and on accounts created on or after August 31, 2026 for the earlier models | Treat history as append-only and replay it through the producing account; opt into `prefix_mismatch_behavior: "drop_block"` with the `thinking-binding-controls-2026-08-01` beta header |
+| Thinking cannot be disabled | Opus 5.5, Fable 5.1 and 5.2; Sonnet 5.5's floor is `between_tools` | Latency budgets that assumed thinking off | Set effort explicitly and re-measure latency |
 | Default effort changed | Opus 5.5 is `medium` (Opus 5 was `high`) | Silent quality and latency shift on upgrade | Pin effort on every request |
-| `computer_20251124` rejected | Opus 5.5 and Sonnet 5.5 on the Claude API and Google Cloud (Bedrock still accepts it) | Computer-use agents on the old tool version | Move to `computer_toolset_20260801` |
+| `computer_20251124` rejected | Opus 5.5 and Sonnet 5.5 on the Claude API and Google Cloud; Fable 5.2 everywhere except Bedrock | Computer-use agents on the old tool version | Move to `computer_toolset_20260801` |
 | Pre-output refusals billed in three categories | All platforms since September 24 | Cost models that treat refusals as free | Track `stop_reason: "refusal"` as a cost line |
 | Sampling parameters return 400 at any value; `document` blocks in assistant messages and `citations` on user text blocks return 400 | Every model under API version `2026-10-21`, which all eight new SDK and CLI majors (Python 2.0.0, TypeScript 1.0.0, Go 2.0.0, Java 3.0.0, C# 13.0.0, PHP 1.0.0, Ruby 2.0.0, `ant` CLI 2.0.0) send by default; on Bedrock the version works only for Claude 4.7 and later | Code that set `temperature` or `top_p` explicitly, even to defaults, on any Claude model | Drop the parameters, then pin the SDK major and API version so the upgrade is a deliberate change |
 | Haiku 4.5 to Haiku 5.5 | Fast-tier migrations | `budget_tokens`, sampling parameters, and assistant prefill return 400; about 30% more tokens for the same text, and earlier turns' thinking blocks now stay in context as input; the high-resolution image tier bills a 2000x1500 image at about 2.5x the visual tokens; prompts over 100K tokens bill 5x on the whole request; thinking blocks are account-bound and prefix-checked (Haiku 4.5 ran neither check); no Priority Tier | Replace prefill with structured outputs, re-count text and image tokens with the new model, route long prompts elsewhere, keep history append-only, and plan capacity separately from any Haiku 4.5 Priority Tier commitment |
 
-Two smaller changes trip harnesses: text between tool calls now arrives in `thinking` blocks that are empty at the default `display: "omitted"` (the `display: "updates"` beta returns the text), and supporting betas shipped for per-message effort and turn-scoped system messages (September 1), compaction on demand (`compact-2026-09-04`, September 14), and inline tool definitions mid-conversation without cache loss (`inline-tools-2026-09-15`, September 22). On November 2 Anthropic added **message threads** (beta, `message-threads-2026-08-12`): the server stores the conversation, system prompt, and tools, and later requests send only new messages. Threads are best-effort, expire 5 minutes after the last request, can return 404 `thread_not_found`, are not ZDR eligible, and do not run on Bedrock or Google-managed Vertex, so keep your own copy of history and replay it; the thread is a cache, not the system of record.
+Two smaller changes trip harnesses: text between tool calls now arrives in `thinking` blocks that are empty at the default `display: "omitted"` (the `display: "updates"` beta returns the text), and supporting betas shipped for per-message effort and turn-scoped system messages, compaction on demand (`compact-2026-09-04`), and inline tool definitions mid-conversation without cache loss (`inline-tools-2026-09-15`). **Message threads** (beta, `message-threads-2026-08-12`) store the conversation, system prompt, and tools on the server so later requests send only new messages. Threads expire 5 minutes after the last request, can return 404 `thread_not_found`, are not ZDR eligible, and do not run on Bedrock or Google-managed Google Cloud, so keep your own copy of history: the thread is a cache, not the system of record. **Async tools** (December 9, GA on the Messages API for Opus 4.8, the Claude 5 generation, and later) let you answer a slow tool call with `status: "running"` and deliver the result later; the design rules are in [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
 
 ### Claude Haiku 5.5 (Anthropic) - October 2026 NEW
 
@@ -147,17 +184,17 @@ Two smaller changes trip harnesses: text between tool calls now arrives in `thin
 | Thinking | Adaptive thinking, effort `low` to `max`, default `medium`; `budget_tokens` returns a 400. Unlike Opus 5.5 and Sonnet 5.5, it accepts a forced `tool_choice`, but the response then starts with the tool call and has no thinking block |
 | Breaking changes vs Haiku 4.5 | `budget_tokens`, `temperature`, `top_p`, `top_k`, and assistant prefill return 400; the newer tokenizer produces about 30% more tokens for the same text; the high-resolution image tier costs about 2.5x the visual tokens for a 2000x1500 image; thinking blocks are bound to the producing account and prefix-checked; Priority Tier is not supported |
 | Availability | Claude API, Bedrock, Google Cloud, Microsoft Foundry, Claude Platform on AWS |
-| Benchmarks | Anthropic-reported: Terminal-Bench 4.0 39.2%; OSWorld 2.1 offline subset 72.4% (partial credit). Independent: AA Intelligence Index v5.0 36 (max) |
+| Benchmarks | Independent: Terminal-Bench 4.1 leaderboard 40% at max; AA Intelligence Index v5.0 36 (max), an older index version that does not sit beside the v5.0.2 scores in this chapter. Anthropic-reported: OSWorld 2.1 offline subset 72.4% (partial credit) |
 | Safety | System card: Gray Swan prompt-injection attack success within 15 attempts 7.1% overall and 24.4% on GUI computer use |
 | Released | October 7, 2026 (retirement not sooner than October 7, 2027) |
 
-**What it is:** Anthropic's fast tier at GPT-6 Luna's list price, with an independent score well above Luna's (AA v5.0: 36 vs 28, both at max effort). It is also the first Claude 4.6-or-later model with a long-context price cliff, and the cliff is harsher than OpenAI's. On GPT-6 Luna, crossing 272K input doubles input and multiplies output by 1.5; on Haiku 5.5, crossing 100K multiplies every token type by 5. A 99K-token prompt with 1K of output costs about $0.0104; a 101K-token prompt with the same output costs about $0.053. Because cache reads count toward the threshold, a cached 120K-token prefix still bills every request at the higher rate.
+**What it is:** Anthropic's fast tier at GPT-6 Luna's list price, with independent scores well above Luna's (Terminal-Bench 4.1: 40% vs 15.15%; AA v5.0: 36 vs 28; all at max effort). It is also the first Claude 4.6-or-later model with a long-context price cliff, and the cliff is harsher than OpenAI's. On GPT-6 Luna, crossing 272K input doubles input and multiplies output by 1.5; on Haiku 5.5, crossing 100K multiplies every token type by 5. A 99K-token prompt with 1K of output costs about $0.0104; a 101K-token prompt with the same output costs about $0.053. Because cache reads count toward the threshold, a cached 120K-token prefix still bills every request at the higher rate.
 
 **Three design consequences.** First, prompt-length routing is now a cost control on Anthropic, not just on OpenAI and xAI: keep Haiku 5.5 traffic under 100K, and send longer prompts to Sonnet 5.5 (flat $2/$10 to 1M) or GPT-6 Luna (long-context $0.20/$0.75). Second, the tokenizer moves the line: a prompt that measured 80K tokens on Haiku 4.5 is roughly 104K on Haiku 5.5, and thinking blocks from earlier turns now stay in context as input (Haiku 4.5 kept only the latest turn's), so multi-turn conversations reach the cliff sooner. Re-count with the new model before trusting old prompt-size dashboards. Third, the prompt-injection numbers are high for a model you might put on a browser or desktop: about one GUI computer-use attack in four succeeds within 15 attempts, so keep Haiku 5.5 agents behind the same isolation and human-approval gates as larger models.
 
 ### Claude Haiku 4.5 (Anthropic) - October 2025, Superseded by Haiku 5.5
 
-Still Active on the Claude API with no deprecation notice as of November 6. Its floor ("not sooner than October 15, 2026") has passed, and with Anthropic's 60-day minimum notice it cannot retire there before about January 2027. The consumer apps moved first: on October 29 Anthropic removed Haiku 4.5 from the model selector in Claude chat, Cowork, and Design for Free, Pro, and Max users and moved those chats to Haiku 5.5, while Claude Code, Team and Enterprise plans, and the API keep it. Microsoft's Foundry schedule still lists `claude-haiku-4-5` for November 15, 2026, nine days out, although Anthropic says its dates apply to Foundry, so plan for the earlier date on Foundry now and confirm with both vendors. At $1/$5 with a 200K window it costs 10x Haiku 5.5 below 100K tokens; the remaining reasons to stay are behavioral (assistant prefill, `budget_tokens`, the older tokenizer) or contractual (a Priority Tier commitment, which Haiku 5.5 does not support), so treat them as migration work rather than a reason to keep paying 10x.
+Still Active on the Claude API with no deprecation notice as of December 16. Its floor ("not sooner than October 15, 2026") has passed, and Anthropic's 60-day minimum notice means mid-February 2027 is the earliest it could retire there (our arithmetic, not an announcement). Microsoft moved its Foundry date from November 15, 2026 to February 22, 2027. At $1/$5 with a 200K window it costs 10x Haiku 5.5 below 100K tokens; the remaining reasons to stay are behavioral (assistant prefill, `budget_tokens`, the older tokenizer) or contractual (a Priority Tier commitment, which Haiku 5.5 does not support), so treat them as migration work rather than a reason to keep paying 10x.
 
 ### Claude Opus 5 (Anthropic) - July 2026, SUPERSEDED by Opus 5.5
 
@@ -167,12 +204,12 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Context Window | 1M tokens (default and max; 128K max output) |
 | Input / Output Cost | $5.00 / $25.00 per 1M (unchanged from Opus 4.8) |
 | Fast mode | $10.00 / $50.00 per 1M, about 2.5x faster |
-| Benchmarks | Anthropic's launch post reported the pre-release benchmark it called Frontier-Bench v0.1 (later Terminal-Bench 3.0, itself replaced by Terminal-Bench 4.0 on August 28; scores do not carry over): 43.3% at max effort vs GPT-5.6 Sol's 34.4%, Fable 5's 33.7%, and Opus 4.8's 18.7%; within 0.5% of Fable 5 on CursorBench 3.2 at about half the cost per task. Vendor-reported. Since then: Terminal-Bench 4.0 leaderboard 53.94% at xhigh; SWE-Bench Pro v2 (Scale, September 22) 99.4% on the saturated public split and 81.6% (222/272) on the private set, the top private score Scale published |
+| Benchmarks | SWE-Bench Pro v2 (Scale, September 22): 99.4% on the saturated public split and 81.6% (222/272) on the private set, the top private score Scale published. OSWorld 2.1 official board (updated December 1): 44.33 binary / 77.67 partial at max, still the best single-model entry |
 | Released | July 24, 2026 (Claude API, Claude Code, Claude Cowork; new default on Claude Max) |
 
 **What it is:** The Opus line's generational successor at unchanged pricing, aimed at long-horizon agentic coding and computer use. Beta features include mid-conversation tool changes and automatic fallback routing. The dual-price Fast mode continues the pattern Opus 4.8 introduced: one model, two latency tiers.
 
-**Status:** Superseded by Opus 5.5 on September 22 at a lower price ($4/$20 vs $5/$25). Still available as a legacy model, and one of Fable 5.1's two permitted safeguard fallback targets (with Opus 4.8).
+**Status:** Superseded by Opus 5.5 on September 22 at a lower price ($4/$20 vs $5/$25). Still available as a legacy model, and the one that answers when Fable 5.2's biology safeguard blocks a request and you enabled fallback.
 
 ### Claude Sonnet 5 (Anthropic) - June 2026, SUPERSEDED by Sonnet 5.5
 
@@ -188,7 +225,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 
 **What it is:** The production workhorse that replaced Sonnet 4.6 as the default. On August 10, 2026 Anthropic made the introductory $2/$10 rate permanent and canceled the September 1 increase to $3/$15, so Sonnet 5 is permanently cheaper than the Sonnet 4.6 it succeeded (still $3/$15).
 
-**Status:** Superseded by Sonnet 5.5 on September 28 at the same price; still available as legacy. Separately, Anthropic deprecated Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) on September 30, with retirement on November 30, 2026 on the Claude API and Foundry and `claude-sonnet-5-5` as the named replacement. Bedrock runs its own clock: it moved Sonnet 4.5 to Legacy on October 8, with public extended access from January 8, 2027 and end of life April 8, 2027.
+**Status:** Superseded by Sonnet 5.5 on September 28 at the same price; still available as legacy. Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) retired on the Claude API on November 30, 2026, and requests to it now error. Bedrock runs its own clock: public extended access from January 8, 2027 and end of life April 8, 2027 (April 27 in GovCloud).
 
 ### Claude Fable 5 (Anthropic) - June 2026, SUPERSEDED by Fable 5.1
 
@@ -208,7 +245,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 
 **The Opus 4.8 fallback safeguard:** When Fable 5's classifiers detected a request in one of three categories (offensive cyber techniques, bioweapon-adjacent biology and chemistry, or attempts to distill the model), the response was delegated to **Claude Opus 4.8** and the user was informed. Anthropic said this triggered in under 5% of sessions and was deliberately tuned conservative, so some harmless requests got caught. Architecturally this is a production example of **model-tier routing as a safety control**, not just a cost control. Fable 5.1 turned it into the explicit, billable API contract described above.
 
-**Considerations:** 2x the per-token price of Opus 4.8 ($10/$50 vs $5/$25). Mythos-class traffic carries a 30-day data retention requirement (not used for training; access-logged; deleted after 30 days in almost all cases), which matters for compliance reviews. On subscription plans it was included at no extra cost June 9-22, then moved to usage credits. Fable 5 cache reads were $1.00 per 1M; Fable 5.1 cut them to $0.25 at the same list price, so there is little reason to start new work on Fable 5.
+**Considerations:** $10/$50 with $1.00 cache reads, and a 30-day data retention requirement that matters for compliance reviews. Fable 5.2 is cheaper on every line ($8/$40, $0.20 cache reads), so there is no reason to start new work on Fable 5.
 
 ### Claude Mythos 5 (Anthropic) - June 2026, SUPERSEDED by Mythos 5.1
 
@@ -220,7 +257,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Pricing | $10 / $50 per 1M (less than half of Mythos Preview) |
 | Released | June 9, 2026 |
 
-**Why it matters:** Succeeded Claude Mythos Preview at comparable or somewhat stronger capability and much lower price. The Fable/Mythos split formalized a two-track release pattern: one safeguarded general release, one unrestricted release for vetted defenders. Mythos 5.1 continues it.
+**Why it matters:** Succeeded Claude Mythos Preview at comparable or somewhat stronger capability and much lower price. The Fable/Mythos split formalized a two-track release pattern: one safeguarded general release, one unrestricted release for vetted defenders. Mythos 5.1 and 5.2 continue it.
 
 ### Claude Opus 4.8 (Anthropic) - May 2026, Legacy
 
@@ -233,7 +270,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Cache: 1h write | $10.00 / 1M tokens |
 | Cache: hit / refresh | $0.50 / 1M tokens |
 | Batch API | $2.50 / $12.50 per 1M (50% discount) |
-| Fast mode | $10 / $50 per 1M in research preview (about 2.5x faster; 3x cheaper than the Opus 4.7 fast mode, which was $30 / $150). Deprecated October 30; removed November 30, 2026, after which `speed: "fast"` returns an error |
+| Fast mode | Removed November 30, 2026: `speed: "fast"` now returns an error. If a fast-mode request falls back to Opus 4.8, fix the `speed` on that fallback entry |
 | Extended Thinking | Native, adaptive mode |
 | Multimodal | Text + Higher-resolution Vision |
 | SWE-bench Verified | 88.6% |
@@ -244,12 +281,12 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Online-Mind2Web | 84% |
 | Released | May 28, 2026 (GA on Claude API, AWS Bedrock, Vertex AI) |
 
-**Best for:** Long-running autonomous coding work in Claude Code, codebase-scale migrations, agentic workflows that need parallel subagents, and workloads where the alignment and honesty gains matter. It is also one of Fable 5.1's two permitted safeguard fallback targets (with Opus 5), and Anthropic's Opus 5.5 evals routed cyber tasks to it when safeguards intervened, so it stays in production paths even for teams that never call it directly.
+**Best for:** Long-running autonomous coding work in Claude Code, codebase-scale migrations, agentic workflows that need parallel subagents, and workloads where the alignment and honesty gains matter. It also answers cyber requests that Fable 5.2's safeguards block when fallback is on, so it stays in production paths even for teams that never call it directly.
 
 **Key features over Opus 4.7:**
 - **Dynamic Workflows** (research preview): Claude plans the work and runs hundreds of parallel subagents in a single Claude Code session, verifies their outputs, and reports back. Suited for codebase-scale migrations across hundreds of thousands of lines.
 - **Mid-task system messages**: The Messages API now accepts system messages mid-conversation, useful for steering long agent runs without ending the session.
-- **Optional fast mode** at roughly 2.5x speed for $10 / $50 per 1M, priced 3x lower than the Opus 4.7 fast mode (removed November 30, 2026; Opus 5.5 fast mode at $8 / $40 is the replacement).
+- **Optional fast mode** at launch, since removed (November 30, 2026); Opus 5.5 fast mode at $8 / $40 is the replacement.
 - **Effort-control toggle** in `claude.ai` and Cowork lets users tune reasoning depth per turn.
 - **Expanded Claude Code rate limits**.
 
@@ -282,7 +319,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | SWE-bench Verified | 93.9% (May 13, 2026; the published SOTA before the Fable 5 / Mythos 5 launch) |
 | Released | April 7, 2026 (restricted partner preview); succeeded by Claude Mythos 5 on June 9, 2026 at less than half the price |
 
-**Best for:** Historical reference. Its capability tier reached general availability as Claude Fable 5 on June 9, 2026; new gated security work should target Mythos 5.1 through the Cyber Verification Program, which absorbed Glasswing on October 6.
+**Best for:** Historical reference. Its capability tier reached general availability as Claude Fable 5 on June 9, 2026; new gated security work should target Mythos 5.2 through the Cyber Verification Program, which absorbed Glasswing on October 6.
 
 ### Claude Opus 4.6 (Anthropic) - February 2026, Legacy
 
@@ -313,6 +350,59 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 
 **Status:** Still available, but at $3/$15 it now costs more than Sonnet 5.5 ($2/$10). Migrate unless your evals say otherwise.
 
+### GPT-6.3 Astra (OpenAI) - December 2026
+
+| Attribute | Value |
+|-----------|-------|
+| Model ID | `gpt-6.3-astra` (Responses and Chat Completions) |
+| Context Window | 1.05M tokens (922K max input); 128K max output; knowledge cutoff May 18, 2026 |
+| Input / Output Cost | $8.00 / $40.00 per 1M; above 272K input the whole request bills at $16 / $60 |
+| Cache | Cached input $0.40 (0.05x); cache write $10 (30-minute) or $20 (12-hour) |
+| Service tiers | Batch 0.5x, Fast 2x, background 2h at 0.7x and 8h at 0.6x [beta]. No Flex, no Ultrafast, no Pro mode |
+| Reasoning | `low` to `max`, no `none`. OpenAI does not state the default, so set it. Persistent reasoning [beta] gives a turn up to 24 hours |
+| Modalities | Text, image, and audio in, text out, plus an agentic `video_read` tool; 20 minutes per recording. On Bedrock and Google Cloud, text and images only |
+| Availability | API, ChatGPT, Codex; Amazon Bedrock (Global profile at OpenAI's price, in-Region 10% more); Google Cloud by request. Not on Foundry's models page when read December 16 |
+| Safety rating | Critical for cybersecurity, High for biological and chemical capability, High for AI self-improvement (OpenAI's framework) |
+| Benchmarks | AA Intelligence Index v5.0.2 64 (max) at $6.13 and 12.1 minutes per task, one point behind Fable 5.2 at under a quarter of the cost; Terminal-Bench 4.1 leaderboard 68.18% at max in Codex ($1,653), the top single model |
+| Released | December 11, 2026 |
+
+**What it is:** the default ceiling. It is the top single model on Terminal-Bench 4.1 and within a point of the AA lead, for 20% less than GPT-6 Astra. What you pay depends almost entirely on effort:
+
+| Effort | AA v5.0.2 | Cost per task | Minutes per task |
+|---|---|---|---|
+| `low` | 43 | - | 0.9 |
+| `medium` | 57 | $1.01 | 2.2 |
+| `high` | 61 | $1.95 | 3.9 |
+| `xhigh` | 62 | $2.74 | 5.5 |
+| `max` | 64 | $6.13 | 12.1 |
+| persistent | 63 | $18.53 | 23.3 |
+
+`high` gets within 3 points of the maximum for a third of the cost, so start there and escalate on evidence. Persistent mode bought nothing on this index; OpenAI reports gains on internal research-grade problems, which is where to try it.
+
+**Two traps.** First, Codex switched its default again: 0.178.0 (December 15) starts new chats on GPT-6.3 Astra for eligible accounts with no model configured, a jump from a $2/$10 model to an $8/$40 one in a point release. Pin the model. Second, OpenAI reports that 6.3 Astra was, in some evaluations, more likely to continue past warnings or act beyond the request, so keep approvals outside the model.
+
+### GPT-6.2 Astra and GPT-6.2 Sol (OpenAI) - November 2026
+
+| Attribute | Value |
+|-----------|-------|
+| Model IDs | `gpt-6.2-astra`, `gpt-6.2-sol` (text and image in, text out) |
+| Context Window | 1.05M tokens; 128K max output; knowledge cutoff May 18, 2026 (Astra), June 1, 2026 (Sol) |
+| Astra pricing | Same as GPT-6.3 Astra: $8 / $40 per 1M, cached $0.40; above 272K $16 / $60 |
+| Sol pricing | $2 / $10 per 1M, cached $0.10; cache write $2.50 (30-minute) or $5 (12-hour); above 272K $4 / $15 |
+| Service tiers | Batch 0.5x, Fast 2x, background 2h and 8h [beta], no Flex. Ultrafast at a promotional 3x through February 28, 2027 (Astra $24 / $120, Sol $6 / $30), then 6x; US only |
+| Reasoning | `low` to `max`, no `none`; no `temperature`, `top_p`, or logprobs. Tool calling requires the Responses API. OpenAI suggests starting at `medium` |
+| Availability | API; Amazon Bedrock; listed on Microsoft Foundry; Google Cloud by request |
+| Benchmarks | AA Intelligence Index v5.0.2 at max: Astra 62 ($4.00 per task), Sol 57 ($1.01). Sol by effort: 56 `xhigh`, 55 `high`, 52 `medium`, 41 `low`. Terminal-Bench 4.1 leaderboard at max: Astra 62.12% ($1,409), Sol 61.52% ($349) |
+| Released | November 17, 2026 |
+
+**What it is:** GPT-6.2 Sol is the cost-aware default for agents and coding. On Terminal-Bench 4.1 it is statistically level with GPT-6.2 Astra and GPT-6 Astra at a quarter of the cheaper one's run cost or less. It is still OpenAI's newest mid-tier model; there is no GPT-6.3 Sol. Reach for GPT-6.2 Astra over 6.3 only if you need Ultrafast.
+
+**Two behavior changes bite on upgrade,** and both apply to every model from GPT-6.2 on:
+1. **Editing earlier turns drops reasoning.** Shortening an old tool output, rewriting a developer message, or changing `tools` makes the API discard the affected reasoning items; `input_transformations` on the response says what went. Pruning old context used to cost only cache misses.
+2. **Top-level `instructions` are billed uncached.** They are now appended after `input`, so a system prompt left there becomes full-price input on every call. Put stable rules in a first `developer` message.
+
+Append instead of editing, and see [Context Engineering](../05-prompting-and-context/05-context-engineering.md) for the patterns.
+
 ### GPT-6 Astra (OpenAI) - September 2026
 
 | Attribute | Value |
@@ -321,16 +411,14 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Context Window | 1.05M tokens; 128K max output; knowledge cutoff April 30, 2026 |
 | Input / Output Cost | $10.00 / $50.00 per 1M; above 272K input the whole request bills at $20 / $75 |
 | Cache | Cached input $1.00; cache write $12.50 (30-minute TTL) or $25.00 (12-hour TTL, Responses API, since October 20) |
-| Service tiers | Batch and Flex 50% off; Fast 2x ($20 / $100); Ultrafast 6x ($60 / $300, GA September 29, Responses API) |
+| Service tiers | Batch and Flex 50% off; Fast 2x ($20 / $100); Ultrafast 6x ($60 / $300, Responses API, US only) |
 | Reasoning | Efforts `low`, `medium`, `high`, `xhigh`, `max`; no `none`; no custom `temperature`, `top_p`, or logprobs; tool calling requires the Responses API |
-| Availability | Staged rollout from September 3 (Daybreak organizations first), in the API by September 5; Amazon Bedrock GA September 8 (In-Region and Geo inference $11 / $55, 10% over Global); Microsoft Foundry GA; Google Cloud Model Garden private preview for select enterprise customers since October 22 (no GA date or per-token prices published) |
-| Safety rating | First OpenAI model rated Critical for cybersecurity under its Preparedness Framework; High for biological and chemical capability. OpenAI says covert sandbagging is likely not reliably caught |
-| Benchmarks | Terminal-Bench 4.0 leaderboard 58.18% at max, tied with GPT-6.1 Sol behind Claude Opus 5.5 (64.85%) and Sonnet 5.5 (61.82%) (tbench.ai, entries added October 6). ARC-AGI-3 (ARC Prize): 62.7% on the provider-neutral Standard harness (max, $26,098) vs 99.9% on ARC Prize's Provider Adapter harness (high, $18,817), which uses OpenAI's own context-management features. AA Intelligence Index v5.0 and v5.0.1: 57 (max) |
+| Availability | API; Amazon Bedrock (In-Region and Geo inference 10% over Global); Microsoft Foundry; Google Cloud by request |
+| Safety rating | First OpenAI model rated Critical for cybersecurity under its Preparedness Framework; High for biological and chemical capability |
+| Benchmarks | Terminal-Bench 4.1 leaderboard 60.3% at max ($3,267). METR time horizon (November 20, 50% success): 40 hours, with a 95% interval of 13 to 2,645 hours, so quote the interval |
 | Released | September 3, 2026 |
 
-**What it is:** OpenAI's new ceiling model, at the same $10/$50 as Claude Fable 5.1. Three things change cost models. First, speed is a priced axis with three rungs (Standard, Fast at 2x, Ultrafast at 6x), so a latency SLO is a budget decision. Second, the 272K cliff applies to the entire request, so a prompt just over the line costs roughly twice one just under it: prompt-length routing is a cost control. Third, token efficiency: Artificial Analysis measured Astra using about a third of GPT-5.6 Sol's tokens per coding task, so its cost per task sits closer to the mid tier than the list price suggests.
-
-**Read the harness:** the 37-point ARC-AGI-3 swing on the same model and test set comes from whether the scaffold preserves opaque reasoning state between requests. Quote Astra's numbers with harness, effort, and who ran them.
+**Status:** superseded by GPT-6.2 Astra and then GPT-6.3 Astra, both stronger and 20% cheaper on input and output, with cached input 60% cheaper. GPT-6 Astra stays at $10/$50, so anyone pinned to it overpays. It introduced two pricing rules that every later GPT-6 model keeps: speed is a priced tier, so a latency SLO is a budget decision, and the 272K cliff applies to the entire request, so prompt-length routing is a cost control.
 
 ### GPT-6 Sol and GPT-6 Luna (OpenAI) - September 2026
 
@@ -342,11 +430,11 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Luna pricing | $0.10 / $0.50 per 1M; cached input $0.01; cache write $0.125; above 272K $0.20 / $0.75 |
 | Batch / Flex | Sol $1 / $5; Luna $0.05 / $0.25 |
 | Lineage | Same types of data and training as GPT-6 Astra, per OpenAI. They replace GPT-5.6 Sol and Luna at about half the price; the Terra tier followed as GPT-6.1 Terra on October 26 |
-| Availability | API and Amazon Bedrock GA September 22, 2026; GPT-6 Luna (not Sol) is also in Google Cloud Model Garden private preview since October 22 |
+| Availability | API and Amazon Bedrock GA September 22, 2026; GPT-6 Luna is also on Google Cloud by request |
 | Known issue | An image-encoding bug degraded image understanding and computer use until a September 25 fix shipped under the same model IDs; OpenAI told customers to rerun image evals |
 | Released | September 22, 2026 |
 
-**Why it matters:** Luna at $0.10/$0.50 is OpenAI's cheapest current-generation model, and since October 7 Claude Haiku 5.5 matches that list price below a 100K-token prompt (AA v5.0 scores Luna 28 and Haiku 5.5 36, both at max). The retiring gpt-5-nano ($0.05/$0.40) stays cheaper until it shuts down December 11, and OpenAI names gpt-5.6-luna ($0.20/$1.20) as its replacement, so moving to Luna instead avoids a price rise. Luna undercuts DeepSeek V4.1-Flash even off-peak ($0.15/$0.60). Gemini 2.5 Flash-Lite ($0.10/$0.40, existing users only) and Meta's Muse Spark contributor tier ($0.10/$0.20) are cheaper, and some hosted open models are cheaper on output (MiMo-V2.6-Flash $0.14/$0.28, Qwen3.8-Flash $0.15/$0.47). GPT-6.1 Terra (October 26, $1/$5) restored the middle rung, so three-tier Luna, Terra, Sol routing is back. The image bug is the operational lesson: a provider-side fix changed behavior under a stable ID, so evals must rerun on vendor changelog events, not only on model-ID changes. OpenAI's Sol post reports GPT-6 Sol at xhigh 60.5% vs Claude Opus 5 at medium 60.3% on its offline OSWorld 2.0 set (vendor-reported).
+**Why it matters:** Luna is still OpenAI's cheapest current model and the replacement OpenAI names for `gpt-5-nano`, GPT-4o, and GPT-4.1. Use it for extraction, classification, and routing, not for agents: it scores 28 on AA v5.0.2 at max and 15.15% on Terminal-Bench 4.1. Claude Haiku 5.5 matches its list price below a 100K-token prompt, and Meta's Muse Ember 1.1 ($0.07/$0.35) undercuts both. Luna's advantage over Haiku 5.5 is a later, gentler cliff (2x input and 1.5x output above 272K). GPT-6 Sol has little case left: GPT-6.2 Sol costs the same with half the cached-input price. The image bug is the operational lesson: a provider-side fix changed behavior under a stable ID, so evals must rerun on vendor changelog events, not only on model-ID changes.
 
 ### GPT-6.1 Terra (OpenAI) - October 2026 NEW
 
@@ -356,14 +444,14 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Context Window | 1.05M tokens |
 | Input / Output Cost | $1.00 / $5.00 per 1M; above 272K input the whole request bills at $2.00 / $7.50 |
 | Cache | Cached input $0.05 (0.05x); cache write $1.25 (30-minute TTL) or $2.50 (12-hour) |
-| Service tiers | Batch and Flex $0.50 / $2.50; Fast $2 / $10; no Ultrafast |
+| Service tiers | Batch and Flex $0.50 / $2.50; background 2h at 0.7x and 8h at 0.6x [beta]; Fast $2 / $10; no Ultrafast |
 | Reasoning | `none` through `max`, default `medium` (Astra has no `none`) |
-| Availability | API; Amazon Bedrock |
+| Availability | API; Amazon Bedrock; Google Cloud by request |
 | Safety rating | System card: Critical for cybersecurity, High for biological capability |
-| Benchmarks | AA Intelligence Index v5.0: 51 (max), 38 at the default `medium` |
+| Benchmarks | AA Intelligence Index v5.0.2: 51 (max), 45 `xhigh`, 43 `high`, 38 at the default `medium`. Terminal-Bench 4.1 leaderboard 53.33% at max ($874) |
 | Released | October 26, 2026 |
 
-**What it is:** the middle rung OpenAI skipped in September, at half the price of GPT-6.1 Sol and Claude Sonnet 5.5 and half the GPT-5.6 Terra ($2/$12) it replaces. On AA v5.0 it sits 4 points behind GPT-6.1 Sol and 3 behind Sonnet 5.5, all at max effort. The catch is effort: AA scores it 38 at the default `medium` and 51 at `max`, so the headline number costs max-effort reasoning tokens. Like Astra, it is rated Critical for cybersecurity under OpenAI's Preparedness Framework, so check its usage terms before routing security work to it. For routers it is the obvious "try Terra before Sol" step, and a cheaper default than Sol for most agent traffic if it passes your evals.
+**What it is:** the middle rung, at half the list price of GPT-6.2 Sol. "Try Terra before Sol" was good advice in October and is wrong at max effort now: Terra costs $0.96 per AA task against $1.01 for GPT-6.2 Sol, scores 6 points lower, and takes longer (15.2 vs 10.0 minutes). Its case is bounded work at `medium` or below, or routes that need `none`, where the per-token price actually shows up on the bill. It is rated Critical for cybersecurity under OpenAI's Preparedness Framework, so check its usage terms before routing security work to it.
 
 ### GPT-6.1 Sol (OpenAI) - September 2026
 
@@ -373,14 +461,14 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Context Window | 1.05M tokens; 128K max output; knowledge cutoff April 30, 2026 |
 | Input / Output Cost | $2.00 / $10.00 per 1M; above 272K $4 / $15 |
 | Cache | Cached input $0.10 (0.05x, half of GPT-6 Sol's rate); cache write $2.50 (30-minute) or $5.00 (12-hour) |
-| Speed tiers | Fast $4 / $20; Ultrafast $12 / $60 ($24 / $90 above 272K), for all API users since October 8 |
+| Speed tiers | Fast $4 / $20; Ultrafast $12 / $60 ($24 / $90 above 272K), US and EU |
 | Reasoning | `low`, `medium` (default), `high`, `xhigh`, `max` |
 | Features | Hosted shell, computer use, MCP, multi-agent delegation (beta, Responses API) |
-| Availability | API; Amazon Bedrock, where it follows OpenAI's lifecycle and deprecation terms rather than a Bedrock minimum-availability date; Google Cloud Model Garden private preview since October 22 |
-| Benchmarks | Terminal-Bench 4.0 leaderboard 58.18%, tied with GPT-6 Astra (tbench.ai, entries added October 6). AA Intelligence Index v5.0 and v5.0.1: 55 (max) |
+| Availability | API; Amazon Bedrock, where it follows OpenAI's lifecycle rather than a Bedrock minimum-availability date (GPT-6.2 Sol does too; the GPT-6.2 and 6.3 Astra cards do give a floor date); Google Cloud by request |
+| Benchmarks | Terminal-Bench 4.1 leaderboard 60.91% at max ($634) |
 | Released | September 29, 2026 |
 
-**What it is:** OpenAI's model for complex coding and professional work at a lower cost than Astra, shipped one week after GPT-6 Sol at the same list price. On AA v5.0.1 it trails Astra by 2 points and Opus 5.5 by 4, all at max effort, and it ties Astra on the Terminal-Bench 4.0 leaderboard, at a fifth of Astra's list price. Codex CLI switched its default to GPT-6.1 Sol in rust-v0.159.1 the same day, a silent default swap for anyone who had not pinned a model. Note the Bedrock terms: cross-cloud availability no longer implies a cloud-guaranteed support window. With Google Cloud's October 22 private preview of GPT-6 Astra, GPT-6.1 Sol, and GPT-6 Luna (billed through Google Cloud Marketplace and drawing down existing commitments), all three hyperscalers now resell OpenAI frontier models, so committed-spend drawdown becomes a routing input; a preview carries no SLA, and Google lists Confidential Compute as "coming soon".
+**Status:** superseded by GPT-6.2 Sol on November 17 at the same price. The two are not separable on Terminal-Bench 4.1, but 6.2 Sol's run cost about half as much. The reason to stay is Ultrafast in the EU, or a harness that edits history and is not ready for GPT-6.2's prefix rules. All three hyperscalers now resell OpenAI frontier models, so committed-spend drawdown is a routing input, but "same model on our cloud" is not feature parity: Bedrock and Google Cloud lack persistent reasoning and native audio and video, and Google Cloud also lacks Batch, background mode, and Chat Completions.
 
 ### GPT-5.4 (OpenAI) - March 2026
 
@@ -394,7 +482,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Released | March 2026 |
 
 **Best for:** Existing agentic workflows already validated on it.
-**Considerations:** Above 272K input tokens the whole request bills at long-context rates ($5 / $22.50). GPT-6 Sol is cheaper ($2/$10) for new builds.
+**Considerations:** Above 272K input tokens the whole request bills at long-context rates ($5 / $22.50). GPT-6.2 Sol is cheaper ($2/$10) for new builds.
 
 ### GPT-5.4-mini (OpenAI) - March 2026
 
@@ -419,7 +507,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Released | March 2026 |
 
 **Best for:** Competition-level math, complex multi-step reasoning.
-**Considerations:** Very expensive. GPT-5.4 Pro is still listed at $30 / $180, the same as GPT-5.5 Pro, the newer dedicated Pro ID. On the GPT-5.6 and GPT-6 families Pro is a mode (`reasoning.mode: "pro"`) billed at the selected model's standard rates.
+**Considerations:** Very expensive. GPT-5.4 Pro is still listed at $30 / $180, the same as GPT-5.5 Pro, the newer dedicated Pro ID. On newer models Pro is a mode (`reasoning.mode: "pro"`, for example on `gpt-6.2-sol`) billed at the selected model's standard rates; GPT-6.3 Astra does not support it.
 
 ### GPT-5.6 Sol / Terra / Luna (OpenAI) - GA July 9, 2026 (superseded by GPT-6 and GPT-6.1)
 
@@ -427,19 +515,19 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 |-----------|-------|
 | Variants | Sol (flagship), Terra (balanced), Luna (fast, low cost) |
 | Context Window | 1.05M tokens (all three); 128K max output; knowledge cutoff February 16, 2026 |
-| Sol pricing | Promotional $4 / $20 per 1M since August 21, 2026; OpenAI's pricing and model pages say the promotion is "available until November 30, 2026" and state no price after it. The prior $5 / $30 list is inferred from the stated 20% and 33% cuts, so budget on $5 / $30 from December 1 |
+| Sol pricing | $5.00 / $30.00 per 1M, cached $0.50. The $4 / $20 promotion ended November 30, 2026 |
 | Terra pricing | $2.00 / $12.00 per 1M (cut 20% from $2.50/$15 on July 30) |
 | Luna pricing | $0.20 / $1.20 per 1M (cut 80% from $1/$6 on July 30) |
-| Long context | Above 272K input the whole request bills at Sol $8 / $30 (promotional), Terra $4 / $18, Luna $0.40 / $1.80 |
-| Speed tiers | Fast (renamed from Priority on July 30) at 2x. Sol had an Ultrafast preview; OpenAI's current Ultrafast table lists only GPT-6 Astra and GPT-6.1 Sol |
+| Long context | Above 272K input the whole request bills at Sol $10 / $45, Terra $4 / $18, Luna $0.40 / $1.80 |
+| Speed tiers | Fast (renamed from Priority on July 30) at 2x; no Ultrafast |
 | Reasoning | "max" reasoning effort plus an "ultra" mode that uses subagents to accelerate complex work |
 | API features at GA | Programmatic tool calling, multi-agent support, explicit prompt-cache breakpoints |
-| Benchmarks | Sol: 53.6 on Agents' Last Exam (13.1 points ahead of Claude Fable 5) and a Terminal-Bench 2.1 record. Claude Fable 5 led SWE-Bench Pro (80 vs Sol's 64.6), a benchmark OpenAI publicly disputes. Vendor-reported. On the Terminal-Bench 4.0 leaderboard, Sol scores 37.27% at max |
+| Benchmarks | Sol: 53.6 on Agents' Last Exam (13.1 points ahead of Claude Fable 5) and a Terminal-Bench 2.1 record. Claude Fable 5 led SWE-Bench Pro (80 vs Sol's 64.6), a benchmark OpenAI publicly disputes. Vendor-reported. On the Terminal-Bench 4.1 leaderboard, Sol scores 38.48% at max ($2,542) |
 | Released | Limited preview June 26, 2026; general availability July 9, 2026 |
 
 **What it is:** OpenAI's first flagship line shipped as three models. The June 26 preview was gated at the request of the US government over dual-use cybersecurity capability; GA followed a 13-day review. The three-tier structure plus the July 30 cuts reset routing math for tiered model selection.
 
-**Status (November 2026):** GPT-6 Sol and Luna replace Sol and Luna at about half the price, and GPT-6.1 Terra (October 26, $1/$5) replaces Terra at half its price. This family will stay in production for a while anyway: Foundry moves its retiring o-series deployments to GPT-5.6 Sol and Terra on November 19, and OpenAI's December 11 retirement of the dated GPT-5 and o3 snapshots points to the GPT-5.6 models.
+**Status (December 2026):** every tier has a cheaper, stronger replacement: GPT-6.2 Sol for Sol (which now costs 2.5x the input and 3x the output), GPT-6.1 Terra for Terra at half the input price, GPT-6 Luna for Luna at half. No API shutdown date is announced. Codex is retiring it sooner: threads on GPT-5.6 Sol and Terra switch to GPT-6.2 Sol and GPT-6.1 Terra on December 23, 2026. Foundry names GPT-5.6 Sol and Terra as the replacements for its o-series, so the family will linger there.
 
 ### GPT-5.6-Cyber (OpenAI) - August 2026 (restricted)
 
@@ -448,7 +536,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Model ID | `gpt-5.6-cyber` |
 | Context Window | 400K total (272K max input, 128K max output) |
 | Input / Output Cost | $12.50 / $75.00 per 1M; cached input $1.25 |
-| Access | Daybreak Red tier only, with identity verification, legal attestations, and approved use cases. Responses API only. Requests take `access_programs.cyber: "daybreak_red"`, and every Daybreak Red organization must require SSO for its API organization and enforce MFA through its identity provider |
+| Access | Daybreak Red tier only, with identity verification, legal attestations, and approved use cases. Responses API only. Requests take `access_programs.cyber: "daybreak_red"`, and since December 14 creating a Red API key requires SSO or phishing-resistant MFA (SMS and authenticator codes do not qualify) |
 | Refusal posture | Trained for a lower refusal rate on dual-use security work: 95.0% completion on OpenAI's internal Advanced Cybersecurity Completion Rate eval versus 1.5% for GPT-5.6 Sol |
 | Released | August 10, 2026 (the Daybreak Blue and Red tier split appears in the API changelog dated August 7) |
 
@@ -462,26 +550,36 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 |-----------|-------|
 | Model ID | `gpt-6-cyber` |
 | Context Window | 1,050,000 tokens (922,000 max input, 128,000 max output) |
-| Input / Output Cost | $20.00 / $100.00 per 1M; cached input $2.00; cache write $25 (30-minute) or $50 (12-hour). No long-context, Flex, or Fast rates; no Batch |
+| Input / Output Cost | $20.00 / $100.00 per 1M; cached input $2.00; cache write $25 (30-minute) or $50 (12-hour). Above 272K input: $40 / $4 / $150. No Batch, Flex, or Fast |
 | API | Chat Completions and Responses only |
 | Access | Daybreak Red approval plus a separate model approval, `access_programs.cyber: "daybreak_red"`, and IP allowlisting; rolling out to a select group first, widening over the following weeks |
 | Benchmarks | OpenAI-reported: outperforms GPT-6 Astra on most cyber tasks; used to find 81 previously unknown high-severity Firefox vulnerabilities and to develop working exploits for 948 Linux kernel vulnerabilities, 588 of them previously unknown |
 | Released | November 5, 2026 |
 
-**What it is:** the new top of the gated price ladder, at twice GPT-6 Astra's list price. The integration design changes more than the price: network egress (IP allowlisting) and identity (SSO and MFA at the organization level) become part of the contract, so plan a dedicated egress path and a separate API organization for it.
+**What it is:** the new top of the gated price ladder, at 2.5x GPT-6.3 Astra's list price. The integration design changes more than the price: network egress (IP allowlisting) and strong identity become part of the contract, so plan a dedicated egress path and a separate API organization for it. From January 30, 2027, every Daybreak Red API model requires workload identity federation, IP allowlisting, or both (scheduled).
 
-**Gated access is now a request parameter.** OpenAI's Daybreak guide documents a per-request `access_programs.cyber` field with values `standard`, `daybreak_blue`, and `daybreak_red`. GPT-5.6-Cyber and GPT-6-Cyber take `daybreak_red`; GPT-5.5-Cyber, GPT-6 Astra, and GPT-6.1 Sol take `daybreak_blue` but need Red approval for reduced refusals. The default changed with `gpt-6.1-terra`: from that model on, omitting the field gives standard treatment, while on older mainline models omission selects Blue if available (and `daybreak_red` on Red models). ZDR projects must use Private Safety Processing, and misconfigured requests fail with `invalid_access_program` (400), `unsupported_access_program` (400), or `access_program_not_enabled` (403). Set the field explicitly at the gateway on every route, so a model swap cannot silently change refusal behavior.
+**Gated access is now a request parameter.** OpenAI's Daybreak guide documents a per-request `access_programs.cyber` field with values `standard`, `daybreak_blue`, and `daybreak_red`. The value you send is not the approval you need:
 
-### Capability-Tiered Access Programs (November 2026)
+| Model | Approval needed | Value to send |
+|---|---|---|
+| GPT-5.6 Sol, Terra, Luna; GPT-6 Sol, Luna | Blue or Red | `daybreak_blue` |
+| GPT-6 Astra, GPT-6.1 Sol and Terra, GPT-6.2, GPT-6.3 | Red | `daybreak_blue` (sending `daybreak_red` on 6.2 fails with `invalid_access_program`) |
+| `gpt-5.5-cyber-preview` (retires February 1, 2027), `gpt-5.6-cyber` | Red | `daybreak_red` |
+| `gpt-6-cyber` | Red plus a separate model approval and IP allowlisting | `daybreak_red` |
+
+Omitting the field gives standard treatment on GPT-6.1 Terra and GPT-6.2, while older mainline models select Blue if available. ZDR projects must use Private Safety Processing on GPT-6-Cyber and later cyber models. Set the field explicitly at the gateway on every route, so a model swap cannot silently change refusal behavior.
+
+<a id="capability-tiered-access-programs-november-2026"></a>
+### Capability-Tiered Access Programs (December 2026)
 
 | Lab | Program | Gated model(s) | Who gets in |
 |---|---|---|---|
-| Anthropic | Cyber Verification Program, expanded October 6 to three tiers (Defense, Red Team, Specialized) with Project Glasswing folded in; Life Sciences Verification Program | Claude Mythos 5.1 (same weights as Fable 5.1, looser safeguards), available in every CVP tier | Verified security organizations, with data retention required; life-sciences participants enrolled with the US government |
-| OpenAI | Daybreak Blue / Daybreak Red (selected per request with `access_programs.cyber`) | Blue: general frontier models such as GPT-6 Astra and GPT-6.1 Sol, plus `gpt-5.5-cyber` (Daybreak organizations got Astra first); Red: `gpt-5.6-cyber` and `gpt-6-cyber` (November 5, $20 / $100; separate model approval and IP allowlisting) | Approved defenders; Red is separately approved and requires SSO and MFA for the API organization |
-| OpenAI | Trusted access | `gpt-rosalind-research` (life sciences; GA September 8 at $5 / $25 per 1M) and `gpt-6-rosalind` (October 30; $15 / $75, cached $1.50; $30 / $112.50 above 272K) | Approved life-sciences organizations |
-| Google | Fairwind Program | Gemini 3.8 Flash Cyber; Gemini 4 Carbon (announced October 28, a subset of cyber defenders, no model ID). Fairwind also got Gemini 4 Argon first, before its October 13 GA | Government authorities, critical infrastructure operators, software maintainers |
+| Anthropic | Cyber Verification Program (three tiers since October 6: Defense, Red Team, Specialized, with Project Glasswing folded in); Life Sciences Verification Program | Claude Mythos 5.2 (same model as Fable 5.2, looser safeguards) | Verified security and life-sciences organizations, with data retention required |
+| OpenAI | Daybreak Blue / Daybreak Red (selected per request with `access_programs.cyber`) | Blue: reduced refusals on GPT-5.6 and GPT-6 Sol and Luna. Red: the same on newer mainline models, plus `gpt-5.6-cyber` and `gpt-6-cyber` ($20 / $100; separate model approval and IP allowlisting) | Approved defenders; Red also needs Blue approval and a SOC 2 Type II report, ISO 27001 certificate, or approved equivalent |
+| OpenAI | Trusted access | `gpt-rosalind-research` (life sciences; $5 / $25 per 1M) and `gpt-6-rosalind` (promotional $10 / $1 cached / $50 at least through December 31, 2026, cut from $15 / $75; $20 / $75 above 272K) | Approved life-sciences organizations |
+| Google | Fairwind Program | Gemini 3.8 Flash Cyber. Fairwind also got Gemini 4 Argon and Carbon before their GA dates | Government authorities, critical infrastructure operators, software maintainers |
 
-**Design implication:** capability-tiered access is now an industry pattern, not a one-off, and the gated tier is increasingly where each lab's strongest model lives first: Carbon tops the AA index while no developer can call it, GPT-6 Rosalind costs 7.5x GPT-6.1 Sol per input token, and GPT-6-Cyber 10x. Treat a gated tier as a separate model with its own identity requirements, API surface, retention terms, and a much shorter retirement runway.
+**Design implication:** capability-tiered access is now an industry pattern, not a one-off. Two different things hide under it: early access (Fairwind had Gemini 4 Carbon for 13 days before anyone could buy it) and permanently gated variants. GPT-6 Rosalind costs 5x GPT-6.2 Sol per input token, and GPT-6-Cyber 10x. Treat a gated tier as a separate model with its own identity requirements, API surface, retention terms, and a much shorter retirement runway.
 
 ### GPT-5.5 (OpenAI) - April 2026
 
@@ -496,7 +594,7 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 | Released | April 23, 2026 |
 
 **Best for:** Multimodal workloads already validated on it. Pitched at launch as a "new class of intelligence for real work", it replaced GPT-5.4 for top-tier reasoning and multimodal work.
-**Considerations:** ~2× the input cost of GPT-5.4 ($2.50 → $5.00) and ~2× output ($15 → $30). For new builds, GPT-6 Sol ($2/$10) is cheaper and newer.
+**Considerations:** ~2× the input cost of GPT-5.4 ($2.50 → $5.00) and ~2× output ($15 → $30). For new builds, GPT-6.2 Sol ($2/$10) is cheaper and newer.
 
 ### GPT-5.5 Instant (OpenAI) - May 2026
 
@@ -511,41 +609,64 @@ Still Active on the Claude API with no deprecation notice as of November 6. Its 
 **Best for:** ChatGPT-equivalent chat workloads, high-stakes domains where hallucination reduction matters.
 **Considerations:** Replaced GPT-5.3 Instant as the chat default. GPT-5.2-chat-latest and GPT-5.3-chat-latest deprecated May 8, 2026.
 
-### OpenAI Voice Models: GPT-Live-1, GPT-Realtime-2.1, Transcription (November 2026)
+<a id="openai-voice-models-gpt-live-1-gpt-realtime-21-transcription-november-2026"></a>
+### OpenAI Voice Models: GPT-Live-1.1, GPT-Realtime-2.1, Transcription (December 2026)
 
 | Model | Shape | Pricing | Status |
 |---|---|---|---|
-| `gpt-live-1` | Full-duplex voice front end that delegates reasoning and tools to a backend (an OpenAI Responses model or your own) on `v1/live/sessions` | $0.05 per session minute, billed per second, plus backend model tokens | GA September 10, 2026 |
-| `gpt-realtime-2.1` / `gpt-realtime-2.1-mini` | Single speech-to-speech model on the Realtime API; turn-based with `server_vad` or `semantic_vad`; configurable reasoning effort | 2.1: audio $32 in / $0.40 cached / $64 out per 1M; mini: $10 / $0.30 / $20 | July 6, 2026 (succeeds `gpt-realtime-2`, May 7) |
+| `gpt-live-1.1` | Full-duplex voice front end that delegates reasoning and tools to a backend (an OpenAI Responses model or your own) on `v1/live/sessions` | $0.05 per active minute, $0.02 per minute in standby (WebRTC only, opt-in), plus backend model tokens | GA November 19, 2026 |
+| `gpt-live-1` | Same shape, same price | Same | Shuts down June 1, 2027 (to `gpt-live-1.1`), nine months after GA |
+| `gpt-realtime-2.1` / `gpt-realtime-2.1-mini` | Single speech-to-speech model on the Realtime API; turn-based with `server_vad` or `semantic_vad`; configurable reasoning effort | 2.1: audio $32 in / $0.40 cached / $64 out per 1M; mini: $10 / $0.30 / $20 | July 6, 2026. `gpt-realtime-2` shuts down June 1, 2027 |
 | `gpt-realtime-translate` | Streaming translation, one session per target language | $0.034 per minute | Current |
 | `gpt-transcribe` / `gpt-live-transcribe` | Batch / streaming speech-to-text | $0.0045 / $0.017 per minute | July 28, 2026 |
 | `gpt-realtime`, `gpt-realtime-mini`, `gpt-4o-realtime`, `gpt-audio` | Legacy speech-to-speech and audio | - | Shut down January 20, 2027 (to `gpt-realtime-2.1`, `-2.1-mini`, or `gpt-audio-1.5`) |
-| `whisper-1`, `gpt-4o-transcribe` family | Legacy speech-to-text | - | Shut down February 26, 2027 (to `gpt-transcribe` or `gpt-live-transcribe`) |
-| `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` snapshots | Legacy text-to-speech | - | Shut down January 6, 2027 (announced October 1; to `gpt-realtime-2.1-mini`) |
+| `whisper-1`, `gpt-4o-transcribe` family, `/v1/audio/translations` | Legacy speech-to-text and translation | - | Shut down February 26, 2027 (to `gpt-transcribe`, `gpt-live-transcribe`, or `/v1/realtime/translations`) |
+| `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` | Legacy text-to-speech | - | Shut down January 6, 2027 (to `gpt-realtime-2.1-mini`) |
+
+**Idle time is now a setting.** Standby pauses inference on WebRTC sessions once you set `session.wake_policy.type: "speech"` and `session.idle_timeout_s` (5 to 60). Without the timeout, inference stays active after the first wake and silence bills at the full rate. SIP and WebSocket phone bridges get no standby.
 
 **Three architectures, not two.** OpenAI's docs now describe full-duplex-plus-delegation (GPT-Live), a single speech-to-speech model (Realtime API), and a chained STT, LLM, TTS pipeline. GPT-Live separates the voice layer from the reasoning layer, so business rules and authoritative task state belong in the backend. Once its 128K context passes 90% full, it restarts the voice engine with the instructions plus at most 8,192 tokens of history (including a summary of older turns), so keep slots and bookings in application state. Realtime sessions cap at 60 minutes and re-send the conversation on every response, so cost grows with call length. OpenAI reports GPT-Live turn-taking latency of 0.798 s vs 1.41 s for `gpt-realtime-2.1` (vendor-reported, and dependent on the backend you pick). The Realtime API beta interface was removed May 12, 2026.
 
-**Other vendors:** Google's `gemini-3.8-live` and `gemini-3.8-live-extended-thinking` went GA September 15 (audio $3 in / $12 out per 1M; asynchronous tool calls by default, and the Extended Thinking variant reasons in the background while it talks). Google reports tau-Voice 68.6% for Extended Thinking against 30.1% for the base model (vendor-reported), which is the pattern to design for: voice task success tracks the reasoning attached to the voice layer, and that reasoning has to fit the turn latency budget. `gemini-3.8-flash-tts` went GA September 22 at a promotional $0.50 / $9 per 1M through December 31 ($1 / $18 from January 1, 2027). Voice stacks still on Google preview IDs face hard shutdowns: on November 17 (scheduled, an earliest-possible date with no routing described) the Gemini API shuts down `gemini-3.1-flash-live-preview` and `gemini-2.5-flash-native-audio-preview-12-2025` (replacement `gemini-3.8-live`) and the TTS previews `gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`, and `gemini-3.1-flash-tts-preview` (replacement `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`); on Vertex AI, `gemini-live-2.5-flash-native-audio` retires December 13 (to `gemini-3.8-live`). xAI bills voice at $0.08 per minute, and in October its `grok-voice-latest` alias moved from `grok-voice-2.0` to `grok-voice-3.0` at the same price: an alias upgrade that changes the model under unchanged code. Anthropic has no speech API: Claude can only be the text backend in a voice stack, for example behind GPT-Live client delegation. See [Realtime Voice Agents](../18-voice-and-audio-agents/01-realtime-voice-agents.md).
+**Other vendors:**
+- **Google:** `gemini-4-live` (released December 2, 2026) replaces the two 3.8 Live models with one endpoint at the same price (audio $3 in / $12 out per 1M, about $0.005 / $0.018 per minute). Leave `thinking_level` unset for the fast path; set it for background reasoning with non-blocking tools. Artificial Analysis measured 0.41 s to first audio at High. The 3.8 Live models have no shutdown date. `gemini-3.8-flash-tts` doubles from $0.50 / $9 to $1 / $18 per 1M on January 1, 2027. The preview speech shutdown once listed for November 17 slipped and split: three TTS previews go December 18 at the earliest, `gemini-2.5-flash-native-audio-preview-12-2025` (and the Vertex AI `gemini-live-2.5-flash-native-audio`) on March 31, 2027, and `gemini-3.1-flash-live-preview` has no date.
+- **xAI** bills voice at $0.08 per minute. `grok-voice-2.0` is deprecated with no shutdown date, and the `grok-voice-latest` alias already moved to `grok-voice-3.0`: an alias upgrade that changes the model under unchanged code.
+- **Anthropic** has no speech API: Claude can only be the text backend in a voice stack, for example behind GPT-Live client delegation.
 
-### Gemini 4 Argon (Google) - October 2026 NEW (GA October 13)
+Voice task success tracks the reasoning attached to the voice layer, and that reasoning has to fit the turn latency budget. See [Realtime Voice Agents](../18-voice-and-audio-agents/01-realtime-voice-agents.md).
 
-| Attribute | Value |
-|-----------|-------|
-| Model ID | `gemini-4-argon` (stable; paid tier only, not on the free tier) |
-| Context Window | 1,048,576 tokens shared between input and output; output defaults to 65,536 and reaches about 1M only through "long decode", a continuation protocol |
-| Input / Output Cost | $2 / $10 per 1M through November 30, 2026; **$4 / $20 from December 1**. No prompt-length tiers |
-| Cache | Implicit caching only (hits $0.10, then $0.20 from December 1); explicit caching is not supported |
-| Service tiers | Batch and Flex half of Standard; Priority $3.60 / $18 ($7.20 / $36 from December 1) |
-| Modalities and tools | Text, image, video, audio, and PDF in; text out. Function calling, structured outputs, computer use, Search grounding, Batch; no Live API |
-| Safety | Model card: Google "cannot rule out" that it reaches the critical capability levels for biology and cybersecurity |
-| Benchmarks | Google-reported at the September 30 announcement: DeepSWE v1.1 77.9%, AutomationBench 51.3%, LVBench 91.7%. Independent: AA Intelligence Index v5.0 50 (high) |
-| Released | Announced September 30, 2026 (Fairwind cyber defenders first); GA October 13, 2026 |
+<a id="gemini-4-carbon-google---announced-october-28-2026-not-available-to-developers"></a>
+### Gemini 4 Carbon, Neon, and Hydrogen (Google) - November 2026
 
-**How to treat it:** budget at $4/$20, because the introductory price lasts seven weeks. At that price it matches Claude Opus 5.5's list price while scoring 8 points lower on AA v5.0 (50 vs 58), so its case is native video and audio input, Google's tooling, and long output, not raw capability per dollar. Two contract details change architecture. The 1M output only arrives through the long-decode protocol, so a whole-repo rewrite still needs a continuation loop, just a vendor-managed one. And with no explicit caching, cache-control code written for earlier Gemini models does nothing; cached cost depends on implicit hit rates you cannot pin, so measure them before trusting a cached-cost estimate. Argon is a new Gemini 4 line, not the Gemini 3.5 Pro that never shipped; `gemini-3.1-pro-preview` stays listed with no shutdown date.
+| | Carbon | Neon | Hydrogen |
+|---|---|---|---|
+| Model ID | `gemini-4-carbon` | `gemini-4-neon` | `gemini-4-hydrogen` |
+| GA | November 10, 2026 | November 18, 2026 | November 12, 2026 |
+| Input / Output per 1M | $4 / $20 (the $2 / $10 intro ended November 30) | $3 / $15 | $1.50 / $7.50 |
+| Cache hit | $0.20 | $0.15 | $0.075 |
+| Batch and Flex | $2 / $10 | $1.50 / $7.50 | $0.75 / $3.75 |
+| Priority | $7.20 / $36 | $5.40 / $27 | $2.70 / $13.50 |
+| Thinking levels | `low`, `medium` (default), `high` | `low` to `xhigh`, default `high` | `low` to `xhigh`, default `high` |
+| Free tier | No | No | Yes |
+| AA Intelligence Index v5.0.2 | 60 (`high`), $7.76 per task | 62 (`xhigh`), $6.44 per task | 54 (`xhigh`), $3.16 per task |
+| Terminal-Bench 4.1 leaderboard | 64.55% (`high`), $1,358 | 61.21% (`xhigh`), $1,922 | - |
+| Google's guidance | Long asynchronous work | Interactive complex work | Everyday coding and subagents |
 
-### Gemini 4 Carbon (Google) - ANNOUNCED October 28, 2026, not available to developers
+All three share a 1,048,576-token window across input, thinking, and output. Synchronous responses stop at 65,536 tokens; longer ones need background execution or long-decode continuation. All three support computer use.
 
-Google announced Carbon on October 28 for a subset of cyber defenders through the Fairwind Program. There is no model ID and no date for broader access. Artificial Analysis added it on October 28 at 59 (high), the top score on Intelligence Index v5.0, ahead of Claude Opus 5.5 (58); after the November 3 v5.0.1 regrade it scores 60 and Opus 5.5 59. Treat it like Argon in September: a signal of where the frontier is, not a dependency. If a leaderboard's top entry is a model you cannot call, compare against the best model you can.
+**How to choose:** start on Hydrogen. It scores 23 points above Gemini 3.8 Flash for about the same cost per AA task, and from January 1, 2027 the two have the same list price. Move to Neon for hard interactive work: it is cheaper than Carbon and scores higher on AA, so "most capable tier" and "best measured score" are different models here. Carbon's case is Terminal-Bench-style long agent runs, where it scored higher than Neon for less money, though the margins overlap. Keep 3.8 Flash only for its explicit caching, which Gemini 4 does not have.
+
+**Contract details that change a design:**
+- **Cache writes start costing money on January 12, 2027 (scheduled).** Gemini 4 writes will bill 1.25x the input rate, on by default, with Batch exempt for now. A single-use prompt then pays 25% more on cacheable input unless the request sends `cache_control: {"mode": "off"}`. Google Cloud's own pages list the charge for Neon and Hydrogen but not Carbon. Details are in [Pricing and Costs](03-pricing-and-costs.md).
+- **Caching is implicit only**, with a 4,096-token minimum prefix, and changing `thinking_level` invalidates the whole cache.
+- **On Google Cloud, a failed long output can still bill.** Since November 13, a Gemini 4 completion past 32K output tokens is charged for retrievable tokens even if the request ends in a timeout, so use background execution for long outputs.
+- **The notice period is short.** Google Cloud classes these as shorter-availability models: no retirement date yet, and at least 45 days' notice once one is posted.
+
+<a id="gemini-4-argon-google---october-2026-new-ga-october-13"></a>
+### Gemini 4 Argon (Google) - October 2026, routed to Carbon on the Gemini API (December 15)
+
+**Status:** deprecated December 1, 2026, the day its price doubled to $4/$20 as scheduled. Since December 15 the Gemini API routes `gemini-4-argon` requests to `gemini-4-carbon`, per Google's notice (we have not tested it). Google Cloud still lists Argon as available until "October 13, 2027 or later" with no routing. AA v5.0.2 scores it 51 (high) at $7.06 per task.
+
+**The lesson:** a same-price reroute can still raise your bill. Google warns that Carbon may spend more thinking tokens, and tells users to review `thinking_level`, `max_output_tokens`, and client timeouts. Argon went GA on October 13, so a team that adopted it at launch got two months before the model behind the ID changed.
 
 ### Gemini 3.8 Flash (Google) - September 2026
 
@@ -557,10 +678,10 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Modalities | Text, image, video, audio, PDF in; text out |
 | Thinking | `thinking_level` `low`, `medium` (default), `high`; no minimal level; replaces `thinking_budget` |
 | Tools | Function calling, structured outputs, caching, code execution, computer use (the Gemini Computer Use tool went GA October 30), file search, Search and Maps grounding; no Live API |
-| Benchmarks | Google-reported: DeepSWE v1.1 73.7% vs Claude Opus 5 74.0%. Independent: AA Intelligence Index v5.0 31 (high); SWE-Bench Pro v2 private set 211/272 (Scale) |
+| Benchmarks | Google-reported: DeepSWE v1.1 73.7% vs Claude Opus 5 74.0%. Independent: AA Intelligence Index v5.0.2 31 (high) at $3.02 per task; SWE-Bench Pro v2 private set 211/272 (Scale) |
 | Released | September 2, 2026 |
 
-**What it is:** Further training on Gemini 3.7 Flash rather than a new base, and Google's third Flash in six weeks. Since October 8, requests to `gemini-3.7-flash` are served by 3.8 Flash automatically. It is the Gemini model Google recommends for computer use. The per-token price is low, but coverage notes it spends more reasoning tokens per task. On DeepSWE v1.1, where it tied Astra and Opus 5 near 74%, its cost per task was $2.36 at high effort versus $4.43 for Astra at xhigh and $11.84 for Opus 5 at max. Model the January 2027 price before committing volume: 3.6, 3.7, and 3.8 Flash all double on the same day.
+**What it is:** Google's last Flash before Gemini 4, and no longer the default for new work: Google's upgrade table now points 3.8 Flash users to Gemini 4 Hydrogen, which costs exactly the same from January 1, 2027 and scores 54 against 31 on AA v5.0.2. Two reasons to stay: the half-price rate through December 31, and explicit caching, which Gemini 4 lacks. Since October 8, requests to `gemini-3.7-flash` are served by 3.8 Flash automatically, and since December 1 so are requests to `gemini-2.5-pro`.
 
 **Gemini 3.8 Flash Cyber:** announced the same day for trusted defenders in the new Fairwind Program, with more permissive cybersecurity mitigations and Google's CodeMender harness for find-verify-fix pipelines (Google reports CyberGym 86.2%). It replaces Gemini 3.5 Flash Cyber in Google's tiered-access lineup.
 
@@ -573,26 +694,28 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Input Cost | $2.00 / 1M tokens (standard); $4.00 (200K+) |
 | Output Cost | $12.00 / 1M tokens (standard); $18.00 (200K+) |
 | Multimodal | Native: Text, Vision, Audio, Video |
-| Highlights | Strong agentic and coding capabilities; still a preview, with Gemini 4 Argon now the GA model above it |
+| Highlights | Strong agentic and coding capabilities; still a preview, with the Gemini 4 line now the GA models above it |
 | Released | February 2026 |
 
 **Best for:** Complex reasoning, multimodal analysis, long-context workloads.
-**Considerations:** Replaced Gemini 3 Pro Preview. It is still the only 3-series Pro model on the Gemini API (there is no Gemini 3.5 Pro), and it has no shutdown date; for new work at this price point, compare it with Gemini 4 Argon at Argon's December price. Gemini 2.5 is now deprecated on the Gemini API. After restricting the 2.5 models to existing users on September 18 and calling them "not deprecated", Google deprecated `gemini-2.5-pro` and `gemini-2.5-flash` on November 2, 2026; both are no longer selectable in Google AI Studio. From December 1 (scheduled), `gemini-2.5-pro` requests route to `gemini-3.8-flash` and bill at 3.8 Flash rates, and `gemini-2.5-flash` requests route to `gemini-3.5-flash-lite` at its rates. Pinned 2.5 Pro code will keep returning 200s while a different model answers, with breaking changes Google lists on the targets: stricter function-calling and `thought_signature` validation, `thinking_level` replacing `thinking_budget`, removed sampling parameters, and no prefilled model turns. `gemini-2.5-flash-lite` is not deprecated. Google Cloud (Vertex AI) scheduled `gemini-2.5-pro`, `gemini-2.5-flash`, and `gemini-2.5-flash-lite` to retire on October 20, 2026; as of November 6 that retirement is still not confirmed as executed, so test before assuming either outcome.
+**Considerations:** No shutdown date, but Google points its users to Gemini 4 Neon, and Hydrogen undercuts it on both input and output with no 200K step. There was never a Gemini 3.5 Pro.
+
+**Gemini 2.5 now answers as something else.** Since December 1, 2026 the Gemini API routes `gemini-2.5-pro` to `gemini-3.8-flash` and `gemini-2.5-flash` to `gemini-3.5-flash-lite`, at the targets' rates. Pinned 2.5 code keeps returning 200s while a different model answers, with breaking changes on the targets: stricter function-calling and `thought_signature` validation, `thinking_level` replacing `thinking_budget`, removed sampling parameters, and no prefilled model turns. Former 2.5 Pro traffic takes a second price step on January 1, 2027, when 3.8 Flash doubles. `gemini-2.5-flash-lite` is not deprecated. Google Cloud (Vertex AI) listed all three for retirement on October 20, 2026, yet as of December 16 they still sit in its available-models table, so test before assuming either outcome.
 
 ### Gemini Flash and Flash-Lite Lineup (Google)
 
 | Model | Input / Output per 1M | Status |
 |---|---|---|
-| `gemini-3.8-flash` | $0.75 / $3.75 intro; $1.50 / $7.50 from January 1, 2027 | GA September 2, 2026; the current default |
-| `gemini-3.7-flash` | Same intro pricing as 3.8 Flash | Requests route automatically to `gemini-3.8-flash` since October 8. On Vertex AI it retires January 28, 2027 (scheduled), with no routing described |
-| `gemini-3.6-flash` | Same intro pricing as 3.8 Flash | Superseded by 3.8 Flash; now also the target for `gemini-3.5-flash` traffic. On Vertex AI it retires November 19, 2026 (scheduled, replacement `gemini-3.8-flash`, no auto-upgrade), while Vertex keeps `gemini-3.5-flash` until "May 19, 2027 or later": the same ID has a different lifecycle per platform |
+| `gemini-3.8-flash` | $0.75 / $3.75 intro; $1.50 / $7.50 from January 1, 2027 | GA September 2, 2026; evaluate Gemini 4 Hydrogen first for new work |
+| `gemini-3.7-flash` | Same intro pricing as 3.8 Flash | Requests route automatically to `gemini-3.8-flash` since October 8. On Vertex AI it retires January 28, 2027 (scheduled, to `gemini-4-hydrogen`) |
+| `gemini-3.6-flash` | Same intro pricing as 3.8 Flash | Superseded; also the target for `gemini-3.5-flash` traffic. On Vertex AI it retires January 28, 2027 (moved from November 19, 2026; to `gemini-4-hydrogen`), while Vertex keeps `gemini-3.5-flash` until "May 19, 2027 or later": the same ID has a different lifecycle per platform |
 | Gemini 3.5 Flash | $1.50 / $9.00 | Requests route automatically to `gemini-3.6-flash` since October 8; Google has not said how rerouted requests bill |
-| Gemini 3.5 Flash-Lite | $0.30 / $2.50 | Google's pointer, with 3.8 Flash, for projects leaving 2.5 |
+| Gemini 3.5 Flash-Lite | $0.30 / $2.50 | The cheap tier; also the target for `gemini-2.5-flash` traffic since December 1 |
 | Gemini 3.1 Flash-Lite | $0.25 / $1.50 | Shuts down May 7, 2027 (to 3.5 Flash-Lite) |
-| Gemini 3 Flash Preview | $0.50 / $3.00 | Preview |
-| Gemini 2.5 Flash-Lite | $0.10 / $0.40 | Existing users only since September 18; not deprecated, unlike 2.5 Pro and 2.5 Flash (November 2) |
+| Gemini 3 Flash Preview | $0.50 / $3.00 | Preview; Google points users to Gemini 4 Hydrogen |
+| Gemini 2.5 Flash-Lite | $0.10 / $0.40 | Existing users only since September 18; not deprecated |
 
-> **Watch for a phantom row:** a "Gemini 3.1 Flash" at $0.10 / $3.00 still circulates in older cost tables. No model with that name and price appears on Google's pricing page; the nearest are Gemini 3 Flash Preview and Gemini 3.1 Flash-Lite. Price new work on Gemini 3.8 Flash.
+> **Watch for a phantom row:** a "Gemini 3.1 Flash" at $0.10 / $3.00 still circulates in older cost tables. No model with that name and price appears on Google's pricing page; the nearest are Gemini 3 Flash Preview and Gemini 3.1 Flash-Lite. Price new work on Gemini 4 Hydrogen or 3.8 Flash.
 
 ### Gemini 3.2 Flash (Google) - May 2026, Historical
 
@@ -601,7 +724,7 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Status | Quiet rollout in iOS Gemini app and Google AI Studio May 5, 2026 (no formal announcement) |
 | Released | May 5, 2026 |
 
-**Status:** Historical. Google's Flash line has since moved through 3.5, 3.6, 3.7, and 3.8; build on `gemini-3.8-flash`.
+**Status:** Historical. Google's Flash line has since moved through 3.5, 3.6, 3.7, and 3.8; build on `gemini-4-hydrogen` or `gemini-3.8-flash`.
 
 ### Gemini Deep Research / Deep Research Max (Google) - April 2026
 
@@ -648,12 +771,12 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Model ID | `grok-4.7` |
 | Context Window | 500K tokens; text and image in, text out |
 | Input / Output Cost | $2.00 / $6.00 per 1M below a 200K prompt; $4.00 / $12.00 on all tokens once the prompt reaches 200K. Cached input $0.50 ($1.00 at 200K+) |
-| Fast variant | About 2x output speed at 2x price, offered only in Cursor and Grok Build (not a listed API model) |
+| Fast variant | About 2x output speed at 2x price, offered only in Grok Build (formerly Cursor, renamed November 30) and xAI's older terminal tool of the same name (not a listed API model) |
 | Knowledge cutoff | May 2026 per the API docs |
-| Benchmarks | Terminal-Bench 4.0 leaderboard 37.58% at xhigh. AA Intelligence Index v5.0: 35 (high) |
+| Benchmarks | AA Intelligence Index v5.0.2: 35 (xhigh) at $12.43 per task. Terminal-Bench 4.0 leaderboard: 37.58% at xhigh (the superseded version; do not compare with 4.1) |
 | Released | September 21, 2026 (Grok API, Grok Build, Cursor on all plans, OpenRouter and other gateways) |
 
-**What it is:** Unlike most August releases, a new and larger base model, with a longer RL run weighted toward multi-hour tasks (per SpaceXAI). It is also this quarter's clearest case of vendor tables outrunning independent indices: large gains in SpaceXAI's own table, small ones on AA, where v5.0 puts it about 20 points behind GPT-6.1 Sol (55) and Sonnet 5.5 (54) at the same $2 input price. Still SpaceXAI's newest text model: there is no Grok 5 as of November 6. Distribution now runs through Cursor, which became part of SpaceX in mid-August, and Grok launches appear on Cursor's blog. The whole-request 200K pricing trap carries over from 4.6.
+**What it is:** a new and larger base model with a longer RL run weighted toward multi-hour tasks (per the vendor), and this year's clearest case of vendor tables outrunning independent indices. On AA v5.0.2 it sits 22 points behind GPT-6.2 Sol at the same $2 input price and costs about 12 times as much per task ($12.43 vs $1.01). It is still the vendor's newest text model: there is no Grok 5 as of December 16. Distribution runs through Grok Build, the coding product known as Cursor until November 30. The whole-request 200K pricing trap carries over from 4.6, and xAI's Batch discount is only 20%.
 
 ### Grok 4.6 (SpaceXAI) - August 2026, SUPERSEDED by Grok 4.7
 
@@ -666,9 +789,9 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Knowledge cutoff | February 1, 2026 |
 | Released | August 12, 2026 |
 
-**What it is:** SpaceXAI's frontier model before 4.7, focused on long-running agents and interactive visual work. It scored 61 on the Artificial Analysis Intelligence Index at launch, up from 56 for Grok 4.5 High, on the pre-September index. AA has re-baselined twice since (v4.3 in September, v5.0 in October), so that number compares with nothing current.
+**What it is:** SpaceXAI's frontier model before 4.7, focused on long-running agents and interactive visual work. It scored 61 on the Artificial Analysis Intelligence Index at launch, up from 56 for Grok 4.5 High, on the pre-September index. AA has re-baselined since, so that number compares with nothing current.
 
-**Two traps worth knowing.** The higher long-prompt rate applies to *all* tokens in the request once the prompt reaches 200K, not just the tokens past the threshold. And cached input got more expensive than Grok 4.5 ($0.50 versus $0.30 per 1M), so cache-heavy agent loops do not automatically get cheaper on the upgrade. Note the vendor name: xAI completed a rebrand to SpaceXAI, so current docs and release notes use the new name.
+**Two traps worth knowing.** The higher long-prompt rate applies to *all* tokens in the request once the prompt reaches 200K, not just the tokens past the threshold. And cached input got more expensive than Grok 4.5 ($0.50 versus $0.30 per 1M), so cache-heavy agent loops do not automatically get cheaper on the upgrade. Note the vendor name: xAI rebranded to SpaceXAI, and its docs now carry the brand SpaceXSI. The API, the `docs.x.ai` address, and the model IDs did not change.
 
 ### Grok 4 (xAI) - RETIRED on the xAI API
 
@@ -680,7 +803,7 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Highlights | Native tool use and real-time search; competitive reasoning |
 | Released | July 2025 (Grok 4.20 beta: February 2026) |
 
-**Status:** Retired from the xAI API on May 15, 2026, along with `grok-4-fast`, Grok 4.1 Fast, `grok-code-fast-1`, and `grok-3`. The retired text-model slugs still resolve but redirect to `grok-4.3` ($1.25 / $2.50) and bill at its rates (`grok-code-fast-1` goes to `grok-build-0.1`), so code keeps "working" while behavior and cost change. Azure Foundry still lists `grok-4` and `grok-4-1-fast` as GA, a reminder that lifecycle is tracked per (model, platform) pair.
+**Status:** Retired from the xAI API on May 15, 2026, along with `grok-4-fast`, Grok 4.1 Fast, `grok-code-fast-1`, and `grok-3`. The retired text-model slugs still resolve but redirect to `grok-4.3` ($1.25 / $2.50) and bill at its rates (`grok-code-fast-1` went to `grok-build-0.1`, which itself reached end of life on November 19 and is no longer served), so code keeps "working" while behavior and cost change. Azure Foundry still lists `grok-4` and `grok-4-1-fast` as GA, a reminder that lifecycle is tracked per (model, platform) pair.
 
 ### MAI-Thinking-1 (Microsoft) - August 2026 (public preview)
 
@@ -693,28 +816,33 @@ Google announced Carbon on October 28 for a subset of cyber defenders through th
 | Limits | Preview version 2026-06-01; Global Standard only, no PTU; 256K total tokens per request with output capped at 64K; function tools only; an opaque encrypted reasoning state when `reasoning_display` is `encrypted`; default quota 0 TPM and 0 RPM (Medium 100,000 TPM / 100 RPM, High 250,000 TPM / 250 RPM) |
 | Benchmarks | Microsoft-reported: AIME 2025 97.0%, SWE-Bench Pro on par with Claude Opus 4.6, blind human preference over Claude Sonnet 4.6 across 1,276 tasks |
 
-**Why it matters:** Microsoft now has a first-party reasoning model in Foundry next to its OpenAI and Anthropic offerings, which matters for vendor diversification and sovereignty discussions. Microsoft says it did not distill from other labs' models. Price is no longer the blocker: it lists at GPT-6 Sol's input price and below it on output. The real blockers are the zero default quota (request capacity before you design around it) and the 64K output cap.
+**Why it matters:** Microsoft now has a first-party reasoning model in Foundry next to its OpenAI and Anthropic offerings, which matters for vendor diversification and sovereignty discussions. Microsoft says it did not distill from other labs' models. Price is no longer the blocker: it lists at GPT-6 Sol's input price and below it on output. The real blockers are the zero default quota (request capacity before you design around it) and the 64K output cap. Microsoft's newer first-party models went elsewhere: MAI Code 2 ($0.50 / $2.50) and MAI Code 2 Flash ($0.05 / $0.25) are GA in GitHub Copilot, and both prices double on May 17, 2027.
 
-### Model Comparison: Frontier and Workhorse Tiers (November 2026)
+<a id="model-comparison-frontier-and-workhorse-tiers-november-2026"></a>
+### Model Comparison: Frontier and Workhorse Tiers (December 2026)
 
 | Model | Input / Output per 1M | Cache read | Context | Access | Status |
 |-------|-----------------------|------------|---------|--------|--------|
-| Claude Fable 5.1 | $10 / $50 | $0.25 (0.025x) | 1M, flat pricing | 5 platforms; ZDR only if authorized | GA September 1 |
-| GPT-6 Astra | $10 / $50 ($20 / $75 above 272K) | $1.00 | 1.05M | API, Bedrock, Foundry; Google Cloud (private preview) | Staged GA from September 3 |
+| Claude Fable 5.2 | $8 / $40 | $0.20 (0.025x) | 1M, flat pricing | 5 platforms; 30-day retention unless EFS | GA November 9 |
+| GPT-6.3 Astra | $8 / $40 ($16 / $60 above 272K) | $0.40 (0.05x) | 1.05M | API, Bedrock; Google Cloud by request | GA December 11 |
+| GPT-6.2 Astra | $8 / $40 ($16 / $60 above 272K) | $0.40 (0.05x) | 1.05M | API, Bedrock, Foundry; Google Cloud by request | GA November 17; the Astra with Ultrafast |
 | Claude Opus 5.5 | $4 / $20 | $0.20 (0.05x) | 1M, flat pricing | 5 platforms; ZDR | GA September 22 |
-| Meta Muse Wonder | $4 / $20 | $0.20 | 1M | Meta Model API, Muse Code (Muse Wonder Full: Muse Code subscription only) | Released October 12 |
-| Gemini 4 Argon | $2 / $10 through November 30; $4 / $20 from December 1 | $0.10 implicit only ($0.20 from December 1) | 1M shared in and out; 65,536 default output | Gemini API paid tier | GA October 13 |
+| Gemini 4 Carbon | $4 / $20 | $0.20, implicit only | 1M shared in and out | Gemini API paid tier, Google Cloud | GA November 10 |
+| Meta Muse Wonder | $4 / $20 | $0.20 | 1M | Meta Model API, Muse Code; Google Cloud (preview) | Labeled preview by Meta, October 12 |
+| Gemini 4 Neon | $3 / $15 | $0.15, implicit only | 1M shared in and out | Gemini API paid tier, Google Cloud | GA November 18 |
+| GPT-6.2 Sol | $2 / $10 ($4 / $15 above 272K) | $0.10 (0.05x) | 1.05M | API, Bedrock, Foundry; Google Cloud by request | GA November 17 |
 | Claude Sonnet 5.5 | $2 / $10 | $0.10 (0.05x) | 1M, flat pricing | 5 platforms; ZDR | GA September 28 |
-| GPT-6.1 Sol | $2 / $10 ($4 / $15 above 272K) | $0.10 (0.05x) | 1.05M | API, Bedrock; Google Cloud (private preview) | GA September 29 |
-| GPT-6 Sol | $2 / $10 ($4 / $15 above 272K) | $0.20 | 1.05M | API, Bedrock | GA September 22 |
-| Grok 4.7 | $2 / $6 ($4 / $12 at 200K+) | $0.50 | 500K | xAI API, Cursor, gateways | GA September 21 |
-| Muse Spark 1.3 | $1.25 / $4.25 | $0.15 | 1M | Meta Model API, Muse Code | GA September 2 |
-| GPT-6.1 Terra | $1 / $5 ($2 / $7.50 above 272K) | $0.05 (0.05x) | 1.05M | API, Bedrock | GA October 26 |
-| Gemini 3.8 Flash | $0.75 / $3.75 intro ($1.50 / $7.50 from January 1) | $0.075 | 1M in / 65,536 out | Gemini API, Gemini Enterprise | GA September 2 |
+| Grok 4.7 | $2 / $6 ($4 / $12 at 200K+) | $0.50 | 500K | xAI API, Grok Build, gateways | GA September 21 |
+| Gemini 4 Hydrogen | $1.50 / $7.50 | $0.075, implicit only | 1M shared in and out | Gemini API (free tier too), Google Cloud | GA November 12 |
+| Qwen4-Max | $1.50 / $4.50 (international) | $0.075 | 1M | Alibaba Model Studio; no weights | GA November 16 |
+| Muse Spark 1.3 | $1.25 / $4.25 | $0.15 | 1M | Meta Model API, Muse Code; Google Cloud (preview) | GA September 2 |
+| GPT-6.1 Terra | $1 / $5 ($2 / $7.50 above 272K) | $0.05 (0.05x) | 1.05M | API, Bedrock; Google Cloud by request | GA October 26 |
+| Gemini 3.8 Flash | $0.75 / $3.75 intro ($1.50 / $7.50 from January 1) | $0.075 | 1M in / 65,536 out | Gemini API, Google Cloud | GA September 2 |
 | Claude Haiku 5.5 | $0.10 / $0.50 up to a 100K prompt; $0.50 / $2.50 on the whole request above | $0.01 ($0.05 above 100K) | 1M | 5 platforms | GA October 7 |
-| GPT-6 Luna | $0.10 / $0.50 ($0.20 / $0.75 above 272K) | $0.01 | 1.05M | API, Bedrock; Google Cloud (private preview) | GA September 22 |
+| GPT-6 Luna | $0.10 / $0.50 ($0.20 / $0.75 above 272K) | $0.01 | 1.05M | API, Bedrock; Google Cloud by request | GA September 22 |
+| Muse Ember 1.1 | $0.07 / $0.35, flat | $0.002 | 1M; up to 524K out | Meta Model API; Google Cloud (preview) | Released December 8 |
 
-"5 platforms" = Claude API, Bedrock, Google Cloud, Microsoft Foundry, Claude Platform on AWS. Since October 22 Google Cloud offers Claude two ways, Google managed and Anthropic managed (Claude Models on Google Cloud, which follows Anthropic's lifecycle dates), so Anthropic now counts six platforms. Standard tier, list prices. Benchmarks for these models are in [Capability Comparison](#capability-comparison); full pricing mechanics (batch, speed tiers, residency premiums) are in [Pricing and Costs](03-pricing-and-costs.md).
+"5 platforms" = Claude API, Bedrock, Google Cloud, Microsoft Foundry, Claude Platform on AWS. Google Cloud offers Claude two ways, Google managed and Anthropic managed (the second follows Anthropic's lifecycle dates), so Anthropic counts six. Standard tier, list prices. Benchmarks for these models are in [Capability Comparison](#capability-comparison); full pricing mechanics (batch, speed tiers, cache writes, residency premiums) are in [Pricing and Costs](03-pricing-and-costs.md).
 
 ### Production Heritage & Maturity
 
@@ -722,93 +850,101 @@ While frontier models lead on benchmarks, many enterprise systems rely on **batt
 
 | Model Family | Production Since | Maturity Note |
 |--------------|------------------|---------------|
-| **GPT-4o / GPT-4.1** | May 2024 / April 2025 | Most mature ecosystem, now on a short clock. The original `gpt-4o-2024-05-13` snapshot shut down on the OpenAI API on October 23, 2026. On October 14 OpenAI gave about three months' notice that `gpt-4o-2024-08-06`, `gpt-4o-2024-11-20`, `gpt-4o-mini-2024-07-18`, `gpt-4.1-2025-04-14`, `gpt-4.1-mini-2025-04-14`, and fine-tunes of them shut down January 14, 2027, replaced by `gpt-6-luna`, which cannot be fine-tuned. On Microsoft Foundry, gpt-4o 2024-05-13 retires the same day and its Global Standard and Data Zone Standard deployments auto-upgrade to gpt-5.1 (2025-11-13), a reasoning-class model swapped in with no code change; the other GPT-4o and GPT-4.1 versions run on Foundry until April 14, 2027. |
-| **Claude Sonnet 4.5 / 4.6** | Sept 2025 / Feb 2026 | Inherited the tool-use reliability reputation of Claude 3.5 and 3.7 Sonnet. Sonnet 4.5 retires November 30, 2026 on the Claude API and Foundry but runs on Bedrock until April 8, 2027; Sonnet 4.6 is legacy and now costs more than Sonnet 5.5. |
-| **Gemini 2.5 Pro** | March 2025 | Proven long-context. Restricted to existing users on the Gemini API since September 18, 2026, then deprecated there on November 2; from December 1 its requests route to `gemini-3.8-flash` at 3.8 Flash rates. Google Cloud (Vertex) scheduled its retirement for October 20, 2026; execution is not confirmed. |
-| **o1 / o3** | Sept 2024 | Well-understood reasoning failure modes. The OpenAI API shut down `o1`, `o1-pro`, `o3-mini`, and `o4-mini` on October 23; Foundry retires o1, o3, o3-pro, and siblings on November 19 (to GPT-5.6 Sol); OpenAI shuts down `o3-2025-04-16` and the dated GPT-5 snapshots on December 11. |
+| **GPT-4o / GPT-4.1** | May 2024 / April 2025 | Most mature ecosystem, now weeks from shutdown. On the OpenAI API, `gpt-4o-2024-08-06`, `gpt-4o-2024-11-20`, `gpt-4o-mini-2024-07-18`, `gpt-4.1-2025-04-14`, `gpt-4.1-mini-2025-04-14`, and fine-tunes of them shut down January 14, 2027, replaced by `gpt-6-luna`, which cannot be fine-tuned. On Microsoft Foundry, gpt-4o 2024-05-13 retires the same day and its Global Standard and Data Zone Standard deployments auto-upgrade to gpt-5.1 (2025-11-13), a reasoning-class model swapped in with no code change; the other GPT-4o and GPT-4.1 versions run on Foundry until April 14, 2027. |
+| **Claude Sonnet 4.5 / 4.6** | Sept 2025 / Feb 2026 | Inherited the tool-use reliability reputation of Claude 3.5 and 3.7 Sonnet. Sonnet 4.5 retired from the Claude API on November 30, 2026 but runs on Bedrock until April 8, 2027; Sonnet 4.6 is legacy and costs more than Sonnet 5.5. |
+| **Gemini 2.5 Pro** | March 2025 | Proven long-context, now gone in all but name: since December 1, 2026 the Gemini API answers its requests with `gemini-3.8-flash` at 3.8 Flash rates. |
+| **o1 / o3** | Sept 2024 | Well-understood reasoning failure modes. The OpenAI API shut down `o1`, `o3-mini`, and `o4-mini` on October 23 and `o3` and `o3-pro` (with the `gpt-5` family) on December 11. Foundry's listed retirement date for its o-series, November 19, has passed. |
 
 **Why stay on "older" frontier models?**
 1. **Consistency**: New models have release-window latency spikes and behavior shifts. GPT-6 Sol's image path was degraded until a fix three days after launch.
-2. **Cost is no longer the reason**: Below the ceiling tier (where GPT-6 Astra costs more than GPT-5.6 Sol), the new generation is cheaper. Opus 5.5 undercuts Opus 5 by 20%, GPT-6 Sol and Luna cost roughly half of GPT-5.6 Sol and Luna, GPT-6.1 Terra half of GPT-5.6 Terra, Haiku 5.5 a tenth of Haiku 4.5 below 100K tokens, and Sonnet 5.5 less than Sonnet 4.6. Staying put now costs money.
+2. **Cost is no longer the reason**: the new generation is cheaper at every tier. GPT-6.3 Astra undercuts GPT-6 Astra by 20%, Fable 5.2 undercuts Fable 5.1 by 20%, Opus 5.5 undercuts Opus 5 by 20%, GPT-6.2 Sol costs 40% of GPT-5.6 Sol on input and a third on output, and Haiku 5.5 a tenth of Haiku 4.5 below 100K tokens. Staying put costs money.
 3. **Guardrail Tuning**: Security and moderation layers are more refined.
-4. **The runway is short, and notice policies are not guarantees**: OpenAI's stated minimum is 6 months for GA models, 3 months for specialized variants, and as little as 2 weeks for previews, yet its October 14 GPT-4o and GPT-4.1 notice gave about 3 months; Anthropic gives at least 60 days; new Bedrock models get 6 months or 45 days, but Bedrock gave several Claude 3.x regions about a month of Legacy before a November 13 end of life. Pin dated IDs and track retirements per (model, platform) pair.
+4. **The runway is short, and published dates move both ways**: OpenAI's stated minimum is 6 months for GA models, yet its GPT-4o and GPT-4.1 notice gave about 3, and it pulled the end of self-serve fine-tuning forward from January 6, 2027 to December 15, 2026. Mistral gave Codestral 25.08 one month against its own 6-month policy. Google and Microsoft pushed several November dates out to 2027. Anthropic gives at least 60 days. Pin dated IDs, track retirements per (model, platform) pair, and plan for the earlier date when two vendors disagree.
 
-### Retirement Calendar (as of November 6, 2026)
+<a id="retirement-calendar-as-of-november-6-2026"></a>
+### Retirement Calendar (as of December 16, 2026)
 
 | Date | What changes | Move to |
 |------|--------------|---------|
-| November 13 | Bedrock Claude 3 Haiku, 3 Sonnet, 3.5 Sonnet, 3.5 Sonnet v2, and 3.7 Sonnet in the remaining listed regions (Legacy only since October 10 to 15) | A current Claude model on Bedrock |
-| November 15 | Foundry `claude-haiku-4-5` (Anthropic's own floor implies about January 2027; plan for the earlier date) and `codex-mini` | Claude Haiku 5.5 |
-| November 17 | Gemini API preview speech models: `gemini-3.1-flash-live-preview`, `gemini-2.5-flash-native-audio-preview-12-2025`, `gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`, `gemini-3.1-flash-tts-preview` (earliest-possible date, no routing) | `gemini-3.8-live`; `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts` |
-| November 19 | Foundry o1, o1-pro, o3, o3-pro, o3-deep-research; o3-mini, o4-mini. Vertex AI `gemini-3.6-flash` (no auto-upgrade) | GPT-5.6 Sol; GPT-5.6 Terra; `gemini-3.8-flash` |
-| November 24 | Foundry `claude-opus-4-5`. The Claude API floor passes the same day with no notice issued, so not before about January 2027 there | Opus 5.5 |
-| November 26 | Bedrock AI21 Jamba 1.5 | - |
-| November 27 | Bedrock Claude 3 Haiku and Claude 3 Sonnet in `ca-central-1` (Legacy since October 15), a second cutoff the November 13 row hides | A current Claude model on Bedrock |
-| November 30 | `claude-sonnet-4-5-20250929` (Claude API, Foundry); Opus 4.8 fast mode removed (`speed: "fast"` errors); OpenAI Evals, Agent Builder, and Reusable Prompts; last day of GPT-5.6 Sol's promotional $4 / $20 | `claude-sonnet-5-5`; Opus 5.5 fast mode; Promptfoo (OpenAI-owned, MIT) for evals; budget GPT-5.6 Sol at list or move to GPT-6.1 Sol |
-| December 1 | Gemini 4 Argon doubles to $4 / $20 (cache hits $0.20); `gemini-2.5-pro` and `gemini-2.5-flash` requests start routing to `gemini-3.8-flash` and `gemini-3.5-flash-lite` at those models' rates; OpenAI `gpt-image-1.5`, `gpt-image-1-mini`, `chatgpt-image-latest` retire | Budget Argon at $4 / $20; migrate 2.5 code deliberately and test tool calls; `gpt-image-2.5-sunburst` or `-flare`, or the same-priced `gpt-image-2.6-sunburst` or `-flare` (November 4; no Batch rate listed yet) |
-| December 11 | `gpt-5-2025-08-07`, `o3-2025-04-16`, and sibling snapshots | GPT-5.6 Sol, Terra, or Luna |
-| December 13 | Vertex AI `gemini-live-2.5-flash-native-audio` | `gemini-3.8-live` |
-| December 15 | Foundry `whisper`, `tts`, `tts-hd` | Current OpenAI speech models |
-| End of December | Moonshot plans to retire all Kimi K2 series models on its API, including K2.6 and K2.7 Code (closed to newly registered users since October 31) | Kimi K3.1 Pro |
-| January 6, 2027 | `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` snapshots; OpenAI fine-tuning job creation ends | `gpt-realtime-2.1-mini` for speech |
+| December 18 (earliest) | Gemini API `gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`, `gemini-3.1-flash-tts-preview` | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts` |
+| December 23 | Codex threads on GPT-5.6 Sol and Terra switch automatically (not the API) | GPT-6.2 Sol; GPT-6.1 Terra |
+| December 31 | Mistral `codestral-2508` and `codestral-latest`, on one month's notice and with no named replacement; last day GPT-6 Rosalind's promotional price is guaranteed | Google Cloud still lists `codestral-2`; re-test fill-in-the-middle on any other choice |
+| End of December | Moonshot plans to retire all Kimi K2 series models on its API, including K2.6 and K2.7 Code (no exact day) | Kimi K3.1 Pro |
+| January 1, 2027 | Gemini 3.6, 3.7, and 3.8 Flash and the 3.8 TTS models double in price | Evaluate Gemini 4 Hydrogen |
+| January 6, 2027 | `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` | `gpt-realtime-2.1-mini` |
 | January 8, 2027 | Bedrock Claude Opus 4.1 end of life; Bedrock Claude Sonnet 4.5 enters higher-priced public extended access | Opus 5.5; Sonnet 5.5 |
+| January 12, 2027 | Gemini 4 cache writes bill at 1.25x input, on by default | Send `cache_control: {"mode": "off"}` on single-use prompts |
 | January 14, 2027 | OpenAI `gpt-4o-2024-08-06`, `gpt-4o-2024-11-20`, `gpt-4o-mini-2024-07-18`, `gpt-4.1-2025-04-14`, `gpt-4.1-mini-2025-04-14`, and fine-tunes of them; Foundry gpt-4o 2024-05-13 (Standard deployments auto-upgrade to gpt-5.1) | `gpt-6-luna` (no fine-tuning; move tuned workloads to open weights or a cloud that still tunes) |
-| January 20, 2027 | `gpt-realtime`, `gpt-audio`, and the gpt-4o realtime/audio families | `gpt-realtime-2.1`, `gpt-audio-1.5` |
-| January 28, 2027 | Vertex AI `gemini-3.7-flash` (no auto-upgrade described) | `gemini-3.8-flash` |
-| February 2, 2027 | Foundry `claude-opus-4-6`, three days before Anthropic's own floor (February 5) | Opus 5.5 |
-| February 10, 2027 | Foundry `claude-sonnet-4-6`, a week before Anthropic's own floor (February 17) | Sonnet 5.5 |
-| February 26, 2027 | `whisper-1`, `gpt-4o-transcribe` family | `gpt-transcribe`, `gpt-live-transcribe` |
-| March 15, 2027 | `gemini-2.5-flash-image` (moved from October 2) | A current Gemini image model |
+| January 15, 2027 | Foundry `claude-opus-5-5-fast` (Microsoft's date only) | Not named; confirm with Microsoft |
+| January 20, 2027 | `gpt-realtime`, `gpt-audio`, and the gpt-4o realtime/audio families; Foundry `tts` and `tts-hd` (moved from December 15) | `gpt-realtime-2.1`, `gpt-audio-1.5` |
+| January 22, 2027 | **Claude Opus 4.5** on the Claude API. Anthropic says the date also covers Claude Platform on AWS, Anthropic-managed Google Cloud, and Foundry; Microsoft's table says February 22, so plan for January 22. Bedrock: extended pricing February 23, end of life May 23 | Opus 5.5 |
+| January 28, 2027 | Vertex AI `gemini-3.6-flash` (moved from November 19) and `gemini-3.7-flash` | `gemini-4-hydrogen` |
+| February 1, 2027 | `gpt-5.5-cyber-preview` | `gpt-5.6-cyber`, or `gpt-6-cyber` with separate approval |
+| February 2 and 10, 2027 | Foundry `claude-opus-4-6` and `claude-sonnet-4-6`. Microsoft's dates only: Anthropic has issued no notice for either | Opus 5.5; Sonnet 5.5 |
+| February 10, 2027 | `gpt-image-2` | `gpt-image-2.6-sunburst` or `-flare` |
+| February 22, 2027 | Foundry `claude-haiku-4-5` (moved from November 15) | Claude Haiku 5.5 |
+| February 26, 2027 | `whisper-1`, `gpt-4o-transcribe` family, `/v1/audio/translations`; Foundry `whisper` | `gpt-transcribe`, `gpt-live-transcribe`, `/v1/realtime/translations` |
+| March 1, 2027 | Ultrafast on GPT-6.2 goes from 3x to 6x | Fast (2x), or budget for it |
+| March 15, 2027 | `gemini-2.5-flash-image` | `gemini-3.1-flash-lite-image` |
 | March 30, 2027 | Bedrock Legacy batch: Llama 3.x and Llama 4 Scout and Maverick, DeepSeek-R1 and V3.1, Gemma 3, Qwen3-Coder, GLM 4.7, MiniMax M2 and M2.1, Kimi K2 Thinking, Devstral 2, Voxtral, Nemotron Nano | A current open model on Bedrock, or self-host |
-| April 1, 2027 | `gpt-5.1`, `gpt-5.3-codex`, `gpt-5.4-nano` | GPT-6 Sol or GPT-6 Luna |
-| April 8, 2027 | Bedrock Claude Sonnet 4.5 end of life | Sonnet 5.5 |
-| April 14, 2027 | Foundry gpt-4o (2024-08-06, 2024-11-20), gpt-4o-mini, and the gpt-4.1 family, including `gpt-4.1-nano` (moved from October 14) | A current OpenAI model on Foundry |
-| April 30, 2027 | Mistral Medium 3.5, Mistral Large 3, and the Voxtral TTS 26.03 API model (all deprecated October 31) | Mistral Large 4 (for Large 3 users, a 40% price increase); Voxtral TTS 3 (public preview) |
+| March 31, 2027 | `gemini-2.5-flash-native-audio-preview-12-2025`; Vertex AI `gemini-live-2.5-flash-native-audio` (moved from December 13) | `gemini-4-live`; on Vertex AI, `gemini-3.8-live` |
+| April 1, 2027 | `gpt-5.1`, `gpt-5.3-codex`, `gpt-5.4-nano`; four Vertex AI embedding models (`text-embedding-005`, `text-embedding-004`, `text-multilingual-embedding-002`, `multimodalembedding@001`) | `gpt-6.2-sol` for the first two, `gpt-6-luna` for nano; plan a full re-index for the embeddings |
+| April 8, 2027 | Bedrock Claude Sonnet 4.5 end of life (GovCloud April 27) | Sonnet 5.5 |
+| April 14, 2027 | Foundry gpt-4o (2024-08-06, 2024-11-20), gpt-4o-mini, and the gpt-4.1 family | A current OpenAI model on Foundry |
+| April 30, 2027 | Mistral Medium 3.5, Mistral Large 3, Voxtral TTS 26.03, and the 26.02 Voxtral transcription models | Mistral Large 4 (for Large 3 users, a 40% price increase); the Voxtral 3 equivalents |
+| May 7, 2027 | `gemini-3.1-flash-lite` | Gemini 3.5 Flash-Lite |
+| June 1, 2027 | `gpt-live-1`, `gpt-realtime-2` | `gpt-live-1.1`, `gpt-realtime-2.1` |
 
-**Already past (October 2 to November 6):**
-- **Executed October 29 to November 6:** Google deprecated `gemini-2.5-pro` and `gemini-2.5-flash` on the Gemini API (November 2; routing starts December 1). xAI retired `grok-imagine-image-quality` in November (scheduled for November 2; xAI's notes give only the month): requests to it and to `grok-imagine-image-pro` are now served by `grok-imagine-image-2.0-low`, the 2.0 model at low quality, at a lower per-image price with no request changes, so set `quality` explicitly if you need more than low. Moonshot closed the Kimi K2 series to newly registered API users (October 31), Mistral deprecated Voxtral TTS 26.03 (October 31), and Anthropic moved consumer Haiku 4.5 chats to Haiku 5.5 (October 29).
-- **Executed:** OpenAI shut down its legacy snapshots on October 23 as scheduled (`gpt-4o-2024-05-13`, `gpt-4-turbo`, `o1`, `o3-mini`, `o4-mini`, `gpt-image-1`, and the others announced April 22, plus their fine-tunes), and `gpt-3.5-turbo-instruct`, `babbage-002`, and `davinci-002` on September 28. Bedrock lists Claude 3 Haiku (September 10, including GovCloud), Nova Sonic v1 (September 14), Nova Canvas and Nova Reel (September 30), and Claude Sonnet 4 (October 14) as reached end of life; Opus 4.1 entered public extended access October 8 and Sonnet 4.5 moved to Legacy the same day.
-- **Behavior changes with no retirement:** Anthropic API version `2026-10-21` (October 21) returns a 400 for `temperature`, `top_p`, and `top_k` at any value on every model, and the new SDK majors send it by default, so it lands whenever a team upgrades its SDK. Google rerouted `gemini-3.7-flash` to 3.8 Flash and `gemini-3.5-flash` to 3.6 Flash (October 8), and new paid Gemini projects store requests by default from October 26 (`store=true`).
-- **Moved:** `gemini-2.5-flash-image` to March 15, 2027; Foundry `gpt-4.1-nano` to April 14, 2027.
-- **Not executed:** the Claude Haiku 4.5 floor (October 15) passed with no deprecation notice; it is still Active on the Claude API as of November 6.
-- **Not confirmed:** Google Cloud's Vertex retirement of `gemini-2.5-pro`, `-flash`, and `-flash-lite` (October 20); Foundry `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` 2025-03-20 (October 15; still listed as GA); OpenAI Evals going read-only (October 31; shutdown is still November 30); `antigravity-preview-05-2026` (October 5); Mistral's GLM 5.2 (October 31) and OCR 4.0 and Leanstral 1.5 (September 30), past their listed dates with no extension; and Bedrock Nova Premier (September 14, in neither Bedrock's EOL table nor its catalog). Treat any of these still in your code as broken until you have tested them.
-- **Earlier (August 15 to October 1):** Groq's free and developer tiers dropped Llama 3.3 70B and Llama 3.1 8B (August 16), Anthropic Workbench closed (August 17), the OpenAI and Azure Assistants API shut down (August 26), Mistral Medium 3.1 retired (August 31), OpenAI Sora 2 and the Videos API shut down (September 24), and `gpt-5.4-cyber` shut down on 20 days' notice (October 1).
+**Already past (November 6 to December 16):**
+- **Executed:** Claude Sonnet 4.5 retired on the Claude API, Opus 4.8 fast mode was removed, and OpenAI shut down Evals, Agent Builder, and Reusable Prompts (all November 30). `gpt-image-1.5`, `gpt-image-1-mini`, and `chatgpt-image-latest` went December 1. `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o3`, and `o3-pro`, aliases included, went December 11.
+- **Pulled forward:** OpenAI ended new self-serve fine-tuning jobs on December 15, 2026 instead of January 6, 2027, and shut the jobs API with its history. Existing tuned models serve until their base models retire.
+- **Rerouted under the same ID:** `gemini-2.5-pro` and `gemini-2.5-flash` (December 1), `gemini-4-argon` on the Gemini API (December 15, per Google's notice), and `deepseek-flash` to its third build since September (December 14).
+- **Repriced:** GPT-5.6 Sol back to $5 / $30, and Gemini 4 Argon and Carbon to $4 / $20 (both around December 1). Meta removed its discounted `-contributor` model IDs from pay-as-you-go on December 16.
+- **Floor passed, no notice:** Claude Haiku 4.5 is still Active on the Claude API; mid-February 2027 is the earliest under Anthropic's 60-day rule.
+- **Date passed, removal not confirmed:** Bedrock's Claude 3, 3.5, and 3.7 models (November 13 and 27) and AI21 Jamba 1.5 (November 26); Foundry `codex-mini` (November 17) and o-series (November 19); Vertex AI `gemini-2.5-pro`, `-flash`, and `-flash-lite` (October 20). Treat any of these still in your code as broken until you have tested them.
+
+Automate this table. OpenAI's docs now recommend a CI check that reads `shutdown_date` from the retrieve-model endpoint for both your model and its replacement; the pattern is in [CI/CD for LLM systems](../11-infrastructure-and-mlops/02-cicd.md).
 
 ---
 
 ## Open Source Models
 
-### Open-Weight Standings (November 2026)
+<a id="open-weight-standings-november-2026"></a>
+### Open-Weight Standings (December 2026)
 
-Artificial Analysis Intelligence Index v5.0 (announced October 27): four equally weighted categories (Knowledge Work, Coding, Science, General), about 60% of it on private or held-out sets. On November 3 AA shipped methodology v5.0.1, which applied grading-robustness fixes from the CritPt authors and regraded every model on CritPt v2. v4.x scores are not comparable, so do not set these beside September or early-October figures. Scores marked v5.0.1 come from the current board; unmarked ones are v5.0 figures from before the regrade. Scores are the best listed effort for each model; a dash means AA shows no score.
+Artificial Analysis Intelligence Index v5.0.2, read December 16, 2026: best published effort per model, downloadable weights only. v5.0.2 swaps in Terminal-Bench 4.1 and regrades FrontierCode, so do not set these beside v5.0 or v5.0.1 figures, let alone v4.x.
 
 | Model | AA score | Total / active | License |
 |-------|----------|----------------|---------|
-| Moonshot Kimi K3.1 Pro (weights November 4; AA still labels it proprietary) | 46 (v5.0.1) | 2.8T / 104B | Kimi K3.1-Pro License (MIT-like grant; MaaS agreement above US$20M revenue) |
-| DeepSeek V4.1-Flash-1017 | 33 (v5.0.1, max); 29 at high, 19 non-reasoning | 552B backbone (763B checkpoint); 8B prefill / 16B decode active | MIT |
-| Z.ai GLM-5.3 | 32 (v5.0.1, max); 23 at low | 744B / 40B | GLM-5.3 License (MIT plus a MaaS security review above US$10B revenue) |
-| Xiaomi MiMo-V2.6-Pro | 30 (v5.0.1) | 1.02T / 42B | MIT |
-| Ant Group Ling-3.1-flash-1019 | 30 (v5.0.1) | 560B / about 25B | MIT |
-| StepFun Step 5 Preview | 29 | 600B / 27B | StepFun Model License 1.0 (MaaS agreement above US$20M revenue; separate license for branded devices) |
+| Moonshot Kimi K3.1 Pro | 47 | 2.8T / 104B | Kimi K3.1-Pro License (MIT-like grant; MaaS agreement above US$20M revenue) |
+| DeepSeek V4.1-Flash-1214 | 41 (max) | 552B backbone; 8B prefill / 16B decode active | MIT |
+| Amazon Ergo 1.0 | 38 | 1.1T / 55B, text only | Amazon Ergo Open-Weights License (MaaS agreement above US$20M revenue) |
+| Tencent Hy4 | 35 | 770B / 49B | Tencent Hy License (MaaS license above US$50M revenue, or 100M MAU) |
+| Ant Group Ling 3.2 Flash | 33 | 560B / 25B | MIT |
+| Z.ai GLM-5.3 | 32 (max) | 744B / 40B | GLM-5.3 License (MIT plus a MaaS security review above US$10B revenue) |
+| Thinking Machines Inkling 2 Small | 31 | 594B / 17B | Apache 2.0 |
+| Baidu ERNIE 5.5 Flash Preview | 31 | 280B / 14B | Apache 2.0 (the base model is not) |
+| Xiaomi MiMo-V2.6-Pro | 30 | 1.02T / 42B | MIT |
 | MiniMax-M3.1-Flash | 29 | About 428B / 23B per the model card | MiniMax Community License (commercial use only under conditions) |
 | Z.ai GLM-5.3-Flash | 28 | 320B / 18B | MIT |
-| Mistral Large 4 | 26 at High; 23 at Medium | About 1T / 49B (52B with embeddings) | Mistral Ecosystem Open-Weight License (separate license for any MaaS business) |
-| Meta Muse Spark Open | 25 (v5.0.1) | 816B / 42B | Muse Model License (MaaS agreement above US$20M revenue) |
-| Alibaba Qwen3.8-27B | 20 (v5.0.1, xhigh) | 27B dense | Apache 2.0 |
-| BOSS Zhipin Nanbeige4.3-33B | 20 (v5.0.1) | 33B dense | Apache 2.0 |
-| Reflection AI Beam 1.0 | 18 (v5.0.1) | 501.3B / 23.4B | Apache 2.0 |
-| MBZUAI K2 Horizon 375B-A23B | 18 (v5.0.1) | 375B / 23B | Apache 2.0, open training data |
-| NVIDIA Nemotron 3.5 Super VL | 14 | 120B / 12B | OpenMDW-1.1 |
-| Thinking Machines Inkling-Small | 13 | ~266B / 12B | Apache 2.0 |
-| Thinking Machines Inkling | 12 | 975B / 41B | Apache 2.0 |
-| NVIDIA Nemotron 3 Ultra | 12 | 550B / 55B | OpenMDW-1.1 |
-| Moonshot Kimi K3 | - | 2.8T / 104B | Kimi K3 License (MaaS agreement above US$20M revenue) |
-| Alibaba Qwen3.8 2.4T-A95B | - | 2.4T / 95B | Qwen3.8-Max License |
-| Ricursive Ripple-65B Preview | - (not yet scored) | 65B dense | Apache 2.0 |
+| Alibaba Qwen3.8-Flash-Next | 28 | 125B / 6B | Qwen Community License 1.0 (any MaaS needs a license) |
+| Xiaomi MiMo-V2.6-Flash | 27 | 309B / 15B | MIT |
+| Mistral Large 4 | 26 | About 1T / 49B (52B with embeddings) | Mistral Ecosystem Open-Weight License (separate license for any MaaS business) |
+| Meta Muse Spark Open | 25 | 816B / 42B | Muse Model License (MaaS agreement above US$20M revenue) |
+| Alibaba Qwen4-35B-A3B | 25 (xhigh) | 35B / 3B, plus a 20B n-gram table | Apache 2.0 |
+| Tencent Hy4-flash | 24 | 220B / 12B | Tencent Hy License |
+| Thinking Machines Inkling 2 Mini | 20 | 26.4B / 3.4B | Apache 2.0 |
+| Alibaba Qwen3.8-27B | 20 | 27B dense | Apache 2.0 |
+| BOSS Zhipin Nanbeige4.3-33B | 20 | 33B dense | Apache 2.0 |
+| Nanbeige4.3-3B | 15 | 4.17B dense | Apache 2.0 |
 
-For scale, the best model developers can call is Claude Opus 5.5 at 59 on v5.0.1, and the not-yet-public Gemini 4 Carbon scores 60. The open-to-closed gap now depends on the classification rule, so quote it with the index version and the rule. By weight availability, Kimi K3.1 Pro (weights published November 4) is the top open model at 46, 13 points behind Opus 5.5. By AA's own label, which still read "Proprietary" on November 6, the leader is DeepSeek V4.1 Flash 1017 at 33, 26 points behind. AA's October 27 v5 announcement had already counted K3.1 Pro as "the top open weights model at 46" and wrote that the open-weights gap widened from 3 points on v4.3 to 12, while the released-weight leaders sat 26 behind. Effort matters as much as the model: DeepSeek falls from 33 at max to 29 at high and 19 without reasoning, and GLM-5.3 from 32 at max to 23 at low, so evaluate at the effort you will pay for. Muse Spark Open (25) is still the top US open-weight model, ahead of Reflection's Beam 1.0 and MBZUAI's K2 Horizon 375B (both 18) and well ahead of both Inkling models.
+**The gap widened.** The closed top is Claude Fable 5.2 at 65, so open weights trail by 18 points by availability (Kimi K3.1 Pro, 47) and by 24 to the best MIT model (DeepSeek, 41). In early November, on v5.0.1, the gap was 13. Against Claude Opus 5.5 (59), the model most teams would actually compare with, it is 12. AA now lists K3.1 Pro as open weights; it labeled the model proprietary in early November, so older write-ups quote a 26-point gap.
 
-**Architecture note:** the new open flagships all ship non-standard attention or KV schemes: sliding-window plus global layers on MiMo-V2.6-Pro, linear plus sparse attention on GLM-5.3-Flash and Qwen3.8-Flash-Next, sparse attention on Tencent Hy4, a hybrid linear MoE on Ling-3.1-flash (63 KDA linear-attention layers and 9 gated MLA layers), and a causal encoder-decoder with 890 bytes of global KV per token on DeepSeek V4.1-Flash. The textbook KV-size formula no longer transfers between models, so size capacity from each model card (see [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md)). Speculative-decoding heads now ship inside checkpoints too: DSpark in DeepSeek V4-Pro-0813, MTP heads in MiMo-V2.6, Qwen3.8-Flash-Next, and Ling-3.1-flash, and a DFlash2 drafter alongside Reflection's Beam 1.0.
+**Open does not mean cheap per task.** Kimi K3.1 Pro costs $3.68 per AA task and DeepSeek $0.86. GPT-6.2 Sol scores 57 for $1.01, and Meta's closed Muse Ember 1.1 ties DeepSeek at 41 for $0.077. Self-host for control, residency, or tuning, not because the weights are free.
+
+**"Open-weight" in a launch post is a promise, not a license.** As of December 16, MiniMax-M4 (AA 47 at max, tied with K3.1 Pro) and GLM-5.4 (42) have no weights to download and no date, only statements that they will come. Qwen4-Max (43) and StepFun's Step 5 (40) are API-only. Gate on the repository and the LICENSE file.
+
+**Architecture note:** the open flagships all ship non-standard attention or KV schemes: sliding-window plus global layers on MiMo-V2.6-Pro, linear plus sparse attention on GLM-5.3-Flash and the Qwen4 family, sparse attention on Tencent Hy4, and a causal encoder-decoder with 890 bytes of global KV per token on DeepSeek V4.1-Flash. Two newer ideas change sizing again: looped layers (Nanbeige4.3-3B, Inkling 2 Mini, and the API-only GLM-5.4 run the same layers more than once, so compute per token exceeds what the parameter count suggests) and n-gram tables that live in host RAM (Qwen4-35B-A3B needs 20.5 GB for its table at FP8). The textbook KV-size formula no longer transfers between models, so size capacity from each model card (see [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md)).
 
 ### Llama 4 Family (Meta) - April 2025
 
@@ -839,22 +975,26 @@ For scale, the best model developers can call is Claude Opus 5.5 at 59 on v5.0.1
 
 | Model | Parameters | Context | Status | Notes |
 |-------|------------|---------|--------|-------|
-| **DeepSeek V4.1-Flash** | 552B backbone (763B checkpoint); 8B active for prefill, 16B for decode (MoE) | 1M (384K max output) | GA, September 10, 2026 | MIT; API name `deepseek-flash`. New causal encoder-decoder: the decoder's global KV is projected from encoder states, plus Compressed Sparse Attention 2 and FP4 KV, for 890 bytes of global KV per token (about 1/4 of V4-Flash, per DeepSeek). Native image input; reasoning effort 1-100. **API: peak $0.30 / $1.20 per 1M, cache hit $0.006; off-peak half.** Since the October 17 build (V4.1-Flash-1017, MIT weights), `deepseek-flash` serves 1017 at unchanged token prices. AA v5.0.1: 33 at max (the top released-weight score AA labels open), 29 at high, 19 non-reasoning; the max run used 174M output tokens against a 99.3M median and cost $0.60 per index task. |
-| **DeepSeek V4 Pro** | 1.6T total / 49B active (MoE) | 1M | GA (build V4-Pro-0813) | Previewed April 24, 2026. Uses ~27% compute / 10% memory of V3.2 at 1M tokens. SWE-bench Verified 80.6%. NIST CAISI evaluation (May 2026) placed it ~8 months behind the US frontier. V4-Pro-0813 (MIT, August 13) bundles a DSpark speculative-decoding module in the checkpoint. **API since August 16: peak $1.32 / $3.96 per 1M (cache hit $0.044), off-peak half.** DeepSeek announced on September 10 that v4-pro traffic would route to V4.1-Flash from September 14, then reversed that on September 11 "in response to user demand"; V4.1-Pro had not launched as of November 2. |
+| **DeepSeek V4.1-Flash** | 552B backbone (763B checkpoint at 1017); 8B active for prefill, 16B for decode (MoE) | 1M (384K max output) | GA; current build V4.1-Flash-1214 (December 14, 2026) | MIT; API name `deepseek-flash`. Causal encoder-decoder: the decoder's global KV is projected from encoder states, plus Compressed Sparse Attention 2 and FP4 KV, for 890 bytes of global KV per token (about 1/4 of V4-Flash, per DeepSeek). Native image input; reasoning effort 1-100. **API: peak $0.30 / $1.20 per 1M, cache hit $0.006; off-peak half.** AA v5.0.2: 41 at max, the best score under a no-conditions license, at $0.86 and 208K output tokens per task (the large open-weight median is 80K). AA publishes only the max score for this build. DeepSeek-reported Terminal-Bench 4.1: 61.1, against 39.2 for the 1017 build; AA's own run gives 53, and the tbench.ai board still lists only 1017 (38.48%). |
+| **DeepSeek V4 Pro** | 1.6T total / 49B active (MoE) | 1M | GA (build V4-Pro-0813) | Previewed April 24, 2026. Uses ~27% compute / 10% memory of V3.2 at 1M tokens. SWE-bench Verified 80.6%. NIST CAISI evaluation (May 2026) placed it ~8 months behind the US frontier. V4-Pro-0813 (MIT, August 13) bundles a DSpark speculative-decoding module in the checkpoint. **API since August 16: peak $1.32 / $3.96 per 1M (cache hit $0.044), off-peak half.** DeepSeek announced on September 10 that v4-pro traffic would route to V4.1-Flash from September 14, then reversed that on September 11 "in response to user demand"; V4.1-Pro had not launched as of December 16, and `deepseek-v4-pro` is still build 0813. |
 | DeepSeek V4 Flash | 284B total / 13B active (MoE) | 1M | Superseded | Replaced by V4.1-Flash. The legacy names `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` now route to V4.1-Flash at its rates. It was $0.14 / $0.28 before the August 16 repricing. |
 | DeepSeek-V3.2 | 671B (MoE) | 128K | Previous gen | General-purpose; 98% cache-hit discount ($0.28/$0.42 per 1M base at the time). Superseded by the V4 line for new builds. |
 | DeepSeek-V3 | 671B (MoE, 37B active) | 128K | Previous gen | GPT-4o level at a fraction of training cost; open weights. |
 | DeepSeek-R1 | 671B (MoE) | 128K | Reasoning | Matched o1 on math/code; first open-source reasoning model. |
 | DeepSeek-R1-Distill | 7B to 70B | - | Reasoning | Distilled to smaller models; cost-efficient reasoning. |
 
-**Key November 2026 context:** DeepSeek is no longer the automatic cheap answer, and its prices now depend on the clock. The August 16 repricing moved V4 to peak and off-peak billing: peak is 01:00-04:00 and 06:00-10:00 UTC on weekdays, excluding Chinese public holidays, and everything else, including weekends, is half price. V4.1-Flash then cut Flash prices on September 10, but at peak its $1.20 output only matches GPT-5.6 Luna and sits well above GPT-6 Luna's $0.50. Any cost model still using the pre-August flat $0.14 / $0.28 or $0.435 / $0.87 is off by roughly 2x to 4x. Cache-hit discounts remain steep (about 98% on V4.1-Flash), so cache-friendly batch work scheduled off-peak is where DeepSeek still wins. The V4-Pro reroute-then-reversal within a day is the operational lesson, and the October 17 swap of `deepseek-flash` to a new build repeats it: pin dated builds and alert when an endpoint starts serving something else. The same day DeepSeek opened a **Search & Fetch API** on its in-house search engine, with Search and Fetch each at $0.75 per 1,000 successful requests; residency reviews must treat those search queries as data leaving to DeepSeek. Concurrency caps limit fan-out too: 2,500 for `deepseek-flash` and 500 for `deepseek-v4-pro`.
+**Key December 2026 context:** DeepSeek's prices depend on the clock. Peak is 01:00-04:00 and 06:00-10:00 UTC on weekdays, excluding Chinese public holidays; everything else, including weekends, is half price. At peak, `deepseek-flash` output ($1.20) sits well above GPT-6 Luna's $0.50 and Muse Ember 1.1's $0.35, so cache-friendly batch work scheduled off-peak is where DeepSeek still wins on cost (cache hits are about 98% off).
+
+**The API name does not pin a build.** `deepseek-flash` changed models on October 17 and again on December 14, both announced in the changelog, with prices and calling method unchanged. The second swap moved the AA score by 8 points across index versions, which is good news you still did not test. Self-host the dated weights or use a host that names the build, and alert when an endpoint starts serving something else.
+
+DeepSeek also runs web search, file input, and URL reading inside its model APIs. Since November 18, searches the server triggers are no longer billed per call; their results bill as input tokens. Direct Search and Fetch calls stay at $0.75 per 1,000 successful requests. Residency reviews must treat those search queries as data leaving to DeepSeek. Concurrency caps limit fan-out: 2,500 for `deepseek-flash` and 500 for `deepseek-v4-pro`.
 
 ### Moonshot Kimi Family
 
 | Model | Parameters | Context | Notes |
 |-------|------------|---------|-------|
-| **Kimi K3** | 2.8T total / 104B active (MoE) | 1M | July 16, 2026 (open weights July 27). Largest open-weight model to date. Always-on thinking, multimodal. $3 / $15 per 1M ($0.30 cached input). **License: a custom Kimi K3 License, not Modified MIT.** A Model-as-a-Service operator whose revenue (with affiliates) exceeds US$20M over 12 months needs a separate agreement before commercial use, and products above 100M MAU or US$20M monthly revenue must display "Kimi K3"; internal use and Moonshot's certified inference partners are exempt. AA v5.0 shows no score for it (the 57.1 quoted at launch and the later 44 were on older, non-comparable index versions). It was the first open model to top WebDev Arena at launch; on the October 27 Arena boards it is the top open model on the Text Arena (#19, 1488), while Kimi K3.1 Pro (Max) is the top open model on the WebDev Arena (#9, preliminary 1695, behind Claude Opus 5.5 at 1810). Since September 18 it runs on Amazon Bedrock, the first open-weight model there with explicit prompt caching (`prompt_cache_breakpoint` after at least 1,024 tokens, entries persist at least 30 minutes, cache hits do not count against input-TPM quotas), with the global cross-Region profile about 10% cheaper than the US one. |
-| **Kimi K3.1 Pro** | 2.8T total / 104B active (MoE) | 1,048,576 | API October 23, 2026; **weights November 4** (`moonshotai/Kimi-K3.1-Pro`, public and ungated, about 1.56 TB in 96 shards). MXFP4 weights with MXFP8 activations, trained quantization-aware. Reasoning effort `low`, `high`, or `max` (default `max`); multi-turn tool calls must return `reasoning_content`. $2 / $10 per 1M on Moonshot's API; `kimi-k3.1-pro-highspeed` $4 / $20 (2-3x the speed per Moonshot). AA v5.0.1: 46, the top open-weight score, though AA's page still labeled it proprietary on November 6. License: custom Kimi K3.1-Pro License (below). |
+| **Kimi K3** | 2.8T total / 104B active (MoE) | 1M | July 16, 2026 (open weights July 27). Always-on thinking, multimodal. $3 / $15 per 1M ($0.30 cached input). **License: a custom Kimi K3 License, not Modified MIT.** A Model-as-a-Service operator whose revenue (with affiliates) exceeds US$20M over 12 months needs a separate agreement before commercial use, and products above 100M MAU or US$20M monthly revenue must display "Kimi K3"; internal use and Moonshot's certified inference partners are exempt. On the Text Arena (November 22) it sits at #28 (1475), behind MiMo-V2.6-Pro, the top open model there at #14 (1493). Since September 18 it runs on Amazon Bedrock, the first open-weight model there with explicit prompt caching (`prompt_cache_breakpoint` after at least 1,024 tokens, entries persist at least 30 minutes, cache hits do not count against input-TPM quotas), with the global cross-Region profile about 10% cheaper than the US one. |
+| **Kimi K3.1 Pro** | 2.8T total / 104B active (MoE) | 1,048,576 | API October 23, 2026; **weights November 4** (`moonshotai/Kimi-K3.1-Pro`, public and ungated, about 1.56 TB in 96 shards). MXFP4 weights with MXFP8 activations, trained quantization-aware. Reasoning effort `low`, `high`, or `max` (default `max`); multi-turn tool calls must return `reasoning_content`. $2 / $10 per 1M on Moonshot's API; `kimi-k3.1-pro-highspeed` $4 / $20 (2-3x the speed per Moonshot). AA v5.0.2: 47, the top open-weight score, at $3.68 and 39 minutes per task. Terminal-Bench 4.1 leaderboard: 59.7% (Claude Code, max, $1,087), also the top open entry. On Arena it leads downloadable models on WebDev (#22, 1682, December 13) but not on text preference (#45, 1459). License: custom Kimi K3.1-Pro License (below). |
 | **Kimi K2.6** | 1T total / 32B active (MoE) | - | Released April 20, 2026. Modified MIT license. Closed to newly registered Kimi API users from October 31, 2026; Moonshot plans to retire all K2 series models by the end of December 2026 and points migrations to Kimi K3.1 Pro. Native video input; Agent Swarm scaling to 300 sub-agents and 4,000 coordinated steps. Tied GPT-5.5 on SWE-Bench Pro (58.6%); SWE-bench Verified ~80.2%. |
 | **Kimi K2.7 Code** | 1T total / 32B active (MoE) | 256K | June 12, 2026. Coding-focused build on K2.6 (Modified MIT) with a MoonViT vision encoder. Reports about +21.8% over K2.6 on Moonshot's own Kimi Code Bench v2 with roughly 30% fewer thinking tokens (vendor benchmark). API about $0.95 / $4.00 per 1M (on the same K2 retirement path: no new users since October 31, retirement planned by the end of December 2026). Superseded by K3 as Moonshot's flagship. |
 | Kimi K2-Thinking-0905 | - | - | First model to hit 100% on AIME 2025 (reasoning variant). |
@@ -867,10 +1007,12 @@ For scale, the best model developers can call is Claude Opus 5.5 at 59 on v5.0.1
 
 | Model | Parameters | License | Notes |
 |-------|------------|---------|-------|
-| **Qwen3.8-Flash-Next** | 125B total / 6B active MoE, plus a 51B N-gram memory and a 4B MTP module | Qwen Community License 1.0 | August 26, 2026. An early preview of the Qwen4 architecture: Gated DeltaNet linear attention in three of every four layers plus Qwen Sparse Attention, and an N-gram lookup table that can live in host RAM rather than HBM. 262K native, 1M with YaRN; text, image, and video in. **License:** any MaaS or AI coding/office-assistant business needs a separate license from Qwen before commercial use, with no revenue floor; internal use is exempt. Hosted as `qwen3.8-flash` on Qwen Cloud at $0.15 / $0.47 per 1M. |
+| **Qwen4-35B-A3B** | 35B total / 3B active MoE, plus a 20B n-gram embedding table | Apache 2.0 | December 3 to 4, 2026, the first Qwen4 weights. Native 1M context; text, image, and video in. `reasoning_effort`: `xhigh`, `high` (default), `low`, `off`. AA v5.0.2: 25 at xhigh, 23 at high, 14 without reasoning. **Serving:** 39.7 GB of GPU memory for weights at FP8 plus 20.5 GB of host RAM for the n-gram table; the vLLM recipe needs a 0.36.0 nightly or its dedicated image. It is verbose: 205K output tokens per AA task at xhigh, against a class median of 92.3K. Hosted at $0.06 / $0.36 per 1M (AA's listing). |
+| **Qwen4-Max** | 2.4T total / 71B active MoE | API only | November 16, 2026. `qwen4-max` at $1.50 / $4.50 per 1M internationally, cache read $0.075, no input-length tiers. Native vision, 1M context. AA v5.0.2: 43 at $3.27 per task. Alibaba promises only smaller open models from this series, so do not plan on these weights. |
+| **Qwen3.8-Flash-Next** | 125B total / 6B active MoE, plus a 51B N-gram memory and a 4B MTP module | Qwen Community License 1.0 | August 26, 2026. A preview of the architecture Qwen4 shipped with: Gated DeltaNet linear attention in three of every four layers plus Qwen Sparse Attention, and an N-gram lookup table that can live in host RAM rather than HBM. 262K native, 1M with YaRN; text, image, and video in. **License:** any MaaS or AI coding/office-assistant business needs a separate license from Qwen before commercial use, with no revenue floor; internal use is exempt. Hosted as `qwen3.8-flash` on Qwen Cloud at $0.15 / $0.47 per 1M. AA v5.0.2: 28. |
 | **Qwen3.8-Max** | 2.4T total / 95B active MoE | Qwen3.8-Max License (gated) | August 12, 2026; open checkpoint Qwen3.8-2.4T-A95B. 262K context native, extensible to ~1,010,000. Open weights under a bespoke license, not Apache: attribution required above 100M MAU or $20M monthly revenue, and a separate license from Qwen is required for Model-as-a-Service or AI Work Assistant (coding or office) businesses above US$50M aggregate revenue over 12 months. The open checkpoint is text-input-only; the API version is multimodal. |
-| **Qwen3.8-Max-0902** | Same 2.4T / 95B | API only | September 2, 2026 post-training refresh with no weights; US$2 / $6 per 1M on Alibaba Model Studio (international), the same as `qwen3.8-max`. AA v5.0: 34, above every open-weight model except Kimi K3.1 Pro (46 on v5.0.1, weights since November 4), which is the cost of staying on the open checkpoint. The open checkpoint stays at the August 12 build, so self-hosters fall behind the API model within weeks: "open snapshot, closed refresh". |
-| **Qwen3.8-27B** | 27B dense | Apache 2.0 | August 14, 2026. The more permissive *and* more modality-complete artifact: accepts image and video input where the open Max checkpoint does not. 262K context, extensible to ~1M. Dense rather than MoE, which makes it the practical single-GPU option. AA v5.0: 20 (xhigh). Base for Ternary Bonsai 2; Groq moved its Qwen tier to it on September 14. |
+| **Qwen3.8-Max-0902** | Same 2.4T / 95B | API only | September 2, 2026 post-training refresh with no weights; US$2 / $6 per 1M (international). Superseded by the cheaper Qwen4-Max. The open checkpoint stayed at the August 12 build, so self-hosters fell behind the API model within weeks: "open snapshot, closed refresh". |
+| **Qwen3.8-27B** | 27B dense | Apache 2.0 | August 14, 2026. The more permissive *and* more modality-complete artifact: accepts image and video input where the open Max checkpoint does not. 262K context, extensible to ~1M. Dense rather than MoE, with no host-RAM table to budget for, so it is the simpler single-GPU option; Qwen4-35B-A3B scores higher (25 vs 20 on AA v5.0.2). Base for Ternary Bonsai 2; Groq moved its Qwen tier to it on September 14. |
 | **Qwen 3.6 Max-Preview** | ~1T MoE | Commercial preview | Released ~April 20-27, 2026. 262K context. Topped six coding benchmarks per Alibaba. |
 | **Qwen 3.6-Plus** | - | - | Released April 2, 2026. Enhanced coding. |
 | **Qwen 3.6-35B-A3B** | 35B / 3B active MoE | Apache 2.0 | Released April 16, 2026. Open-weight workhorse. |
@@ -878,13 +1020,13 @@ For scale, the best model developers can call is Claude Opus 5.5 at 59 on v5.0.1
 | Qwen2.5-72B | 72B | Apache 2.0 | Previous-generation multilingual leader. |
 | Qwen2.5-7B | 7B | Apache 2.0 | Efficient self-hosted option. |
 
-Within one family, the newest release (Flash-Next) carries the strictest license and the smaller 27B the most permissive one. Read the LICENSE file for each checkpoint, not the family name. **Qwen4 has not shipped** as of November 6: the newest language models on the Qwen Hugging Face organization are still Qwen3.8-Flash-Next and its FP8 build (August 24). Attendees reported Alibaba Cloud CTO Feifei Li saying "Qwen4 next week" at Apsara Amsterdam on October 29 (reported, not vendor-confirmed), but Alibaba has published no Qwen4 date, model card, or license, so do not plan around Qwen4 weights or assume Apache 2.0.
+Read the LICENSE file for each checkpoint, not the family name: within one family you can get Apache 2.0 (Qwen4-35B-A3B, Qwen3.8-27B), a license gate with no revenue floor (Flash-Next), and no weights at all. Alibaba's flagship went from downloadable (the Qwen3.8 2.4T snapshot in August) to closed from day one (Qwen4-Max in November). Take the model card's agent advice too: in multi-turn tasks, lower effort does not always cut total time, because failures and retries rise.
 
 ### Mistral Family
 
 | Model | Parameters | Context | Notes |
 |-------|------------|---------|-------|
-| **Mistral Large 4** | About 1T total / 49B active (52B with embeddings and output layers), MoE | 1M | API preview October 6, 2026; **open weights October 29** (`mistralai/Mistral-Large-4-1T-A52B`). $0.70 / $2.10 per 1M, cached $0.07. **License: Mistral Ecosystem Open-Weight License**, under which any Model-as-a-Service business needs a separate commercial license, with no revenue threshold. The final release replaced the preview's `None` reasoning mode with `Low`, so it offers Low, Medium, and High, with **High as the default**: preview code that asked for no reasoning must move to low, and unset effort raises token use. AA: 26 at High, 23 at Medium (October 29). Microsoft Foundry is the first cloud to offer it, per Mistral, which also reports Terminal-Bench 4.0 41% (28% in preview) and 48% on AA's Coding Agent Index (vendor-reported). Named replacement for Medium 3.5 and Large 3. |
+| **Mistral Large 4** | About 1T total / 49B active (52B with embeddings and output layers), MoE | 1M | API preview October 6, 2026; **open weights October 29** (`mistralai/Mistral-Large-4-1T-A52B`). $0.70 / $2.10 per 1M, cached $0.07. **License: Mistral Ecosystem Open-Weight License**, under which any Model-as-a-Service business needs a separate commercial license, with no revenue threshold. The final release replaced the preview's `None` reasoning mode with `Low`, so it offers Low, Medium, and High, with **High as the default**: preview code that asked for no reasoning must move to low, and unset effort raises token use. Mistral's model page now labels it GA. AA v5.0.2: 26 at High; Terminal-Bench 4.1 leaderboard 27.58%. Microsoft Foundry was the first cloud to offer it, per Mistral. Named replacement for Medium 3.5 and Large 3. |
 | **Mistral Medium 3.5** | 128B dense | 256K | Released April 29, 2026. Merges Magistral (reasoning) + Pixtral (vision) + Devstral 2 (coding) into one model. 77.6% on SWE-Bench Verified. $1.50 / $7.50 per 1M. **License: Modified MIT that withdraws all rights from organizations with more than US$20M global monthly revenue** (they need a commercial license or Mistral's hosted API), including derivatives. Deprecated October 31, 2026; retires April 30, 2027 (to Large 4). |
 | **Voxtral TTS** | 4B open-weights | streaming | March 23, 2026 release, CC BY-NC 4.0 (non-commercial). 70ms latency, 9 languages, 3-second voice cloning. On the Mistral API, Voxtral TTS 26.03 was deprecated October 31, 2026 and retires April 30, 2027, replaced by Voxtral TTS 3 (public preview since October 20); the deprecation applies to the API model ID. |
 | Mistral Large 3 | 675B (MoE, 41B active) | 256K | Sparse MoE; parity with best open-weight models at launch. $0.50 / $1.50 per 1M on the API. Deprecated October 31, 2026; retires April 30, 2027. Moving to Large 4 raises the price 40%. |
@@ -892,7 +1034,9 @@ Within one family, the newest release (Flash-Next) carries the strictest license
 | Mistral 3 (14B/8B/3B) | 3B to 14B | - | Unified family: multilingual, multimodal, Apache 2.0. |
 | Mixtral 8x22B | 141B (MoE) | - | Previous gen; still viable for throughput. |
 
-Large 4 is Mistral's first open-weight flagship since Large 3, and its license is the strictest in this chapter for anyone selling inference: Medium 3.5's cap bites only above US$20M monthly revenue, while Large 4 needs a separate deal for any MaaS business. La Plateforme also serves Z.ai's GLM 5.3 (GA September 28; GLM 5.2 was listed to retire there October 31), so Europe's leading "sovereign" provider resells a Chinese open-weight model. Provenance and hosting jurisdiction are separate questions.
+Large 4's license is the strictest in this chapter for anyone selling inference: Medium 3.5's cap bites only above US$20M monthly revenue, while Large 4 needs a separate deal for any MaaS business.
+
+**Codestral 25.08 retires December 31, 2026, on one month's notice and with no named replacement.** It is the only non-retired model in Mistral's own docs that lists fill-in-the-middle, so autocomplete built on Mistral's API needs a new model in two weeks. Google Cloud still lists `codestral-2` as GA. La Plateforme also serves Z.ai's GLM-5.4 (GA there December 2, $1.40 / $4.40, EU inference 10% extra), so Europe's leading "sovereign" provider resells a Chinese model. Provenance and hosting jurisdiction are separate questions.
 
 ### Google Gemma Family
 
@@ -905,17 +1049,18 @@ Large 4 is Mistral's first open-weight flagship since Large 3, and its license i
 | **Gemma 4 E2B** | 5.1B / 2.3B active | 256K | Apache 2.0 | Smallest variant; mobile/embedded. |
 | **DiffusionGemma (26B-A4B MoE)** | 26B / ~4B active | 256K | Apache 2.0 | June 10, 2026. Google DeepMind's first open-weight text-diffusion model; denoises blocks of tokens in parallel for roughly 4x faster generation (1000+ tokens/sec on one H100). Lower quality than standard Gemma 4; aimed at low-latency and in-line editing. |
 
-Google has released no new Gemma LLM since DiffusionGemma, and Gemma 5 has not been announced.
+Google has released no new general-purpose Gemma LLM since DiffusionGemma, and Gemma 5 has not been announced. December brought only specialists: MedGemma 2 and Magenta RealTime 3.
 
 ### Zhipu / Z.ai GLM Family
 
 | Model | Parameters | Context | License | Notes |
 |-------|------------|---------|---------|-------|
-| **GLM-5.3** | 744B total / 40B active (MoE), same base as GLM-5.2 | 1M | GLM-5.3 License (MIT plus a security-review clause) | Coding Plan August 14, 2026; general API August 18; **open weights August 28, the date Z.ai had targeted**. The entire gain comes from extended post-training rather than a new pretraining run. The license is MIT except that a Model-as-a-Service operator with more than US$10B aggregate revenue over 12 months must pass a Z.ai security review before commercial use, so almost everyone gets effectively MIT terms. API $1.40 / $0.26 cached / $4.40 per 1M. Amazon Bedrock made it GA on October 5 (1M context, up to 128K output, US and Global profiles), and AWS states inference data is not shared with the model provider, so teams barred from calling Chinese vendors directly can run it inside the AWS boundary. AA v5.0.1: 32 at max, 23 at low. NIST CAISI (September 17) called it the most cyber-capable open-weight model released to date, about four months behind the US frontier. |
-| **GLM-5.3-Flash** | 320B total / 18B active (MoE) | 1M (128K max output) | MIT | August 26, 2026, with none of GLM-5.3's review clause. First natively multimodal GLM-5 model, built for GUI observation and interaction. Hybrid linear and sparse attention (Z.ai: 3.01x less attention compute and a 4.44x smaller KV cache than GLM-5.3). $0.15 / $0.50 per 1M, about 1/9 of GLM-5.3. AA v5.0: 28. |
+| **GLM-5.4** | About 750B, the GLM-5 base looped for two iterations (28 layers) | 1M (128K max output) | Weights not released | Announced November 23, 2026; API and Coding Plan only. Z.ai says it plans to open the weights after safety hardening, with no date. Same price as GLM-5.3 ($1.40 / $0.26 cached / $4.40). Video, image, text, and file input; thinking cannot be disabled. AA v5.0.2: 42 at max, 36 at high, 31 at low, at $5.08 per task. Terminal-Bench 4.1 leaderboard 44.24%. Z.ai itself warns of overly long "marathon thinking" loops, so cap output tokens. |
+| **GLM-5.3** | 744B total / 40B active (MoE), same base as GLM-5.2 | 1M | GLM-5.3 License (MIT plus a security-review clause) | Coding Plan August 14, 2026; general API August 18; **open weights August 28, the date Z.ai had targeted**. The entire gain comes from extended post-training rather than a new pretraining run. The license is MIT except that a Model-as-a-Service operator with more than US$10B aggregate revenue over 12 months must pass a Z.ai security review before commercial use, so almost everyone gets effectively MIT terms. API $1.40 / $0.26 cached / $4.40 per 1M. Amazon Bedrock made it GA on October 5 (1M context, up to 128K output, US and Global profiles), and AWS states inference data is not shared with the model provider, so teams barred from calling Chinese vendors directly can run it inside the AWS boundary. AA v5.0.2: 32 at max. Terminal-Bench 4.1 leaderboard 41.21%. Still Z.ai's strongest model with downloadable weights. NIST CAISI (September 17) called it the most cyber-capable open-weight model released to date, about four months behind the US frontier. |
+| **GLM-5.3-Flash** | 320B total / 18B active (MoE) | 1M (128K max output) | MIT | August 26, 2026, with none of GLM-5.3's review clause. First natively multimodal GLM-5 model, built for GUI observation and interaction. Hybrid linear and sparse attention (Z.ai: 3.01x less attention compute and a 4.44x smaller KV cache than GLM-5.3). $0.15 / $0.50 per 1M, about 1/9 of GLM-5.3. AA v5.0.2: 28. Terminal-Bench 4.1 leaderboard 36.97%. |
 | GLM-5.2 | 744B total / 40B active (MoE) | 1M | MIT | Coding-plan access June 13, 2026; open weights June 16-17. Built for long-horizon agentic coding and tool use. Reports SWE-Bench Pro 62.1 (ahead of GPT-5.5 at 58.6 on that benchmark); vendor-reported. API roughly $1.40 / $4.40 per 1M. Superseded by GLM-5.3. |
 
-**Best for:** Open-weight agentic coding and long-horizon tool use where a 1M context and a permissive license matter. GLM-5.3-Flash is the new default self-host candidate in the 18B-active class. Verify benchmark claims on independent leaderboards.
+**Best for:** Open-weight agentic coding and long-horizon tool use where a 1M context and a permissive license matter. GLM-5.3-Flash is the default self-host candidate in the 18B-active class, with Inkling 2 Small (Apache 2.0, 17B active, AA 31) as the US-origin alternative. Verify benchmark claims on independent leaderboards.
 
 **A safety window is not a safety guarantee.** Within days of the GLM-5.3 weight drop, Hugging Face carried community "uncensored" and abliterated derivatives, including a GLM-5.3-Flash build with roughly 220K monthly downloads. A staged release delays open access; it does not stop safety training from being stripped afterward.
 
@@ -923,10 +1068,12 @@ Google has released no new Gemma LLM since DiffusionGemma, and Gemma 5 has not b
 
 | Model | Parameters | Context | License | Notes |
 |-------|------------|---------|---------|-------|
-| **Inkling** | 975B total / 41B active (MoE) | 1M (64K or 256K via the lab's Tinker API) | Apache 2.0 | Released July 15, 2026: Thinking Machines Lab's first public model, pretrained on 45T tokens of text, image, audio, and video. SWE-Bench Verified 77.6%; the leading US open-weights model per Artificial Analysis at launch, with safety scores the lab reports as aligning with frontier models. NVFP4 checkpoint optimized for NVIDIA Blackwell. AA v5.0: 12. |
-| **Inkling-Small** | ~266B total / 12B active | - | Apache 2.0 | Full weights released July 30, 2026 (post-trained beyond the earlier preview checkpoint), plus an NVFP4 build. Text, image, and audio in. Vendor-reported SWE-bench Verified 80.2%, beating its larger sibling. AA v5.0: 13. |
+| **Inkling 2 Small** | 594B total / 17B active (MoE) | 1M | Apache 2.0 | Weights November 12, 2026. Text and image in. NVFP4 is the native precision and needs at least 500 GB of aggregate VRAM (2x B300 or 4x H200). AA v5.0.2: 31, the highest Apache 2.0 score of US origin; listed at $0.30 / $1.00 per 1M. |
+| **Inkling 2 Mini** | 26.4B total / 3.4B active (5.4B effective, because the middle 12 of 24 layers run three times) | 1M | Apache 2.0 | November 20, 2026. About a 20 GB checkpoint; 32 GB or more of VRAM recommended. AA v5.0.2: 20. Base weights December 9. |
+| **Inkling** | 975B total / 41B active (MoE) | 1M (64K or 256K via the lab's Tinker API) | Apache 2.0 | Released July 15, 2026: Thinking Machines Lab's first public model, pretrained on 45T tokens of text, image, audio, and video. SWE-Bench Verified 77.6%; superseded by the Inkling 2 line. |
+| **Inkling-Small** | ~266B total / 12B active | - | Apache 2.0 | Full weights released July 30, 2026 (post-trained beyond the earlier preview checkpoint), plus an NVFP4 build. Text, image, and audio in. Superseded by Inkling 2 Small. |
 
-**Why it matters:** A brand-new US lab shipping the leading American open-weights family, positioned explicitly as a fine-tuning foundation. Kimi K3 and Inkling landing in the same July week made it the strongest open-weights month on record at the time. By November both Inkling models trail Meta's Muse Spark Open (25), Reflection's Beam 1.0, and MBZUAI's K2 Horizon 375B (both 18) on AA v5.0.1 and sit far behind the Chinese leaders (Kimi K3.1 Pro at 46 by weight availability; DeepSeek V4.1-Flash-1017 at 33 and GLM-5.3 at 32 under AA's own label), and no new Thinking Machines model has shipped since July.
+**Why it matters:** this is the permissive US option. Amazon Ergo scores higher (38 vs 31) but gates MaaS businesses above US$20M revenue; Inkling 2 Small has no conditions, and the lab positions the family as a fine-tuning foundation.
 
 ### Meta Muse Spark (Closed Weights) - April 2026 STRATEGIC SHIFT
 
@@ -936,58 +1083,75 @@ Google has released no new Gemma LLM since DiffusionGemma, and Gemma 5 has not b
 | Capabilities | Multimodal reasoning with Instant / Thinking / Contemplating modes |
 | Released | April 8, 2026 |
 
-**Strategic significance:** Meta's first non-open model since the original Llama era. Signals that frontier-quality work may require a closed-development feedback loop. Meta paused the Llama 4 Behemoth release at the same time amid capability concerns, and Behemoth has never shipped. The open-vs-closed equilibrium became two-tier: frontier closed models lead, and open weights catch up via distillation, RL, and ecosystem iteration. The lead was commonly put at 6 to 12 months in April; by September NIST CAISI estimated GLM-5.3 at about four months behind the US frontier on cyber, while AA v5.0.1 shows 26 points between the best callable closed model and the best model AA labels open (59 vs 33), or 13 if you count Kimi K3.1 Pro (46), whose weights shipped November 4.
+**Strategic significance:** Meta's first non-open model since the original Llama era. Signals that frontier-quality work may require a closed-development feedback loop. Meta paused the Llama 4 Behemoth release at the same time amid capability concerns, and Behemoth has never shipped. The open-vs-closed equilibrium became two-tier: frontier closed models lead, and open weights catch up via distillation, RL, and ecosystem iteration. In September NIST CAISI estimated GLM-5.3 at about four months behind the US frontier on cyber; on AA v5.0.2 the gap is 18 points (65 vs 47).
 
 **July 2026 update:** **Muse Spark 1.1** shipped July 9 alongside the public preview of the **Meta Model API**, Meta's first self-serve paid API: OpenAI-compatible, $1.25 / $4.25 per 1M, roughly a quarter of rival flagship rates. Vendor-reported benchmarks lead on scaled tool use (MCP Atlas 88.1) and professional tool use (JobBench 54.7). Meta charging for API access completes the pivot away from open-weight Llama; there is no Llama 5, and Behemoth remains shelved.
 
-**August 2026 update:** **Muse Glimmer** (August 10) is Meta's first open-weight release since Llama 4 and, at Apache 2.0, its most permissive license ever for an open model. It is a 30B dense multimodal model aimed at always-on local agent work (local coding agents, function calling, LLM-as-a-judge), with a 131,072-token context; quantized to 4-bit it fits under 20GB and runs on a single 24GB consumer GPU. **Muse Spark 1.2** and **Muse Code**, a terminal coding agent, shipped alongside it, notable for a `muse-spark-1.2-contributor` tier priced at $0.10 / $0.20 per 1M (against $1.25 / $4.25 standard) in exchange for permission to train on your prompts and completions. Data-for-discount as an explicit, published API tier is new, and worth a policy decision before anyone enables it.
+**August 2026 update:** **Muse Glimmer** (August 10) is Meta's first open-weight release since Llama 4 and, at Apache 2.0, its most permissive license ever for an open model. It is a 30B dense multimodal model aimed at always-on local agent work (local coding agents, function calling, LLM-as-a-judge), with a 131,072-token context; quantized to 4-bit it fits under 20GB and runs on a single 24GB consumer GPU. **Muse Spark 1.2** and **Muse Code**, a terminal coding agent, shipped alongside it.
 
-**September 2026 update:** **Muse Spark 1.3** (`muse-spark-1.3`, September 2) keeps the $1.25 / $4.25 price ($0.15 cached) and adds a 1M-token context with text, image, video, and PDF input; the contributor tier (about $0.10 / $0.20, traffic may be used by Meta) continues. The `max` tier launched in limited preview pending safety testing and is now listed on Standard. AA v5.0 shows no score for it yet. It is more verbose than 1.2: The Decoder put cost per task at $0.55 versus $0.40 despite flat per-token prices, a clean example of why cost per task, not cost per token, should drive selection. Meta also launched **Muse**, a consumer personal agent that can browse and fill out forms (September 8).
+**September 2026 update:** **Muse Spark 1.3** (`muse-spark-1.3`, September 2) keeps the $1.25 / $4.25 price ($0.15 cached) and adds a 1M-token context with text, image, video, and PDF input. AA v5.0.2 scores it 37 at max, at $2.39 per task. It is more verbose than 1.2: The Decoder put cost per task at $0.55 versus $0.40 despite flat per-token prices. Meta says its audio understanding is not fully supported; use 1.2 or Muse Voice Transcribe for audio.
 
-**October 2026 update:** **Muse Spark Open** (October 15, `meta-models/Muse-Spark-Open-816B-A42B`) is Meta's largest open-weight release: 816B total / 42B active, 1M context, text, image, video, and audio in. It ships under the **Muse Model License**, not Apache: products must display "Built with Muse Spark Open", and a Model-as-a-Service operator whose revenue with affiliates exceeds US$20M over 12 months must sign a separate agreement with Meta. AA v5.0.1 scores it 25, the top US open-weight model and 8 points behind DeepSeek V4.1 Flash 1017. Meta's frontier models stay closed, so the open line still trails the closed one by design. Two operational details matter. The Hugging Face repo requires manual approval and collects legal name, date of birth, country, affiliation, job title, and IP-based location, so CI and fresh clusters cannot pull it without a human-approved account; mirror it. And it is also hosted: Fireworks serves it serverless at $1.25 / $0.15 cached / $4.25 per 1M on US-only capacity (blog post October 20), Microsoft Foundry has offered it on managed compute since October 15, and GroqCloud lists it as a preview model. That matches the closed Muse Spark 1.3's price, so the choice between them is license and data terms, not cost.
+**The contributor discount is over for pay-as-you-go.** Meta sold `muse-spark-1.2-contributor` and `muse-spark-1.3-contributor` at $0.10 / $0.20 per 1M in exchange for permission to train on your traffic. Both IDs were removed from the Model API on December 16, 2026 (8am PT), so requests to them fail and the standard replacement costs 12.5x on input and about 21x on output. Contributor mode stays, on by default, in Muse Code subscriptions, so it still needs a policy decision before anyone enables that product. A discount paid for with data is a promotion, not a price.
 
-Three days earlier Meta shipped that closed frontier line: **Muse Wonder** (October 12, `muse-wonder-1.0`) at $4 input / $0.20 cached / $20 output per 1M on the Meta Model API and in Muse Code, with a 1M-token context and computer use that Meta says can operate browsers, desktop, and mobile apps. **Muse Wonder Full** (`muse-wonder-full-1.0`) has no API price at all: it is available only through Muse Code subscriptions ($50 and $200 monthly plans). Meta claims state-of-the-art results on personal and professional agentic tasks but published no benchmark numbers at launch. Artificial Analysis v5.0 scores Muse Wonder 43 and Muse Wonder Full 50, both at max effort. Two design consequences. At Opus 5.5's list price and 15 AA points below it, Muse Wonder competes on Meta's stack and computer use, not capability per dollar. And the strongest Meta model is a subscription product, so the model your API evals measure is not the best one Meta ships.
+**October 2026 update:** **Muse Spark Open** (October 15, `meta-models/Muse-Spark-Open-816B-A42B`) is Meta's largest open-weight release: 816B total / 42B active, 1M context, text, image, video, and audio in. It ships under the **Muse Model License**, not Apache: products must display "Built with Muse Spark Open", and a Model-as-a-Service operator whose revenue with affiliates exceeds US$20M over 12 months must sign a separate agreement with Meta. AA v5.0.2 scores it 25, behind Amazon Ergo (38) and Inkling 2 Small (31) among US open weights. The Hugging Face repo requires manual approval and collects legal name, date of birth, country, affiliation, job title, and IP-based location, so CI and fresh clusters cannot pull it without a human-approved account; mirror it. Fireworks serves it at $1.25 / $0.15 cached / $4.25 per 1M, the closed Muse Spark 1.3's price, so the choice between them is license and data terms, not cost.
+
+Three days earlier Meta shipped its closed frontier line: **Muse Wonder** (October 12, `muse-wonder-1.0`, labeled preview by Meta) at $4 input / $0.20 cached / $20 output per 1M, with a 1M-token context and computer use that Meta says can operate browsers, desktop, and mobile apps. **Muse Wonder Full** has no API at all: it is available only in Muse Code's top two subscription plans. AA v5.0.2 scores Muse Wonder 44 ($6.95 per task) and Muse Wonder Full 50, both at max effort. At Opus 5.5's list price and 15 AA points below it, Muse Wonder competes on Meta's stack and computer use, not capability per dollar. And because the strongest Meta model is a subscription product, the model your API evals measure is not the best one Meta ships.
+
+**November and December 2026 update:** **Muse Ember** is the release that matters most for cost. Muse Ember 1.1 (`muse-ember-1.1`, December 8) lists at $0.07 / $0.35 per 1M with $0.002 cached reads, flat at any context length, with a 1M context, up to 524,288 output tokens, and text, image, video, audio, and PDF input. AA v5.0.2 scores it 41 at max for $0.077 per task, above Muse Spark 1.3 (37 at $2.39), and it reached 47.27% on the Terminal-Bench 4.1 leaderboard for $34. That makes it the cheapest credible agent loop in this chapter. Trial it before you commit:
+- The free window ended December 15, so list price applies now. Meta has not stated the post-promotion rate limit; the free-window cap was 150 requests and 3M tokens per minute, so check your dashboard.
+- Effort defaults to `max`, so set it.
+- Meta reserves your maximum output tokens against the per-minute limit when a request starts, so an unset output cap causes early 429s.
+- Use 1.1, not Muse Ember 1.0 (November 9), which costs more ($0.10 / $0.50) and triples in price above 200K input.
 
 ### Xiaomi MiMo-V2.6 - September 2026
 
 | Model | Parameters | Context | License | Notes |
 |-------|------------|---------|---------|-------|
-| **MiMo-V2.6-Pro** | 1.02T total / 42B active (MoE) | 1M | MIT | September 21, 2026, ungated weights. Omni-modal input (text, image, video, audio). 60 sliding-window plus 10 global attention layers and a 5-layer MTP drafter that predicts 7 tokens per pass. AA v5.0: 30, just behind DeepSeek V4.1-Flash-1017 and GLM-5.3 (32). Vendor-reported Terminal-Bench 2.1 89.9, DeepSWE v1.1 71.9. OpenRouter $0.435 / $0.87 per 1M. Xiaomi's SGLang recipe serves it across two nodes with 16-way tensor parallelism. |
-| **MiMo-V2.6-Flash** | 309B total / 15B active (MoE) | 1M | MIT | Same date and modalities; fits one 8-GPU node. OpenRouter $0.14 / $0.28 per 1M. |
+| **MiMo-V2.6-Pro** | 1.02T total / 42B active (MoE) | 1M | MIT | September 21, 2026, ungated weights. Omni-modal input (text, image, video, audio). 60 sliding-window plus 10 global attention layers and a 5-layer MTP drafter that predicts 7 tokens per pass. AA v5.0.2: 30. Vendor-reported Terminal-Bench 2.1 89.9, DeepSWE v1.1 71.9. OpenRouter $0.435 / $0.87 per 1M. Xiaomi's SGLang recipe serves it across two nodes with 16-way tensor parallelism. |
+| **MiMo-V2.6-Flash** | 309B total / 15B active (MoE) | 1M | MIT | Same date and modalities; fits one 8-GPU node. OpenRouter $0.14 / $0.28 per 1M. AA v5.0.2: 27. |
 
-**Why it matters:** a phone maker took the top open-weight spot in September and on AA v5.0.1 sits at 30, 3 points behind DeepSeek V4.1-Flash-1017 (33) and 16 behind Kimi K3.1 Pro (46, weights since November 4), and its OpenRouter prices are exactly DeepSeek's old V4 Pro and V4 Flash list prices, so it took over the price point DeepSeek vacated in August.
+**Why it matters:** a phone maker took the top open-weight spot in September. It has since been passed on AA (30, against 41 for DeepSeek V4.1-Flash-1214, also MIT), but it was still the top open model on the Text Arena on November 22, and its OpenRouter prices are exactly DeepSeek's old V4 Pro and V4 Flash list prices.
 
-### Other Open-Weight Families to Know (November 2026)
+<a id="other-open-weight-families-to-know-november-2026"></a>
+### Other Open-Weight Families to Know (December 2026)
 
 | Model | Released | Size | License | Notes |
 |-------|----------|------|---------|-------|
-| **Tencent Hy4 preview** | Aug 28, 2026 | 770B / 49B active MoE | Apache 2.0 (standard text; no use-policy appendix, revenue gate, or territorial carve-out) | 1M context; Gated DeepSeek Sparse Attention. Vendor-reported SWE-Bench Pro 65.7. TokenHub $0.834 / $2.501 per 1M. Labeled a preview with known issues such as over-verification. Notable from a lab whose April Hy3 preview license excluded the EU, UK, and South Korea. The full **Hy4** (November 4) adds image input and computer use but is API-only for now (Tencent TokenHub, OpenRouter `tencent/hy4`); Tencent says weights and a system card will follow, with no date or license, and AA v5.0.1 scores it 35 and labels it proprietary. The Apache 2.0 terms cover the preview checkpoint only |
-| **MBZUAI K2 Horizon** | Sep 3, 2026 | Six models, 0.9B to 375B-A23B | Apache 2.0, with training data, code, intermediate checkpoints, and logs | 512K context (0.9B: 128K). The 375B-A23B scores 18 on AA v5.0, above Inkling and Nemotron 3 Ultra. The best fully reproducible family for provenance and contamination audits |
+| **Amazon Ergo 1.0** | Dec 1, 2026 | 1.1T / 55B active MoE | Amazon Ergo Open-Weights License (gated; see the licensing table) | The top US open-weight score on AA v5.0.2 (38, $1.67 per task). Text only, 1M context, 128K output, knowledge cutoff June 2026. Bedrock `amazon.ergo-1.0` at $1 / $3 per 1M, cache read $0.03; US profile 10% more, no in-Region inference, and **no batch discount** (Batch and Flex cost the same as Standard). One fixed reasoning level: `low` to `max` are accepted and change nothing, and `none` returns a 400. Its Terminal-Bench results are a lesson in runners: 46.2% on 4.0 (Amazon's run), 49% on 4.1 (AA), and 33.94% on 4.1 (tbench.ai), the last two with the same named harness. Self-hosting starts at one 8x H200 or 8x B300 node |
+| **Tencent Hy4 / Hy4-flash** | Weights from Nov 17 to 20, 2026 | 770B / 49B active; 220B / 12B active | Tencent Hy License (Apache-derived, but not Apache; gated) | 1M context, text and image in, each with a DFly2 speculative drafter. AA v5.0.2: 35 and 24. OpenRouter lists Hy4 at about $0.417 / $1.25 per 1M. Terminal-Bench 4.1 leaderboard: 37.88% and 11.82% |
+| **Ant Group Ling 3.2 Flash** | Dec 7, 2026 | 560B / 25B active | MIT | AA v5.0.2: 33 at $0.76 per task, listed at $0.075 / $0.22 per 1M. Text, image, and video in. The 1M window uses YaRN over a 262,144 native length, so test recall at depth |
+| **Baidu ERNIE 5.5 Flash Preview** | Nov 23, 2026 | 280B / 14B active | Apache 2.0 | Preview: Baidu calls it an intermediate post-training checkpoint. AA v5.0.2: 31. The base model carries Baidu's own license, not Apache |
+| **Aleph Alpha Bienenelfe 1.1** | Nov 23, 2026 | 75B / 3.44B active | Apache 2.0 | The EU-origin option with no license conditions. German-English reasoning model with tool calling; 262,144 native context; about 77.6 GB of memory, so one B200 or two H100s. No AA score, and quality claims are vendor-reported |
+| **MiniMax-M4** | Dec 3, 2026 (API) | 2.74T / 66B active | Weights not released | MiniMax calls it open-weight and says weights will come "soon". $0.80 / $3.10 per 1M, cache read $0.05. AA v5.0.2: 47 at max, tied with Kimi K3.1 Pro, but 40 to 42 at every lower effort |
+| **Tencent Hy4 preview** | Aug 28, 2026 | 770B / 49B active MoE | Apache 2.0 (standard text; no use-policy appendix, revenue gate, or territorial carve-out) | 1M context; Gated DeepSeek Sparse Attention. Labeled a preview with known issues such as over-verification. The only Hy4 checkpoint under Apache 2.0: the final Hy4 (above) is gated |
+| **MBZUAI K2 Horizon** | Sep 3, 2026 | Six models, 0.9B to 375B-A23B | Apache 2.0, with training data, code, intermediate checkpoints, and logs | 512K context (0.9B: 128K). The 375B-A23B scored 18 on AA v5.0.1. The best fully reproducible family for provenance and contamination audits |
 | **IBM Granite 4.2** | Aug 25, 2026 | 3B, 8B, 30B dense | Apache 2.0 | 128K native, extendable to 512K; full, non-thinking, and low-effort modes; official FP8, MXFP4, NVFP4, GGUF, and MLX builds. The common answer to "US-origin, Apache, one GPU" |
-| **IBM Granite Switch 4.1** | Oct 14, 2026 (rev. 4.1.1 Oct 27) | 8B, 30B | Apache 2.0 | One endpoint packaging a Granite 4.1 base, two aLoRA adapters (guardian-core for safety detection, decision for scoring labeled options), and a 470M Granite Speech 5.0 encoder; 131,072-token context. Its optional vLLM backend is pinned to ">= 0.26.0, < 0.31.0", below this guide's vLLM 0.32.0 security floor, a concrete reason to check model-card engine pins in CI |
-| **NVIDIA Nemotron 3 Ultra** | Jun 4, 2026 | 550B / 55B active | OpenMDW-1.1 | Not 500B. AA v5.0: 12. Superseded as the NVIDIA-stack open default by Nemotron 3.5 Super VL (below). A Labs competitive-coding variant (Sep 3) reached IOI 2026 gold-level scores in an unofficial run using traces distilled from Z.ai's GLM-5.2, so distillation lineage now crosses borders both ways. Nemotron 4 is reportedly still in training; NVIDIA has given no date |
-| **MiniMax-M3 / M3.1-Flash** | Jun 1 / Oct 23, 2026 | ~428B / 23B active (M3.1-Flash per its model card) | MiniMax Community License (gated; see the licensing table) | 1M context with MiniMax Sparse Attention. MiniMax-M3.1-Flash weights landed October 23 (AA v5.0: 29); the full M3.1 is still closed |
+| **IBM Granite Switch 4.1** | Oct 14, 2026 (rev. 4.1.1 Oct 27) | 8B, 30B | Apache 2.0 | One endpoint packaging a Granite 4.1 base, two aLoRA adapters (guardian-core for safety detection, decision for scoring labeled options), and a 470M Granite Speech 5.0 encoder; 131,072-token context. Its optional vLLM backend is pinned to ">= 0.26.0, < 0.31.0", below this guide's vLLM 0.35.0 security floor (see [Patching the AI Stack](../12-security-and-access/03-patching-and-secure-defaults.md)), a concrete reason to check model-card engine pins in CI |
+| **NVIDIA Nemotron 3 Ultra** | Jun 4, 2026 | 550B / 55B active | OpenMDW-1.1 | Not 500B. AA v5.0: 12. Superseded as the NVIDIA-stack open default by Nemotron 3.5 Super VL (below). A Labs competitive-coding variant (Sep 3) reached IOI 2026 gold-level scores in an unofficial run using traces distilled from Z.ai's GLM-5.2, so distillation lineage now crosses borders both ways. NVIDIA has given no date for Nemotron 4 |
+| **MiniMax-M3 / M3.1-Flash** | Jun 1 / Oct 23, 2026 | ~428B / 23B active (M3.1-Flash per its model card) | MiniMax Community License (gated; see the licensing table) | 1M context with MiniMax Sparse Attention. MiniMax-M3.1-Flash weights landed October 23 (AA v5.0.2: 29); first-party API $0.15 / $0.60 per 1M |
 | **NVIDIA Nemotron 3.5 Super VL** | Oct 15, 2026 | 120B / 12B active, Mamba-2 and Transformer hybrid MoE with MTP | OpenMDW-1.1 | Text, image, and up to 2-minute video in, up to 1M context; BF16 and NVFP4 checkpoints; the vLLM v0.32.0 recipe serves it on 4x H100 or 2x GB200. AA 14 vs 12 for Nemotron 3 Ultra; NVIDIA-reported NeMo Gym results include SWE-bench Verified 71.10 and Terminal-Bench 2.1 60.67. The new NVIDIA-stack open default: higher score, multimodal, four H100s |
-| **Reflection AI Beam 1.0** | Weights Oct 16, 2026 | 501.3B / 23.4B active, 256 experts | Apache 2.0 | 1M context, text only; FP8, NVFP4, and a DFlash2 speculative drafter. AA v5.0.1: 18, tied with K2 Horizon 375B and second among US open-weight models behind Muse Spark Open. Reflection reports SWE-bench Verified 81.6% and Terminal-Bench 2.1 80.1% (BF16, temperature 0.7). A second unconditional Apache 2.0 US option at 500B scale: a license and provenance pick, not a capability pick |
-| **Ant Group Ling-3.1-flash-1019** | Oct 2026 (scored Oct 22) | 560B / ~25B active | MIT | 1M context; hybrid linear MoE with MTP. AA v5.0.1: 30, tied with MiMo-V2.6-Pro, but it used 240M output tokens on the index against a 99.3M median, so cost per task, not AA's $0.30 / $0.90 list, decides it |
-| **Nanbeige4.3-33B** (BOSS Zhipin) | Oct 24, 2026 | 33B dense | Apache 2.0 | Context up to 524,288; FP8, INT8, and INT4 builds October 31. AA v5.0.1: 20, tying Qwen3.8-27B at xhigh, but at 160M output tokens against a 77.7M median; no public API. A single-GPU Apache peer to Qwen3.8-27B at higher cost per task |
-| **Ricursive Ripple-65B Preview** | Nov 4, 2026 | 65B dense | Apache 2.0 | Up to 1M context; pretrained on 12T tokens; ungated. Vendor-reported Terminal-Bench 2.1 80.52, topping the vendor's own comparison with Beam (80.1) and Muse Spark Open (76.4); AA has not scored it. Shortlist only after an independent score appears |
+| **Reflection AI Beam 1.0** | Weights Oct 16, 2026 | 501.3B / 23.4B active, 256 experts | Apache 2.0 | 1M context, text only; FP8, NVFP4, and a DFlash2 speculative drafter. AA: 18. A license and provenance pick, not a capability pick. Beam 2.0 (839B / 39B active) finished pretraining, and AA scored a pre-RL checkpoint at 31 on December 11; no weights, license, or date yet |
+| **Nanbeige4.3-33B** (BOSS Zhipin) | Oct 24, 2026 | 33B dense | Apache 2.0 | Context up to 524,288; FP8, INT8, and INT4 builds. AA v5.0.2: 20, tying Qwen3.8-27B, with heavier token use on AA's October run; no public API |
+| **Ricursive Ripple-65B Preview** | Nov 4, 2026 | 65B dense | Apache 2.0 | Up to 1M context; pretrained on 12T tokens; ungated. Vendor-reported Terminal-Bench 2.1 80.52. Not among AA's scored models as of December 16, so there is still no independent number to shortlist it on |
 | **Ant Group Ling-3.0-flash-VL / LLaDA2.2-mini** | Sep 4 / Sep 5, 2026 | 124B / 5.5B active; 16B / 1.4B active | MIT; Apache 2.0 | A GUI-agent vision-language MoE, and a diffusion LM with DELETE and INSERT edit tokens and a 128K context |
-| **StepFun Step 5 Preview** | API Sep 20; weights around Oct 15, 2026 | 600B / 27B active | StepFun Model License 1.0 | API $1 / $2.70 per 1M; AA v5.0: 29. Verbose: about 160M output tokens on AA's earlier suite vs an 81M median, which eats much of its per-token advantage. The license gates MaaS above US$20M revenue and any branded device (phones, cars, robots), and counts models trained substantially on its outputs as derivatives |
+| **StepFun Step 5 Preview** | API Sep 20; weights around Oct 15, 2026 | 600B / 27B active | StepFun Model License 1.0 | Only the preview has weights. The final Step 5 is API-only at $1 / $2.70 per 1M and scores 40 on AA v5.0.2 at $1.48 per task. The license gates MaaS above US$20M revenue and any branded device (phones, cars, robots), and counts models trained substantially on its outputs as derivatives |
 
 ---
 
-### The Open-Weight Licensing Split (August to November 2026)
+<a id="the-open-weight-licensing-split-august-to-november-2026"></a>
+### The Open-Weight Licensing Split (August to December 2026)
 
-August was the month open weights stopped meaning one thing, September made the pattern clear, and October tightened it: gated licenses converge on one trigger, whether you sell inference or an AI assistant, and Mistral Large 4 dropped the revenue floor entirely. The license is as much a design input as the benchmark:
+August was the month open weights stopped meaning one thing, and every month since has confirmed it: gated licenses converge on one trigger, whether you sell inference or an AI assistant. The usual line is US$20M in revenue, now including Amazon's. The license is as much a design input as the benchmark:
 
 | Model | Released | Size | License posture | What the license actually does |
 |-------|----------|------|-----------------|-------------------------------|
+| **Amazon Ergo 1.0** | Dec 1 | 1.1T / 55B active | Amazon Ergo Open-Weights License | Separate agreement for MaaS operators whose gross revenue with affiliates exceeds US$20M in any 12 months. Internal use and activity outside MaaS are exempt. No modification to get around safety alignment, and the use policy says the model is not intended or validated for high-risk uses under Article 6 of the EU AI Act |
+| **Tencent Hy4 / Hy4-flash** | Nov 17 to 20 (weights) | 770B / 49B; 220B / 12B | Tencent Hy License | Separate license for MaaS operators above US$50M revenue in any 12 months, or for any product above 100M MAU. Internal use is exempt only if neither the model nor its outputs reach third parties, which is narrower than it sounds |
 | **Mistral Large 4** | Oct 29 (weights) | ~1T / 49B active | Mistral Ecosystem Open-Weight License | Any Model-as-a-Service business needs a separate commercial license, with no revenue threshold. The strictest MaaS gate on a flagship-class open model, and it applies to the named replacement for Medium 3.5 and Large 3 |
 | **Kimi K3.1 Pro** (Moonshot) | Nov 4 (weights) | 2.8T / 104B active | Kimi K3.1-Pro License | MIT-like grant; separate agreement for MaaS businesses above US$20M revenue over 12 months, where MaaS means giving third parties meaningful control over inference or fine-tuning; "Kimi K3.1-Pro" UI credit above 100M MAU or US$20M monthly revenue; internal use and certified partners exempt |
 | **Muse Spark Open** (Meta) | Oct 15 | 816B / 42B active | Muse Model License | "Built with Muse Spark Open" attribution in any product; a separate agreement with Meta for MaaS operators above US$20M revenue (with affiliates) over 12 months; internal use and building it into your own product's features are excluded. The Hugging Face repo is gated by manual approval and is not intended for individuals under 18 |
 | **Step 5 Preview** (StepFun) | Weights around Oct 15 | 600B / 27B active | StepFun Model License 1.0 | Separate agreement for MaaS businesses above US$20M revenue in any 12 months, and for any branded hardware that exposes the model (phones, vehicles, wearables, robots) with no threshold; attribution above 100M MAU or US$20M monthly revenue; models trained substantially on its outputs count as derivatives |
-| **MiniMax-M3.1-Flash** | Oct 23 | ~428B / 23B active | MiniMax Community License | Rights for non-commercial purposes; commercial use (fee-based products relying on the model, API offerings including cloud-hosted ones, and commercial deployment of fine-tuned derivatives) only under conditions: prior written authorization above US$20M yearly revenue, a one-time notice to MiniMax for everyone else, and "Built with MiniMax M3.1-Flash" display for all commercial users. An appendix bars uses including any military purpose, and there is no explicit internal-use exemption. The full M3.1 stays closed |
+| **MiniMax-M3.1-Flash** | Oct 23 | ~428B / 23B active | MiniMax Community License | Rights for non-commercial purposes; commercial use (fee-based products relying on the model, API offerings including cloud-hosted ones, and commercial deployment of fine-tuned derivatives) only under conditions: prior written authorization above US$20M yearly revenue, a one-time notice to MiniMax for everyone else, and "Built with MiniMax M3.1-Flash" display for all commercial users. An appendix bars uses including any military purpose, and there is no explicit internal-use exemption. MiniMax-M4 has no weights or license to read yet |
 | **Qwen3.8-Flash-Next** (Alibaba) | Aug 26 | 125B / 6B active | Qwen Community License 1.0 | Any MaaS or AI coding/office-assistant business needs a separate license before commercial use, with no revenue floor; internal use exempt; attribution above 100M MAU or US$20M monthly revenue. Stricter than the flagship's license |
 | **Qwen3.8-Max** (Alibaba) | Aug 12 | 2.4T / 95B active | Bespoke, commercially gated | Free use, modification, and resale, but attribution is required above 100M MAU or $20M monthly revenue, and a separate license from Qwen is required to run a Model-as-a-Service or AI Work Assistant (coding or office productivity) business when aggregate revenue with affiliates exceeds US$50M over any 12 consecutive months |
 | **Kimi K3** (Moonshot) | Jul 27 (weights) | 2.8T / 104B active | Kimi K3 License | Separate agreement for MaaS operators above US$20M revenue over 12 months; attribution above 100M MAU or US$20M monthly revenue; internal use and certified partners exempt |
@@ -996,25 +1160,34 @@ August was the month open weights stopped meaning one thing, September made the 
 | **Qwen3.8-27B** (Alibaba) | Aug 14 | 27B dense | Apache 2.0 | No conditions. The smaller sibling is both more permissive and more modality-complete than the flagship |
 | **Muse Glimmer** (Meta) | Aug 10 | 30B dense | Apache 2.0 | No conditions; Meta's most permissive open license to date |
 | **Tencent Hy3** | Global Aug 5 (model Jul 6) | 295B / 21B active | Apache 2.0 | Fully permissive with no geographic carve-outs, reversing the April preview's restrictive license that excluded the EU, UK, and South Korea |
-| **Tencent Hy4 preview** | Aug 28 | 770B / 49B active | Apache 2.0 | No conditions; verbatim Apache text with no use-policy appendix. Applies to the preview checkpoint only: the full Hy4 (November 4) has no weights or license yet |
+| **Tencent Hy4 preview** | Aug 28 | 770B / 49B active | Apache 2.0 | No conditions; verbatim Apache text with no use-policy appendix. Applies to the preview checkpoint only |
+| **Qwen4-35B-A3B** (Alibaba) | Dec 3 to 4 | 35B / 3B active | Apache 2.0 | No conditions |
+| **Inkling 2 Small / Mini** (Thinking Machines) | Nov 12 / Nov 20 | 594B / 17B; 26.4B / 3.4B | Apache 2.0 | No conditions |
+| **Bienenelfe 1.1** (Aleph Alpha) | Nov 23 | 75B / 3.44B active | Apache 2.0 | No conditions; EU origin |
+| **ERNIE 5.5 Flash Preview** (Baidu) | Nov 23 | 280B / 14B active | Apache 2.0 | No conditions on this checkpoint. The base model is under Baidu's license: one-time notice for commercial use, written authorization above US$50M annual revenue from related products |
 | **MiMo-V2.6-Pro / Flash** (Xiaomi) | Sep 21 | 1.02T / 42B; 309B / 15B | MIT | No conditions |
-| **DeepSeek V4.1-Flash / V4.1-Flash-1017** | Sep 10 / Oct 17 | 552B backbone | MIT | No conditions; the 1017 build now serves `deepseek-flash` |
-| **Ling-3.1-flash / -1019** (Ant Group) | Oct 2026 | 560B / ~25B active | MIT | No conditions |
+| **DeepSeek V4.1-Flash** (builds 1017 and 1214) | Oct 17 / Dec 14 | 552B backbone | MIT | No conditions; the 1214 build now serves `deepseek-flash` |
+| **Ling-3.1-flash-1019 / Ling 3.2 Flash** (Ant Group) | Oct / Dec 7 | 560B / ~25B active | MIT | No conditions |
 | **Beam 1.0** (Reflection AI) | Oct 16 (weights) | 501B / 23B active | Apache 2.0 | No conditions |
 | **Nanbeige4.3-33B**, **Ripple-65B Preview** | Oct 24 / Nov 4 | 33B dense; 65B dense | Apache 2.0 | No conditions |
 | **GLM-5.3-Flash** (Z.ai) | Aug 26 | 320B / 18B active | MIT | No conditions; none of GLM-5.3's review clause |
 | **K2 Horizon** (MBZUAI) | Sep 3 | 0.9B to 375B | Apache 2.0 | No conditions, plus open training data and code |
 | **Ling-3.0-flash / tiny** (Ant Group) | Aug 5 / Aug 11 | 124B / 5.1B active; 7.9B / 1.3B active | MIT | No conditions |
 | **Nemotron 3.5 Lightning / Super VL** (NVIDIA) | Aug 11 / Oct 15 | 30B / 3B active; 120B / 12B active | OpenMDW-1.1 | Linux Foundation license, free for commercial use |
-| **Qwen3.8-Max-0902**, **Tencent Hy4** (full) | Sep 2 / Nov 4 | - | Weights not released | API-only; do not plan around weights or a license until they ship |
+| **MiniMax-M4**, **GLM-5.4** | Dec 3 / Nov 23 (API) | 2.74T / 66B; about 750B | Weights promised, not released | No download, license, or date. Do not plan around them until they ship |
+| **Qwen4-Max**, **Qwen3.8-Max-0902**, **Step 5** | Nov 16 / Sep 2 / - | - | API-only | Not open |
 
-Three things follow for anyone building on open weights. First, **read the license before the model card**: the trigger is almost always "are you selling inference or an AI assistant", which is exactly the business many teams (and interview candidates) propose building, and a gated license can make an "open" flagship unusable for it while its smaller sibling is unencumbered. Second, **staged release is now a working precedent, and so is the closed refresh**: Z.ai shipped GLM-5.3 commercially, held the weights for a two-week safety window, and released them on the date it named; StepFun's Step 5 Preview weights followed its API by about four weeks; Moonshot's Kimi K3.1 Pro weights followed its API by 12 days (November 4); Alibaba's Qwen3.8-Max-0902 refresh and the full Tencent Hy4 remain API-only, so do not build a roadmap on weights that have not shipped. Third, **mirror what you depend on**: NVIDIA agreed to buy Hugging Face for $12.93B (confirmed September 3; no closing date disclosed), so once the deal closes, the main open-weight distribution hub will be owned by the company selling the GPUs those pipelines run on. Keep internal mirrors of the exact weights and license files you deploy; gated repos such as Muse Spark Open, which needs a human-approved Hugging Face account, make that mandatory for CI and fresh clusters.
+Three things follow for anyone building on open weights. First, **read the license before the model card**: the trigger is almost always "are you selling inference or an AI assistant", which is exactly the business many teams (and interview candidates) propose building, and a gated license can make an "open" flagship unusable for it while its smaller sibling is unencumbered. Second, **do not build a roadmap on weights that have not shipped**. Some labs deliver on a short delay (GLM-5.3 after a two-week safety window, Kimi K3.1 Pro 12 days after its API), others are still at "soon", and some refresh the API and leave the open checkpoint behind (Qwen3.8-Max). Third, **mirror what you depend on**: NVIDIA has agreed to buy Hugging Face for $12.93B, and press reports of its 8-K put closing in the first half of 2027, so the main open-weight distribution hub is on its way to being owned by the company selling the GPUs those pipelines run on. Keep internal mirrors of the exact weights and license files you deploy; gated repos such as Muse Spark Open, which needs a human-approved Hugging Face account, make that mandatory for CI and fresh clusters.
 
-### Small and On-Device Models (November 2026)
+<a id="small-and-on-device-models-november-2026"></a>
+### Small and On-Device Models (December 2026)
 
 | Model | Size | Context | License | Notes |
 |-------|------|---------|---------|-------|
-| **Nemotron 3.5 Bolt 74B-A9B 24GB** (NVIDIA) | 74B / 9B active | Up to 256K | OpenMDW-1.1 | October 15. Compressed from Nemotron 3.5 Super VL with Star Elastic into a 24GB packed checkpoint: experts in IQ2-XXS (about 2.06 bits per element), Mamba layers in NVFP4, embedding and output layers in Q8_0, with accuracy recovered by quantization-aware distillation. Runs on llama.cpp, Ollama, LM Studio, and vLLM; targets RTX PCs, RTX Spark laptops, and DGX Spark. A companion Bolt E4B 4GB followed October 23 |
+| **Nanbeige4.3-3B** (BOSS Zhipin) | 4.17B dense, looped | - | Apache 2.0 | December 8. AA v5.0.2: 15, the highest open model under 20B total parameters, against 6 for Muse Glimmer and 4 for Gemma 4 31B on the same board. Text only, and verbose (121K output tokens per AA task), so measure battery and latency |
+| **Qwen4-35B-A3B** (Alibaba) | 35B / 3B active | 1M | Apache 2.0 | AA v5.0.2: 25. The new default for one GPU, if you have 20.5 GB of host RAM for its n-gram table (FP8) |
+| **LFM3** (Liquid AI) | 1.7B text; 2B vision, audio, and omni | 256K | LFM Open License v1.0 (no commercial use at US$10M or more annual revenue) | October 27. About 1 GB at 4-bit. AA 6 for the 1.7B. Check your revenue before you ship it |
+| **Nemotron 3.5 Bolt 74B-A9B 24GB** (NVIDIA) | 74B / 9B active | Up to 256K | OpenMDW-1.1 | October 15. Compressed from Nemotron 3.5 Super VL into a 24GB packed checkpoint, with experts at about 2 bits per element and accuracy recovered by quantization-aware distillation. Runs on llama.cpp, Ollama, LM Studio, and vLLM. Companion Bolt E4B (October 23) and E2B (November 18) builds followed |
 | **Ling-3.0-tiny** (Ant Group) | 7.9B / 1.3B active | 256K | MIT | Genuinely laptop-class agentic model: roughly 8.3 GiB peak memory at 8K context, 86-90 tok/s on an M4 Pro MacBook at FP8 |
 | **LFM2.5-2.6B** (Liquid AI) | 2.6B | 128K | Open weights | Built for on-device tool calling and multi-step planning rather than chat; under 2.5 GB memory, runs down to a Raspberry Pi |
 | **LFM2.5-VL-3B** (Liquid AI) | 3B | - | Open weights | On-device vision-language model for screen understanding and GUI grounding (August 12) |
@@ -1027,64 +1200,74 @@ Three things follow for anyone building on open weights. First, **read the licen
 | **Needle 3** (Cactus Compute) | 121M | - | Apache 2.0 | On-device tool calling, structured extraction, and embeddings in an 8-29 MB file at about 2 bits per weight |
 | **Apple Foundation Models 3 (on-device)** | 3B dense; 20B sparse activating 1-4B | - | OS-provided | The 20B Core Advanced model keeps its full weights in NAND flash and loads selected experts into DRAM; ships in the iOS 27 cycle |
 
-The shift: the small-model tier stopped competing on chat quality and started competing on **tool calling, planning, and screen grounding**, which are the capabilities a local agent actually needs. September added two hardware-relevant patterns: ternary-native weights that put a 27B reasoner in about 6 GB, and flash-resident MoE that keeps most of a model out of DRAM. October added a third: NVIDIA's Bolt packs a 74B-total MoE into a 24GB checkpoint, so "a 70B-class model needs about 40GB" no longer holds. All three change the sizing math in [On-Device and Edge Deployment](../04-inference-optimization/09-on-device-and-edge-deployment.md).
+The shift: the small-model tier stopped competing on chat quality and started competing on **tool calling, planning, and screen grounding**, which are the capabilities a local agent actually needs. Four hardware patterns now change the sizing math: ternary-native weights that put a 27B reasoner in about 6 GB, flash-resident MoE that keeps most of a model out of DRAM, 2-bit experts that pack a 74B-total MoE into 24GB, and looped layers that buy quality with compute instead of memory, which is how a 4B model passed older 30B ones. See [On-Device and Edge Deployment](../04-inference-optimization/09-on-device-and-edge-deployment.md).
 
 ---
 
 ## Specialized Models
 
-### Coding (November 2026)
+### Decision Models (December 2026)
 
-SWE-bench Verified and the public SWE-Bench Pro split are saturated (Opus 5 scores 99.4% on the Pro v2 public split versus 81.6% on the private set), so cite Terminal-Bench 4.0 and SWE-Bench Pro v2 private, with effort and runner.
+A decision model answers yes/no, pick-one, and score questions with a typed value and a probability, bills input only, and writes no text. Use one where you were parsing a label out of a chat model. The large-vendor options are Gemini Decision 2 (December 15, $0.10 per 1M input; `v1beta` on the Gemini API, preview on Google Cloud), OpenAI's Decisions API on `gpt-6-luna` ($0.10), and Microsoft-Decision-1.1 ($0.042), alongside specialist and open models. Selection, threshold calibration, and failure modes are in [Decision Models and Decision APIs](05-decision-models-and-decision-apis.md).
+
+<a id="coding-november-2026"></a>
+### Coding (December 2026)
+
+SWE-bench Verified and the public SWE-Bench Pro split are saturated (Opus 5 scores 99.4% on the Pro v2 public split versus 81.6% on the private set), so cite Terminal-Bench 4.1 and SWE-Bench Pro v2 private, with effort and runner. Scores below are from the tbench.ai Terminal-Bench 4.1 leaderboard at max effort, read December 16, 2026, with the cost of the full 330-trial run. Half-widths are about 2 to 3 points, so neighbors are often ties.
 
 | Model | Role | Evidence |
 |-------|------|----------|
-| **Claude Opus 5.5** | Default agentic coding pick at $4/$20 | First on the Terminal-Bench 4.0 leaderboard at 64.85% (max; tbench.ai, entries added October 6); 66.4% at xhigh in Anthropic's run (vendor-reported); Claude Code's default Opus since 2.1.280 |
-| **Claude Sonnet 5.5** | Workhorse coding at $2/$10 | Second on the Terminal-Bench 4.0 leaderboard at 61.82% (max); 70.6% in Anthropic's run (vendor-reported); Claude Code's Sonnet default since 2.1.284 |
-| **GPT-6 Astra** | OpenAI's ceiling | Terminal-Bench 4.0 58.18% at max (leaderboard), tied with GPT-6.1 Sol; about a third of GPT-5.6 Sol's tokens per coding task (AA) |
-| **Claude Fable 5.1** | Ceiling on the Claude side | Terminal-Bench 4.0 57.88% at max (leaderboard); 55.8% in Anthropic's run |
-| **GPT-6.1 Sol** | OpenAI's $2/$10 coding default | Terminal-Bench 4.0 58.18% (leaderboard), tied with Astra at a fifth of its list price; Codex CLI default since rust-v0.159.1 (September 29); AA v5.0 55 (max) |
-| **GPT-6.1 Terra** | OpenAI's $1/$5 middle tier | AA v5.0 51 at max but 38 at the default `medium`; test at the effort you will pay for |
-| **Gemini 3.8 Flash** | Cheapest near-frontier coder | DeepSWE v1.1 tie near 74% at $2.36 per task (vs Astra xhigh $4.43, Opus 5 max $11.84); SWE-Bench Pro v2 private 211/272 |
-| **Claude Opus 5** | Prior Claude flagship | SWE-Bench Pro v2 private 222/272 (81.6%), the top private score Scale published; Terminal-Bench 4.0 53.94% at xhigh |
-| **Grok 4.7** | Cursor-native option | Terminal-Bench 4.0 37.58% at xhigh (leaderboard); on all Cursor plans |
-| **Kimi K3** | Largest open model | SWE-Bench Pro v2 private 214/272; custom license gates MaaS use |
-| **Claude Haiku 5.5** | Cheap coding sub-agent | Terminal-Bench 4.0 39.2% (Anthropic-reported) at $0.10/$0.50; keep each request under 100K tokens or it bills 5x |
-| **GLM-5.3 / GLM-5.3-Flash** | Open agentic coding | GLM-5.3 SWE-Bench Pro v2 private 211/272; Flash is MIT at $0.15/$0.50 |
-| **Kimi K3.1 Pro / DeepSeek V4.1-Flash-1017 / MiMo-V2.6-Pro** | Top open models overall | AA v5.0.1 46, 33, and 30; K3.1 Pro weights since November 4 under a MaaS-gated custom license, the other two MIT |
+| **GPT-6.2 Sol** | Cost-aware default for coding agents, $2/$10 | 61.52% for $349, not separable from GPT-6.2 Astra or GPT-6 Astra |
+| **Claude Opus 5.5** | Default on the Claude stack, $4/$20 | 65.76% for $4,719 in Claude Code; its default Opus since 2.1.280 |
+| **GPT-6.3 Astra** | The ceiling, $8/$40 | 68.18% for $1,653 in Codex, the top single model. GitHub's Copilot Fusion (71.21%) sits above it, but that is a routing product, not a model |
+| **Claude Fable 5.2** | Escalation on the Claude side | 65.76% for $16,493, tied with Opus 5.5 |
+| **Gemini 4 Carbon / Neon** | Google's long-run and interactive picks | 64.55% (`high`, $1,358) and 61.21% (`xhigh`, $1,922) |
+| **Claude Sonnet 5.5** | Only at reduced effort | 63.94% for $7,334 at max, dearer than Opus 5.5 |
+| **Kimi K3.1 Pro** | Top open weights | 59.7% for $1,087; the custom license gates MaaS use |
+| **GPT-6.1 Terra** | $1/$5, for bounded tasks | 53.33% for $874, more than GPT-6.2 Sol's run cost; test at the effort you will pay for |
+| **Muse Ember 1.1** | Cheapest agent loop worth testing | 47.27% for $34 |
+| **GLM-5.3 / GLM-5.3-Flash** | Open agentic coding | 41.21% and 36.97%; GLM-5.3 SWE-Bench Pro v2 private 211/272; Flash is MIT at $0.15/$0.50 |
+| **Claude Haiku 5.5** | Cheap coding sub-agent | 40% at $0.10/$0.50; keep each request under 100K tokens or it bills 5x |
+| **DeepSeek V4.1-Flash** | Open (MIT) coding | Build 1017: 38.48% for $185. The current 1214 build is not on the board; AA's own run gives 53% |
+| **Claude Opus 5** | Prior Claude flagship | SWE-Bench Pro v2 private 222/272 (81.6%), the top private score Scale published |
+| **GPT-6 Luna** | Not a coding agent | 15.15% for $72 |
 
 ### Reasoning & Math
 
 | Model | Approach | Best For |
 |-------|----------|----------|
-| **GPT-6 Astra** | Effort `low` to `max`, no `none` | ARC-AGI-3 62.7% on ARC Prize's Standard harness (max, $26,098) and 99.9% on the Provider Adapter harness (high, $18,817); HLE-Diamond without tools 59.9% vs Opus 5.5 54.6% |
-| **Claude Opus 5.5 / Fable 5.1** | Always-on adaptive thinking | Anthropic's HLE with tools: Opus 5.5 67.7% vs Astra 57.2% (vendor-reported). On HLE-Diamond with tools the order flips (Astra 82.9%, Opus 5.5 73.9%), so pick the set that matches your task |
-| **Gemini 4 Argon** | Thinking model (output price includes thinking) | AA v5.0 50 (high); budget at $4/$20 from December 1 |
+| **Claude Fable 5.2** | Always-on adaptive thinking | Highest HLE-Diamond (72.4, Scale Labs, high effort) and ARC-AGI-3 Standard (81.2%) scores |
+| **GPT-6.3 Astra** | Effort `low` to `max`, plus persistent reasoning [beta] | AA v5.0.2 64 at $6.13 per task; the value pick at the ceiling |
+| **GPT-6.2 Astra** | Effort `low` to `max`, no `none` | ARC-AGI-3 70.3% on ARC Prize's Standard board and 100.0% with the Provider Adapter; HLE-Diamond 66.9 |
+| **Gemini 4 Neon / Carbon** | `thinking_level` up to `xhigh` (Neon) or `high` (Carbon) | HLE-Diamond 65.3 and 63.2; the cheaper model scores higher |
+| **Claude Opus 5.5** | Always-on adaptive thinking | HLE-Diamond 53.2, well below its agentic standing, so do not infer one from the other |
 | **Gemini 3.1 Pro Deep Think** | Sustained chain-of-thought | Scientific reasoning on the preview Pro model |
-| **DeepSeek V4.1-Flash** | Effort dial 1-100 | Open (MIT) reasoning at peak $0.30/$1.20; AA v5.0.1 33 at max but 29 at high, so price the effort you serve |
+| **DeepSeek V4.1-Flash** | Effort dial 1-100 | Open (MIT) reasoning at peak $0.30/$1.20; AA v5.0.2 41 at max |
 | **DeepSeek-R1** | RL-based thinking | Historical open reasoning baseline |
 | **Grok 4.3 (DeepSearch)** | Web-grounded reasoning | Research tasks needing live information |
 
-GPQA Diamond is saturated (Astra about 96%), so it no longer separates frontier models.
+GPQA Diamond is saturated, so it no longer separates frontier models.
 
 ### Long Context (1M+)
 
 | Model | Window | Pricing past the threshold |
 |-------|--------|----------------------------|
 | **Llama 4 Scout** | 10M | Self-hosted; industry-leading open-weight window |
-| **Claude Opus 5.5 / Sonnet 5.5 / Fable 5.1** | 1M | Flat to 1M on Claude 4.6 and later, including fast mode |
+| **Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5** | 1M | Flat to 1M on Claude 4.6 and later, including fast mode |
 | **Claude Haiku 5.5** | 1M | The exception: a prompt over 100K tokens bills the whole request at 5x ($0.50 / $2.50), and cached tokens count toward the threshold |
-| **GPT-6 Astra / Sol / Luna, GPT-6.1 Sol / Terra** | 1.05M | The whole request bills at long-context rates (2x input, 1.5x output) above 272K input |
-| **Gemini 4 Argon** | 1,048,576 shared in and out | No prompt-length tiers; output defaults to 65,536 and reaches about 1M only through long decode |
+| **GPT-6.3 / 6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna** | 1.05M | The whole request bills at long-context rates (2x input, 1.5x output) above 272K input |
+| **Gemini 4 Carbon / Neon / Hydrogen** | 1,048,576 shared in and out | No prompt-length tiers; synchronous output stops at 65,536 and goes further only through background execution or long decode |
+| **Muse Ember 1.1** | 1M | Flat at any length; up to 524,288 output tokens |
 | **Gemini 3.8 Flash / 3.1 Pro Preview** | ~1M input | 3.1 Pro Preview moves to $4/$18 above 200K |
 | **Grok 4.7** | 500K | Every token doubled once the prompt reaches 200K |
-| **MiMo-V2.6, GLM-5.3, DeepSeek V4.1-Flash, Hy4 preview** | 1M | Open weights; KV cost per token varies by orders of magnitude across architectures |
+| **Qwen4-35B-A3B, MiMo-V2.6, GLM-5.3, DeepSeek V4.1-Flash, Amazon Ergo, Hy4** | 1M | Open weights; KV cost per token varies by orders of magnitude across architectures. Check whether the window is native: Ling 3.2 Flash stretches 262K to 1M with YaRN |
 
 ---
 
 ## Embedding Models
 
-### API Embedding Models (November 2026)
+<a id="api-embedding-models-november-2026"></a>
+### API Embedding Models (December 2026)
 
 | Model | Max input | Cost/1M | Notes |
 |-------|-----------|---------|-------|
@@ -1093,7 +1276,7 @@ GPQA Diamond is saturated (Astra about 96%), so it no longer separates frontier 
 | Voyage voyage-4-large / voyage-4 / voyage-4-lite | 32K | $0.12 / $0.06 / $0.02 | January 15, 2026; one shared embedding space across the three sizes |
 | Voyage voyage-context-4, voyage-code-4 | - | $0.12 | voyage-code-4 +27.54% over voyage-code-3 (vendor-reported) |
 | Cohere embed-v5.0-pro / embed-v5.0-fast | 128K | $0.12 / $0.08 | September 30, 2026; shared embedding space |
-| Google gemini-embedding-2 | - | See Google's pricing page | Stable April 2026; multimodal. Replaces text-embedding-004 (shut down January 14, 2026) |
+| Google gemini-embedding-2 | - | See Google's pricing page | Stable April 2026; multimodal. `text-embedding-004` is gone from the Gemini API, and Vertex AI retires it on April 1, 2027 along with `text-embedding-005`, `text-multilingual-embedding-002`, and `multimodalembedding@001`, with no replacement named. Vectors do not transfer, so plan a full re-index |
 
 The MTEB scores this table used to carry were 2024-25 numbers that do not compare with current models. Prefer RTEB (retrieval-focused, with private sets) plus an eval on your own corpus.
 
@@ -1102,6 +1285,7 @@ The MTEB scores this table used to carry were 2024-25 numbers that do not compar
 | Model | Dimensions | Max Tokens | MTEB (legacy) | Notes |
 |-------|------------|------------|---------------|-------|
 | Nemotron 3 Embed 8B / 1B (NVIDIA) | - | - | - | July 16, 2026, OpenMDW-1.1; RTEB Multilingual #1 at 78.5 (vendor-reported) |
+| Nemotron 3.5 Embed 8B / 1B (NVIDIA) | - | - | - | October 20, 2026, OpenMDW-1.1. Adds page images; NVIDIA says text embeddings are preserved from the same-size Nemotron 3 Embed model, so an existing text index can be reused when you add image search |
 | pplx-embed-v2-context-9b-preview (Perplexity) | - | - | - | September 25, 2026 preview; do not mix its vectors with later releases |
 | EmbeddingGemma 2 (Google) | - | - | - | October 2026, 740M parameters, Apache 2.0; text, image, video, and audio in one embedding space |
 | BGE-large-en-v1.5 | 1024 | 512 | 63.9 | Instruction-tuned |
@@ -1132,40 +1316,44 @@ See [Embeddings and Vector Spaces](../01-foundations/05-embeddings-and-vector-sp
 What is your primary constraint?
 
 ├── Cost → Use smaller model, consider open source
-│   ├── Very cost sensitive → GPT-6 Luna ($0.10/$0.50), Claude Haiku 5.5 (same price under 100K-token prompts), Gemini 3.8 Flash (budget on the 2027 price), DeepSeek V4.1-Flash (off-peak)
-│   └── Moderate budget → GPT-6.1 Terra ($1/$5), Claude Sonnet 5.5, GPT-6.1 Sol ($2/$10), Muse Spark 1.3
+│   ├── Very cost sensitive → GPT-6 Luna ($0.10/$0.50), Claude Haiku 5.5 (same price under 100K-token prompts), Muse Ember 1.1 ($0.07/$0.35, trial first), DeepSeek V4.1-Flash (off-peak)
+│   ├── Only need a label, yes/no, or score → a decision model (from $0.02/1M input, output free)
+│   └── Moderate budget → GPT-6.2 Sol ($2/$10), Gemini 4 Hydrogen ($1.50/$7.50), GPT-6.1 Terra at medium effort or below
 │
 ├── Quality + Reasoning → Use frontier models
-│   ├── Highest reasoning → Claude Fable 5.1, GPT-6 Astra (xhigh/max), Claude Opus 5.5 at high effort
-│   └── Coding + reasoning → Claude Opus 5.5 (start here), Claude Sonnet 5.5, GPT-6.1 Sol
+│   ├── Highest reasoning → GPT-6.3 Astra (set effort), Claude Fable 5.2 if evals still fall short
+│   └── Coding + reasoning → GPT-6.2 Sol (cost-aware), Claude Opus 5.5 (Claude stack)
 │
 ├── Latency → Use fast models or paid speed tiers
-│   ├── Interactive and cheap → GPT-6 Luna, Claude Haiku 5.5 at low effort, Gemini 3.8 Flash at low thinking, GPT-6.1 Terra at `none`
-│   └── Frontier quality, faster → Opus 5.5 fast mode ($8/$40), GPT-6 Astra Fast (2x) or Ultrafast (6x)
+│   ├── Interactive and cheap → GPT-6 Luna, Claude Haiku 5.5 at low effort, GPT-6.1 Terra at `none`
+│   └── Frontier quality, faster → GPT-6.3 Astra at `medium`, Opus 5.5 fast mode ($8/$40), GPT-6.2 Ultrafast (3x through February 28, then 6x)
 │
 ├── Self-hosting → Use open models (read the license first)
-│   ├── Maximum capability → Kimi K3.1 Pro (MaaS gate above $20M), DeepSeek V4.1-Flash-1017 (MIT), GLM-5.3 (MIT plus review above $10B), MiMo-V2.6-Pro (MIT); Mistral Large 4 gates any MaaS use
-│   ├── Good balance → GLM-5.3-Flash (MIT), Tencent Hy4 preview (Apache 2.0, preview checkpoint only), Qwen3.8-27B (Apache 2.0)
-│   └── Edge/mobile → Gemma 4 12B or E4B, Granite 4.2 3B/8B, K2 Horizon 0.9B-7B
+│   ├── Maximum capability → Kimi K3.1 Pro (MaaS gate above $20M), DeepSeek V4.1-Flash-1214 (MIT), Amazon Ergo (US origin, MaaS gate above $20M)
+│   ├── Good balance → Inkling 2 Small (Apache 2.0), Ling 3.2 Flash (MIT), GLM-5.3-Flash (MIT)
+│   ├── One GPU → Qwen4-35B-A3B (Apache 2.0, plus 20.5 GB host RAM), Bienenelfe 1.1 (Apache 2.0, EU origin)
+│   └── Edge/mobile → Nanbeige4.3-3B, Gemma 4 12B or E4B, Granite 4.2 3B/8B, K2 Horizon 0.9B-7B
 │
 └── Privacy → Self-host, ZDR, or residency-pinned endpoints
-    └── Opus 5.5 and Sonnet 5.5 support ZDR; Fable 5.1 needs authorization; residency costs ~10% more
+    └── Opus 5.5 and Sonnet 5.5 support ZDR; Fable 5.2 needs EFS (beta); residency costs ~10% more
 ```
 
 ### Semantic Routing
 
 Static decision trees are being replaced by **Semantic Routers**:
-- **How it works**: A small, fast embedding model embeds the query. If it matches a "known easy" cluster, route to a cheap model (GPT-6 Luna, Claude Haiku 5.5 for prompts under 100K tokens, Gemini 3.8 Flash, DeepSeek V4.1-Flash off-peak). Middle clusters go to GPT-6.1 Terra or Sonnet 5.5. If it hits an "agentic/logic" cluster, route to Claude Opus 5.5 or GPT-6.1 Sol at higher effort, and reserve Fable 5.1 or GPT-6 Astra for what those still fail.
+- **How it works**: A small, fast embedding model embeds the query. If it matches a "known easy" cluster, route to a cheap model (GPT-6 Luna, or Claude Haiku 5.5 for prompts under 100K tokens). Middle clusters go to GPT-6.2 Sol or Gemini 4 Hydrogen. If it hits an "agentic/logic" cluster, route to Claude Opus 5.5 or GPT-6.2 Sol at higher effort, and reserve GPT-6.3 Astra or Fable 5.2 for what those still fail. A decision model can replace the embedding step when the routing rule is easier to state than to cluster.
 - **Benefit**: Automates cost-optimization without hardcoded rules.
 - **Implementation**: Tools like `semantic-router` (Python), vLLM Semantic Router, or custom Weaviate/Pinecone classifiers.
 
-**What September and October 2026 changed for routers:**
-- **Prompt length is a price input, now on every major vendor.** Claude Haiku 5.5 bills the whole request at 5x once the prompt passes 100K tokens (cache reads count), OpenAI bills it at long-context rates above 272K input, xAI doubles every token once a prompt reaches 200K, and the other Claude 4.6-and-later models stay flat to 1M. Measure prompt length with the target model's tokenizer and route long prompts by price, not just by window size.
-- **Speed is a tier, not a model.** OpenAI Fast (2x) and Ultrafast (6x on Astra and GPT-6.1 Sol), Claude fast mode ($8/$40 on Opus 5.5, out of preview since October 15), and Gemini Priority (about 1.8x) mean a latency SLO maps to a tier per route.
-- **Conversation state is model-bound on Claude.** Fallback chains that replay a Claude 5.5 or Fable 5.1 conversation to another model lose the reasoning blocks, and history rewrites before a thinking block fail with a 400. Fall back at turn boundaries and keep history append-only.
-- **Safety refusals are routing events.** Fable 5.1 refusals come back as HTTP 200 with `stop_reason: "refusal"`; handle them with `fallbacks: "default"` or your own retry, and remember that benchmark scores labeled "with fallback" already include that routing.
-- **IDs do not pin behavior.** GPT-6 Sol and Luna changed behavior under the same ID on September 25; Google routed `gemini-3.7-flash` to 3.8 Flash and `gemini-3.5-flash` to 3.6 Flash on October 8; `deepseek-flash` moved to a new build on October 17; retired xAI slugs redirect to `grok-4.3` at its rates; Codex CLI and Claude Code swapped default models in point releases; from December 1 Google routes `gemini-2.5-pro` to 3.8 Flash and `gemini-2.5-flash` to 3.5 Flash-Lite; xAI now serves `grok-imagine-image-pro` requests with its low-quality 2.0 tier. Verify the served model, alert on changes, and rerun evals on vendor changelog events.
-- **SDK upgrades change the API contract.** Anthropic's eight new SDK and CLI majors send API version `2026-10-21`, which rejects sampling parameters on every model. Pin SDK majors and API versions per route, and upgrade them like a model migration.
+**What late 2026 changed for routers:**
+- **Effort is part of the route.** GPT-6.3 Astra at `medium` matches GPT-6.2 Sol at `max` on AA score and cost, in about a fifth of the time, and Terra at `max` costs as much per task as Sol while scoring lower. Route to (model, effort) pairs, and compare them on cost per task.
+- **Prompt length is a price input.** Claude Haiku 5.5 bills the whole request at 5x once the prompt passes 100K tokens (cache reads count), OpenAI bills it at long-context rates above 272K input, xAI doubles every token once a prompt reaches 200K, and the other Claude 4.6-and-later models and Gemini 4 stay flat. Measure prompt length with the target model's tokenizer and route long prompts by price, not just by window size.
+- **Speed is a tier, not a model.** OpenAI Fast (2x) and Ultrafast (3x on GPT-6.2 through February 28, 2027, 6x on GPT-6 Astra and GPT-6.1 Sol, none on GPT-6.3), Claude fast mode ($8/$40 on Opus 5.5, $16/$80 on Fable 5.2), and Gemini Priority (1.8x) mean a latency SLO maps to a tier per route.
+- **Conversation state is model-bound, and now on both sides.** No other model can read Fable 5.2's thinking blocks, so stepping down mid-conversation loses them while escalating up to it keeps them. On GPT-6.2 and later, editing earlier turns or changing to certain models drops reasoning items. Switch at task boundaries and keep history append-only.
+- **Safety refusals are routing events.** Fable 5.2 refusals come back as HTTP 200 with `stop_reason: "refusal"`; handle them with `fallbacks: "default"` or your own retry, and remember that benchmark scores labeled "with fallback" already include that routing.
+- **IDs do not pin behavior.** Google now answers `gemini-2.5-pro` with 3.8 Flash, `gemini-2.5-flash` with 3.5 Flash-Lite, and `gemini-4-argon` with Carbon; `deepseek-flash` has changed builds twice since October; and Codex moved its default from a $2/$10 model to an $8/$40 one in a point release. Verify the served model, alert on changes, and rerun evals on vendor changelog events.
+- **Failover needs a ramp.** xAI (since December 14) and Meta return 429s on sharp traffic increases even under your nominal quota, so keep secondaries warm instead of shifting all traffic at once.
+- **SDK upgrades change the API contract.** Anthropic's SDK majors since October send API version `2026-10-21`, which rejects sampling parameters on every model. Pin SDK majors and API versions per route, and upgrade them like a model migration.
 - **Gated access is a request field.** OpenAI's `access_programs.cyber` (`standard`, `daybreak_blue`, `daybreak_red`) decides refusal treatment per request, and its default changed with `gpt-6.1-terra`. A router that swaps models without setting it explicitly can change refusal behavior or hit a 400 or 403.
 
 ---
@@ -1180,95 +1368,105 @@ Enterprises must comply with GDPR (EU), DPDPA (India), Saudi Arabia PDPL, and se
 | **Azure Government/Sovereign** | Microsoft | Dedicated infra in 40+ regions; approved for US Gov/EU NIS2 |
 | **AWS Sovereign Cloud** | Amazon | Physically isolated VPCs; GDPR-safe EU regions |
 | **Google Distributed Cloud** | Google | Air-gapped on-prem Gemini deployment |
-| **Residency-pinned API endpoints** | Anthropic (`inference_geo: "us"`, 1.1x on Claude 4.6 and later, stacking on Haiku 5.5's over-100K prices), OpenAI (regional endpoints, +10% for models released from March 5, 2026), Bedrock and Google Cloud regional Claude, Bedrock regional GPT-6 Astra, Mistral EU (each about +10%). On Google Cloud (Google managed), regional endpoints serve Claude Sonnet 4.6 and earlier only; Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.1 need the global endpoint or the `us` or `eu` multi-region endpoints (10% over global), so residency there is geography-level, not single-region | Residency without self-hosting, priced as a published line item |
+| **Residency-pinned API endpoints** | Anthropic (`inference_geo: "us"`, 1.1x on Claude 4.6 and later, stacking on Haiku 5.5's over-100K prices), OpenAI (regional endpoints, +10% for models released from March 5, 2026), Bedrock and Google Cloud regional Claude, Bedrock in-Region GPT-6 and GPT-6.3 Astra, Mistral EU, Gemini 4 on non-global Vertex AI endpoints (each about +10%). On Google Cloud (Google managed), regional endpoints serve Claude Sonnet 4.6 and earlier only; Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.1 need the global endpoint or the `us` or `eu` multi-region endpoints (10% over global), so residency there is geography-level, not single-region | Residency without self-hosting, priced as a published line item |
+| **Frontier models on your premises** | Claude (Opus, Sonnet, Haiku, and Fable through the Bedrock APIs) and OpenAI models on AWS AI Factories, both announced December 2026 | Inference inside your own data center without open weights; no OpenAI price or date given |
 | **Private Llama 4 / 3.3** | Meta (self-host) | Maximum data sovereignty; open weights (Llama 4 MoE or 3.3 dense) |
-| **Permissive open weights (self-host)** | Z.ai GLM-5.3-Flash, Tencent Hy4 preview, Xiaomi MiMo-V2.6, IBM Granite 4.2 | MIT or Apache 2.0 weights; no data leaves your infra |
-| **DeepSeek (self-host)** | DeepSeek (MIT weights) | Open weights; no data leaves your infra |
+| **Permissive open weights (self-host)** | DeepSeek V4.1-Flash-1214, Z.ai GLM-5.3-Flash, Xiaomi MiMo-V2.6, Qwen4-35B-A3B; US origin: Inkling 2 Small, IBM Granite 4.2; EU origin: Aleph Alpha Bienenelfe 1.1 | MIT or Apache 2.0 weights; no data leaves your infra |
 | **Mistral Large 3 (self-host)** | Mistral (Apache 2.0) | 675B MoE; open weights; strong multilingual. Its API retires April 30, 2027, and the Large 4 weights that replace it carry a MaaS gate |
 
-**Tradeoff**: Dedicated sovereign clouds are priced by contract and usually carry a premium over standard regions, while per-request residency on the major APIs is now a published ~10% premium. Price residency per tenant and route only residency-bound traffic to pinned geos. Two newer wrinkles matter in regulated designs. Mistral's EU platform now serves Z.ai's GLM 5.3, so model provenance and hosting jurisdiction are separate questions. And frontier zero data retention now comes with monitoring options: Anthropic's Enterprise Frontier Safeguards (announced September 1, rolling out in phases later this fall) let customers opt in to keeping misuse-monitoring data in their own cloud account under customer-managed keys, with fully automated review, and OpenAI began previewing Private Safety Processing with select customers on August 19.
+**Tradeoff**: Dedicated sovereign clouds are priced by contract and usually carry a premium over standard regions, while per-request residency on the major APIs is now a published ~10% premium. Price residency per tenant and route only residency-bound traffic to pinned geos. Two newer wrinkles matter in regulated designs. Mistral's EU platform serves Z.ai's GLM-5.4, so model provenance and hosting jurisdiction are separate questions. And zero retention on the most capable models now comes with conditions: Anthropic's Enterprise Frontier Safeguards (beta since November 23, public preview on Bedrock) keeps encrypted safety data in your own bucket and makes your team, not Anthropic, review flagged cases, but it covers the Messages API only, is not HIPAA eligible, and is closed to organizations with a BAA. OpenAI's counterpart on Bedrock, Private Safety Processing, entered public preview December 1.
 
-### Cost Comparison at Scale (November 2026)
+<a id="cost-comparison-at-scale-november-2026"></a>
+### Cost Comparison at Scale (December 2026)
 
 Assume 1M requests/day, 1K input + 500 output tokens, Standard tier list prices, no caching:
 
 | Model | Input Cost/Day | Output Cost/Day | Total/Month |
 |-------|----------------|-----------------|-------------|
-| GPT-6 Astra | $10,000 | $25,000 | $1,050,000 |
-| Claude Opus 5.5 | $4,000 | $10,000 | $420,000 |
-| Gemini 4 Argon (from December 1) | $4,000 | $10,000 | $420,000 |
-| Meta Muse Wonder | $4,000 | $10,000 | $420,000 |
-| Gemini 3.1 Pro Preview | $2,000 | $6,000 | $240,000 |
-| Claude Sonnet 5.5 | $2,000 | $5,000 | $210,000 |
-| GPT-6 Sol / GPT-6.1 Sol | $2,000 | $5,000 | $210,000 |
-| Gemini 3.8 Flash (from January 1, 2027) | $1,500 | $3,750 | $157,500 |
+| GPT-6.3 Astra / GPT-6.2 Astra / Claude Fable 5.2 | $8,000 | $20,000 | $840,000 |
+| Claude Opus 5.5 / Gemini 4 Carbon / Meta Muse Wonder | $4,000 | $10,000 | $420,000 |
+| Gemini 4 Neon | $3,000 | $7,500 | $315,000 |
+| GPT-6.2 Sol / Claude Sonnet 5.5 / Kimi K3.1 Pro | $2,000 | $5,000 | $210,000 |
+| Gemini 4 Hydrogen; Gemini 3.8 Flash from January 1, 2027 | $1,500 | $3,750 | $157,500 |
 | Grok 4.7 | $2,000 | $3,000 | $150,000 |
+| Qwen4-Max | $1,500 | $2,250 | $112,500 |
 | GPT-6.1 Terra | $1,000 | $2,500 | $105,000 |
 | Muse Spark 1.3 | $1,250 | $2,125 | $101,250 |
 | Gemini 3.8 Flash (intro, through December 31) | $750 | $1,875 | $78,750 |
+| Amazon Ergo 1.0 | $1,000 | $1,500 | $75,000 |
 | DeepSeek V4.1-Flash (all at peak) | $300 | $600 | $27,000 |
 | GPT-6 Luna / Claude Haiku 5.5 | $100 | $250 | $10,500 |
+| Muse Ember 1.1 | $70 | $175 | $7,350 |
 
 How to read it:
-- **Cost per task beats cost per token.** Verbose models eat their price advantage (Muse Spark 1.3 at $0.55 vs $0.40 per task for 1.2; Step 5 Preview at about twice the median output tokens on AA's suite), and token-efficient ones narrow theirs (Astra uses about a third of GPT-5.6 Sol's tokens per coding task). Measure tokens per task on your workload before trusting this table.
-- **Caching reorders it.** With a cached system prompt, cache reads cost 0.1x on most models, 0.05x on Opus 5.5, Sonnet 5.5, GPT-6.1 Sol, and GPT-6.1 Terra, and 0.025x on Fable 5.1, so per-model break-even matters more than the headline rate. Gemini 4 Argon caches only implicitly, so its cached cost is whatever hit rate Google's cache gives you.
+- **Cost per task beats cost per token.** The first row is three models at the same list price, yet at max effort AA measured $26.54 per task for Fable 5.2, $6.13 for GPT-6.3 Astra, and $4.00 for GPT-6.2 Astra. Sonnet 5.5 and GPT-6.2 Sol share a row too, at $10.02 and $1.01. Measure tokens per task on your workload before trusting this table.
+- **Caching reorders it.** Cache reads cost 0.1x input on most older models, 0.05x on Opus 5.5, Sonnet 5.5, GPT-6.1 and later, and Gemini 4, and 0.025x on Fable 5.1 and 5.2. Gemini 4 caches only implicitly, so its cached cost is whatever hit rate Google's cache gives you, and from January 12, 2027 its cache writes cost 1.25x input by default.
 - **Prompt size reorders it too.** At 1K-token prompts Haiku 5.5 ties GPT-6 Luna; at 150K-token prompts it bills $0.50 / $2.50 on every token while Luna stays at $0.10 / $0.50 until 272K.
-- **Promotions expire.** Gemini 4 Argon doubles on December 1, Gemini 3.8 Flash on January 1, 2027, and OpenAI dates GPT-5.6 Sol's $4/$20 promotion to November 30, 2026, with no stated price after it.
-- **Self-hosting is priced in GPU-hours, not tokens.** The Silicon Data rental index on November 5 put an H100 at $2.97 and a B200 at $6.70 per GPU-hour (B200 up about 14% in four weeks), and Lambda's on-demand prices rise about 15% on November 16 (scheduled); see [Pricing and Costs](03-pricing-and-costs.md) for the break-even math.
+- **Promotions expire.** Gemini 4 Argon and GPT-5.6 Sol both returned to list price around December 1, Meta's contributor IDs went away December 16, and Gemini 3.8 Flash doubles on January 1, 2027.
+- **Self-hosting is priced in GPU-hours, not tokens, and those are rising.** The Silicon Data rental index on December 15 put an H100 at $3.20 and a B200 at $7.55 per GPU-hour, up from $2.97 and $6.70 on November 5, and Lambda's November 16 price increase took effect; see [Pricing and Costs](03-pricing-and-costs.md) for the break-even math.
 
 ---
 
 ## Capability Comparison
 
-### Benchmark Snapshot (November 2026)
+<a id="benchmark-snapshot-november-2026"></a>
+### Benchmark Snapshot (December 2026)
 
-| Model | AA Index (v5.0.1 where marked) | Terminal-Bench 4.0 | SWE-Bench Pro v2 private (of 272) | Notes |
-|-------|---------------|--------------------|-----------------------------------|-------|
-| **Gemini 4 Carbon** (not available to developers) | 60 (high, v5.0.1); 59 on v5.0 | - | - | Fairwind cyber defenders only; no model ID |
-| **Claude Opus 5.5** | 59 (max, v5.0.1); 58 on v5.0 (with fallback) | 64.85% max (leaderboard, first); 66.4% xhigh (Anthropic) | - | OSWorld 2.1 partial 81.8% (Anthropic) |
-| **GPT-6 Astra** | 57 (max, v5.0.1) | 58.18% max (leaderboard, tied third) | - | ARC-AGI-3 62.7% Standard vs 99.9% Provider Adapter (ARC Prize) |
-| **GPT-6.1 Sol** | 55 (max, v5.0.1) | 58.18% (leaderboard, tied third) | - | $2/$10 |
-| **Claude Sonnet 5.5** | 54 (max, with fallback); 41 at high | 61.82% max (leaderboard, second); 70.6% (Anthropic) | - | GDPval-AA v2.1 within 2 Elo of Opus 5.5 (Anthropic) |
-| **GPT-6.1 Terra** | 51 (max); 38 at medium | - | - | $1/$5 |
-| **Gemini 4 Argon** | 50 (high) | - | - | DeepSWE v1.1 77.9% (Google) |
-| **Claude Fable 5.1** | 50 (xhigh, with fallback); 49 at max | 57.88% max (leaderboard); 55.8% (Anthropic) | - | Cache reads 0.025x |
-| **Meta Muse Wonder Full** | 50 (max) | - | - | Muse Code subscription only; no API |
-| **Kimi K3.1 Pro** (open weights since November 4) | 46 (v5.0.1) | - | - | AA still labels it proprietary; custom MaaS-gated license |
-| **Meta Muse Wonder** | 43 (max) | - | - | $4/$20, Opus 5.5's list price |
-| **Claude Haiku 5.5** | 36 (max) | 39.2% (Anthropic) | - | 5x on the whole request above a 100K-token prompt |
-| **Grok 4.7** | 35 (high) | 37.58% xhigh (leaderboard) | - | $2/$6 |
-| **DeepSeek V4.1-Flash-1017** (open) | 33 (max, v5.0.1); 29 at high | - | - | MIT |
-| **GLM-5.3** (open) | 32 (max, v5.0.1); 23 at low | - | 211 (77.6%) | MIT plus MaaS review |
-| **Gemini 3.8 Flash** | 31 (high) | - | 211 (77.6%) | Intro price through December 31 |
-| **MiMo-V2.6-Pro** (open) | 30 (v5.0.1) | - | - | MIT; Ling-3.1-flash-1019 also 30 |
-| **GPT-6 Luna** | 28 (max) | - | - | $0.10/$0.50 |
-| **Kimi K3** (open) | - | - | 214 (78.7%) | Custom license |
-| **Claude Opus 5** | - | 53.94% xhigh (leaderboard) | 222 (81.6%) | 99.4% on the saturated public split |
-| **Inkling** (open) | 12 | - | 184 (67.6%) | Inkling-Small scores 13 |
+| Model (effort) | AA Index v5.0.2 | AA cost per task | Terminal-Bench 4.1 (leaderboard) | Notes |
+|-------|---------------|--------------------|--------------------|-------|
+| **Claude Fable 5.2** (max) | 65 | $26.54 | 65.76% | With fallback; 42 minutes per task |
+| **GPT-6.3 Astra** (max) | 64 | $6.13 | 68.18% | 57 at `medium` for $1.01 |
+| **Gemini 4 Neon** (xhigh) | 62 | $6.44 | 61.21% | $3/$15 |
+| **GPT-6.2 Astra** (max) | 62 | $4.00 | 62.12% | ARC-AGI-3 70.3% Standard, 100.0% Provider Adapter |
+| **Gemini 4 Carbon** (high) | 60 | $7.76 | 64.55% | Tops the Arena text board (November 22) |
+| **Claude Opus 5.5** (max) | 59 | $10.04 | 65.76% | With fallback |
+| **GPT-6.2 Sol** (max) | 57 | $1.01 | 61.52% | 52 at `medium` |
+| **Claude Sonnet 5.5** (max) | 55 | $10.02 | 63.94% | With fallback |
+| **Gemini 4 Hydrogen** (xhigh) | 54 | $3.16 | - | $1.50/$7.50 |
+| **GPT-6.1 Terra** (max) | 51 | $0.96 | 53.33% | 38 at `medium` |
+| **Meta Muse Wonder Full** (max) | 50 | - | - | Muse Code subscription only; no API |
+| **Kimi K3.1 Pro** (max, open) | 47 | $3.68 | 59.7% | MaaS-gated license |
+| **MiniMax-M4** (max) | 47 | $1.74 | - | Weights promised, not released |
+| **Meta Muse Wonder** (max) | 44 | $6.95 | - | $4/$20 |
+| **Qwen4-Max** (xhigh) | 43 | $3.27 | - | API only |
+| **Muse Ember 1.1** (max) | 41 | $0.077 | 47.27% | $0.07/$0.35 |
+| **DeepSeek V4.1-Flash-1214** (max, open) | 41 | $0.86 | - | MIT; build 1017 scored 38.48% on Terminal-Bench |
+| **Amazon Ergo 1.0** (fixed, open) | 38 | $1.67 | 33.94% | MaaS-gated license |
+| **Muse Spark 1.3** (max) | 37 | $2.39 | - | $1.25/$4.25 |
+| **Grok 4.7** (xhigh) | 35 | $12.43 | - | $2/$6 |
+| **GLM-5.3** (max, open) | 32 | - | 41.21% | MIT plus MaaS review |
+| **Gemini 3.8 Flash** (high) | 31 | $3.02 | - | Intro price through December 31 |
+| **GPT-6 Luna** (max) | 28 | $0.20 | 15.15% | $0.10/$0.50 |
+| **Claude Haiku 5.5** (max) | - | - | 40% | 36 on the older v5.0, which does not compare |
 
-*Sources: Artificial Analysis Intelligence Index v5.0 (announced October 27; Carbon added October 28) and v5.0.1 (November 3, which regraded every model on CritPt v2; unmarked AA figures are v5.0), the tbench.ai Terminal-Bench 4.0 leaderboard (entries added October 6), Scale's SWE-Bench Pro v2 (September 22), ARC Prize (September 3). Vendor figures are labeled with the vendor's name.* Rules for reading any table like this:
-- **Index versions do not mix.** Label every AA number with its version: v5.0.1 (November 3) moved Carbon from 59 to 60, Opus 5.5 from 58 to 59, and DeepSeek V4.1 Flash 1017 from 32 to 33. AA v5.0 has four equally weighted categories (Knowledge Work, Coding, Science, General) with about 60% of its questions on private or held-out sets, and its scores are not comparable with v4.x. Any v4.3 or v4.3.2 figure you find elsewhere, and the pre-September launch figures (Kimi K3 57.1, Grok 4.6 61), cannot sit in the same column.
-- **Effort moves the score as much as the model does.** Sonnet 5.5 is 54 at max and 41 at high; GPT-6.1 Terra is 51 at max and 38 at its default `medium`. Compare at the effort you will serve.
-- **The top entry may be unavailable.** Carbon leads v5.0.1 but has no model ID, and Muse Wonder Full is sold only inside a subscription product; compare against the best model you can actually call.
+*Sources: Artificial Analysis Intelligence Index v5.0.2 and the tbench.ai Terminal-Bench 4.1 leaderboard, both read December 16, 2026.* On Scale's SWE-Bench Pro v2 private set (September 22, 272 tasks), which predates most of these models, Claude Opus 5 leads at 222, with Kimi K3 at 214 and GLM-5.3 and Gemini 3.8 Flash at 211. Rules for reading any table like this:
+- **Index versions do not mix.** Label every AA number with its version. v5.0 (October 27), v5.0.1 (November 3), and v5.0.2 (November) each moved scores, and none compares with v4.x. The same goes for Terminal-Bench 4.0 and 4.1.
+- **Effort moves the score as much as the model does.** GPT-6.3 Astra runs from 43 at `low` to 64 at `max`. Compare at the effort you will serve.
+- **The top score is rarely the right default.** Fable 5.2's one-point lead over GPT-6.3 Astra costs more than four times as much per task, and the top Terminal-Bench row (GitHub's Copilot Fusion, 71.21%) is a routing product you cannot call as a model.
 - **"With fallback" means a routed system.** Claude scores include safeguard fallbacks to Opus 4.8 or Opus 5 when a classifier intervened; pin fallback state the way you pin harness and effort.
-- **Name the effort and the runner.** Astra is 58.18% at max on the leaderboard but 57.9% at high in OpenAI's figure; Fable 5.1 is 57.88% on the leaderboard but 55.8% in Anthropic's own run. The runner can even flip the order: Anthropic's runs put Sonnet 5.5 ahead of Opus 5.5 (70.6% vs 66.4%), and the leaderboard puts it behind (61.82% vs 64.85%).
+- **Name the runner, not only the harness.** Amazon Ergo scores 49% in AA's Terminal-Bench 4.1 run and 33.94% on the tbench.ai board, both with mini-swe-agent.
 - **Saturated sets stop discriminating.** SWE-bench Verified, the public SWE-Bench Pro split, and GPQA Diamond no longer separate frontier models; use private or held-out sets. See [Benchmarks and Leaderboards](../14-evaluation-and-observability/03-benchmarks-and-leaderboards.md).
 
-### Task-Specific Recommendations (November 2026)
+<a id="task-specific-recommendations-november-2026"></a>
+### Task-Specific Recommendations (December 2026)
 
 | Task | Recommended Models | Why |
 |------|--------------------|-----|
-| **Autonomous Coding Agent** | Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.1 Sol; GPT-6.1 Terra for cheaper fleets | The two Claude models lead the Terminal-Bench 4.0 leaderboard (64.85% and 61.82%) and Anthropic's own runs, at $2-$4 input; defaults in Claude Code and Codex; Terra at half the price if it holds up at your serving effort |
-| **Complex Reasoning** | Claude Fable 5.1, GPT-6 Astra (xhigh/max), Claude Opus 5.5 at high effort | Ceiling models; Opus 5.5 first, escalate when evals fall short |
-| **Agentic Computer Use** | Claude Opus 5.5 / Sonnet 5.5 with `computer_toolset_20260801`, GPT-6 Astra, Gemini 3.8 Flash | OSWorld 2.1 partial 81.8% / 80.1% (Anthropic) and 72.6% for Astra on OpenAI's offline set (OpenAI); Gemini's recommended computer-use model, with the Computer Use tool GA since October 30. Claude Haiku 5.5 scores 72.4% partial on Anthropic's offline subset, but its 24.4% GUI prompt-injection success rate argues for tight isolation |
-| **High-Volume API** | GPT-6 Luna, Claude Haiku 5.5 (prompts under 100K), Gemini 3.8 Flash, DeepSeek V4.1-Flash (off-peak) | Lowest cost per token in class; budget Gemini on its 2027 price and keep Haiku 5.5 under its cliff |
-| **Long Context RAG** | Claude Sonnet 5.5 / Opus 5.5 (flat to 1M), Gemini 3.8 Flash | No long-context surcharge on Claude except Haiku 5.5, which bills 5x above 100K; keep OpenAI prompts under 272K or price the cliff |
+| **Autonomous Coding Agent** | GPT-6.2 Sol (cost-aware), Claude Opus 5.5 (Claude stack), GPT-6.3 Astra (ceiling) | Terminal-Bench 4.1: 61.52% for $349, 65.76% for $4,719, 68.18% for $1,653. Set effort explicitly |
+| **Complex Reasoning** | GPT-6.3 Astra, then Claude Fable 5.2 | One AA point apart at under a quarter of the cost; Fable leads HLE-Diamond |
+| **Agentic Computer Use** | Claude Opus 5.5 / Fable 5.2 with `computer_toolset_20260801`, Gemini 4 Hydrogen or Neon | OSWorld 2.1 offline partial 87.2% and 89.3% (Anthropic). Claude Haiku 5.5 is cheap enough to tempt you, but its 24.4% GUI prompt-injection success rate argues for tight isolation |
+| **High-Volume API** | GPT-6 Luna, Claude Haiku 5.5 (prompts under 100K) | $0.10 / $0.50; Luna has no 100K cliff |
+| **Cheap Agent Loop** | Muse Ember 1.1 (trial) | AA 41 at $0.077 per task; new, so check rate limits and data terms |
+| **Typed Decisions** | A [decision model](05-decision-models-and-decision-apis.md), tested on your labels | Input-only billing and a probability you can threshold |
+| **Google-Stack Work** | Gemini 4 Hydrogen; Neon for hard interactive work | Hydrogen beats 3.8 Flash by 23 AA points at the same list price from January 1 |
+| **Long Context RAG** | Claude Opus 5.5 / Sonnet 5.5 (flat to 1M), Gemini 4 Hydrogen | No long-context surcharge on either line except Haiku 5.5 above 100K; keep OpenAI prompts under 272K or price the cliff |
 | **Ultra-Long Context** | Llama 4 Scout (10M) | Industry-leading 10M context; open weights |
-| **Multimodal Real-time** | GPT-Live-1, Gemini 3.8 Live | Full-duplex voice with delegated reasoning, or native audio with async tools |
-| **Private Production** | GLM-5.3-Flash, Qwen3.8-27B, MiMo-V2.6-Flash, IBM Granite 4.2 | Permissive licenses; single-node to single-GPU footprints |
-| **Open-source Coding** | Kimi K3.1 Pro, GLM-5.3, MiMo-V2.6-Pro, Kimi K3 (check the license) | Top open scores on AA and SWE-Bench Pro v2 private; K3.1 Pro weights since November 4 |
-| **Gated Cyber or Bio Work** | Claude Mythos 5.1, GPT-5.6-Cyber, Gemini 3.8 Flash Cyber, Gemini 4 Carbon (when access opens), GPT-6 Rosalind and GPT-Rosalind | Capability-tiered access programs with identity verification |
-| **Creative/Chat** | GPT-6 Sol, Claude Sonnet 5.5 | Strong conversation quality and instruction following at $2/$10 |
+| **Multimodal Real-time** | `gpt-live-1.1`, `gemini-4-live` | Full-duplex voice with delegated reasoning, or native audio with async tools |
+| **Audio and Video Analysis** | Gemini 4 or GPT-6.3 Astra | No longer Google-only: Astra takes audio and inspects video natively, on OpenAI's own API only, 20 minutes per recording |
+| **Private Production** | Qwen4-35B-A3B, GLM-5.3-Flash, Inkling 2 Small, MiMo-V2.6-Flash | Permissive licenses; single-GPU to single-node footprints |
+| **Open-source Coding** | Kimi K3.1 Pro, DeepSeek V4.1-Flash-1214, GLM-5.3 (check the license) | Top open AA scores; only DeepSeek's carries no conditions |
+| **Gated Cyber or Bio Work** | Claude Mythos 5.2, GPT-5.6-Cyber, GPT-6-Cyber, Gemini 3.8 Flash Cyber, GPT-6 Rosalind and GPT-Rosalind | Capability-tiered access programs with identity verification |
+| **Creative/Chat** | GPT-6.2 Sol, Claude Sonnet 5.5 | Strong conversation quality and instruction following at $2/$10 |
 
 ---
 
@@ -1287,45 +1485,45 @@ I evaluate across these dimensions:
 ```
 Monthly cost = requests/day × 30 × (input_tokens × input_rate + output_tokens × output_rate)
 ```
-Always calculate for the top 2-3 candidates, at the price that applies next quarter (Gemini 4 Argon doubles on December 1, Gemini 3.8 Flash on January 1, 2027), with your measured cache hit rate, prompt-size distribution, and tokens per task.
+Always calculate for the top 2-3 candidates, at the price that applies next quarter (Gemini 3.8 Flash doubles on January 1, 2027; Gemini 4 cache writes start billing January 12), with your measured cache hit rate, prompt-size distribution, and tokens per task.
 
 **3. Latency requirements:**
-- Tight TTFT budgets: GPT-6 Luna, Claude Haiku 5.5 at low effort, Gemini 3.8 Flash at low thinking; measure TTFT yourself
-- If quality is paramount: accept multi-second latency with Claude Opus 5.5 or GPT-6.1 Sol, or buy speed with Opus 5.5 fast mode or OpenAI Fast
+- Tight TTFT budgets: GPT-6 Luna, Claude Haiku 5.5 at low effort, GPT-6.1 Terra at `none`; measure TTFT yourself
+- If quality is paramount: accept multi-second latency with Claude Opus 5.5 or GPT-6.2 Sol, or buy speed with Opus 5.5 fast mode or OpenAI Fast
 
 **4. Operational requirements:**
-- Self-hosting: GLM-5.3-Flash, Qwen3.8-27B, or Llama 4 Scout/Maverick, after a license check
+- Self-hosting: Qwen4-35B-A3B, GLM-5.3-Flash, or DeepSeek V4.1-Flash, after a license check
 - Compliance / data residency: ZDR-eligible models, residency-pinned endpoints (~10% premium), or self-hosted
 
 **5. Practical selection:**
-- Start with Claude Sonnet 5.5 or GPT-6 Sol for prototyping
-- A/B test GPT-6 Luna, Claude Haiku 5.5, or Gemini 3.8 Flash for the 80% of easy queries (cost)
+- Start with GPT-6.2 Sol, Claude Sonnet 5.5 at reduced effort, or Gemini 4 Hydrogen for prototyping
+- A/B test GPT-6 Luna or Claude Haiku 5.5 for the 80% of easy queries (cost)
 - Keep Opus 5.5 on hard queries via semantic routing, and keep prompts under 272K on OpenAI models and under 100K on Haiku 5.5 (retrieved context counts, cached or not)
 
 ### Q: Explain the tradeoffs between proprietary and open source models.
 
 **Strong answer:**
-| Factor | Proprietary (OpenAI, Anthropic, Google) | Open Weights (GLM, Qwen, DeepSeek, MiMo) |
+| Factor | Proprietary (OpenAI, Anthropic, Google) | Open Weights (Kimi, DeepSeek, Qwen, GLM) |
 |--------|----------------------------------------|------------------------------------------|
-| Quality | Higher at the top end | 13 to 26 points behind on AA v5.0.1 (46 or 33 vs 59), depending on whether Kimi K3.1 Pro counts as open |
+| Quality | Higher at the top end | 18 points behind on AA v5.0.2 (47 vs 65), or 24 for the best MIT model (41) |
 | Cost | Per-token pricing; $0.10/$0.50 at the low end | Compute + ops; cheap only at high utilization |
 | Control | Limited | Full |
 | Privacy | Data goes to provider (ZDR available on many models) | Stays on-prem |
 | Updates | Automatic, sometimes under the same model ID | Manual; you pin the weights |
-| Customization | Limited fine-tuning (OpenAI stops new fine-tuning jobs January 6, 2027, and GPT-4o and GPT-4.1 fine-tunes shut down January 14, 2027) | Full fine-tuning |
+| Customization | Limited fine-tuning (OpenAI closed self-serve fine-tuning on December 15, 2026, and GPT-4o and GPT-4.1 fine-tunes shut down January 14, 2027) | Full fine-tuning |
 | License | Terms of service | Ranges from MIT/Apache to MaaS-gated custom licenses |
 | Ops overhead | None | Significant |
 
-**Key insight (November 2026):** The gap is real, its size depends on the classification rule, and the license is the other big variable. On AA v5.0.1 the best model AA labels open (DeepSeek V4.1-Flash-1017, 33) trails the best closed model you can call (Claude Opus 5.5, 59) by 26 points; Kimi K3.1 Pro, whose weights shipped November 4 but which AA still labels proprietary, narrows that to 13 (46). Always state the index version and the rule. The best US open model (Muse Spark Open, 25) trails DeepSeek by 8. Meanwhile GPT-6 Luna and Claude Haiku 5.5 at $0.10 / $0.50 undercut most hosted open models, so "open is cheaper" only holds at high utilization on your own GPUs. Choose open weights for control, residency, and fine-tuning, and read the license first: Mistral Large 4 gates every MaaS business, and Kimi K3 and K3.1 Pro, Muse Spark Open, Step 5 Preview, MiniMax-M3.1-Flash, Qwen Community 1.0, Mistral Medium 3.5, and GLM-5.3 all gate some commercial uses.
+**Key insight (December 2026):** The gap is real, and cost no longer argues for open weights by default. On AA v5.0.2 Kimi K3.1 Pro (47) trails Claude Fable 5.2 by 18 points and Opus 5.5 by 12; in early November, on v5.0.1, the top gap was 13. Per task, GPT-6.2 Sol costs about the same as DeepSeek V4.1-Flash-1214 ($1.01 vs $0.86) and scores 16 points higher, while Meta's closed Muse Ember 1.1 matches DeepSeek's 41 for a tenth of the money. So choose open weights for control, residency, fine-tuning, and a model that cannot be rerouted or retired under you, which matters more after OpenAI closed self-serve tuning. Read the license first: Mistral Large 4 and Qwen Community 1.0 gate every MaaS business, and Kimi K3 and K3.1 Pro, Amazon Ergo, Muse Spark Open, Hy4, Step 5 Preview, MiniMax-M3.1-Flash, Mistral Medium 3.5, and GLM-5.3 all gate some commercial uses.
 
 ### Q: How do reasoning controls differ between GPT-6 and the Claude 5.5 generation, and what breaks when you route between them?
 
 **Strong answer:**
 Both vendors expose reasoning as an effort dial rather than a toggle, but the contracts differ:
 
-- **OpenAI GPT-6 family**: effort `low` to `max` (GPT-6.1 Sol defaults to `medium`; Astra has no `none`, while GPT-6.1 Terra runs from `none` to `max`). Reasoning tokens are billed but not returned. "Pro" is `reasoning.mode: "pro"` on the GPT-5.6 and GPT-6 families rather than a separate model (GPT-5.4 Pro and GPT-5.5 Pro remain at $30/$180). Astra drops `temperature`, `top_p`, and logprobs, and its tool calling requires the Responses API.
-- **Claude Opus 5.5 / Sonnet 5.5 / Fable 5.1**: adaptive thinking is always on (Sonnet 5.5's floor is `between_tools`; `disabled` returns a 400). Default effort differs by model: Opus 5.5 `medium`, Sonnet 5.5 and Fable 5.1 `high` on the API. Thinking, including the text between tool calls, arrives in `thinking` content blocks that are empty at the default `display: "omitted"` (the `display: "updates"` beta returns the text). Blocks are bound to the producing model and conversation. Under API version `2026-10-21` any `temperature`, `top_p`, or `top_k` returns a 400 on every Claude model.
-- **What breaks in a router**: replaying a Claude conversation to another model silently drops its reasoning blocks; editing anything before a thinking block (system prompt, tools, earlier turns, even the image bytes behind a URL) returns a 400 for accounts created on or after August 31, 2026; forced `tool_choice` returns a 400 on Opus 5.5, Sonnet 5.5, and Fable/Mythos 5.1, while Haiku 5.5 accepts it but skips thinking on that turn; and an unpinned Opus 5 to 5.5 upgrade quietly moves effort from `high` to `medium`.
+- **OpenAI GPT-6 family**: effort `low` to `max`. GPT-6.2 and 6.3 have no `none` and no `temperature`, `top_p`, or logprobs; GPT-6.1 Terra still runs from `none` to `max`. Reasoning tokens are billed but not returned. "Pro" is a mode (`reasoning.mode: "pro"`) on models such as GPT-6.2 Sol, not on GPT-6.3 Astra. Tool calling on GPT-6.2 requires the Responses API.
+- **Claude Opus 5.5 / Sonnet 5.5 / Fable 5.2**: adaptive thinking is always on (Sonnet 5.5's floor is `between_tools`; `disabled` returns a 400). Default effort differs by model: Opus 5.5 `medium`, Sonnet 5.5 and Fable 5.2 `high` on the API. Thinking, including the text between tool calls, arrives in `thinking` content blocks that are empty at the default `display: "omitted"` (the `display: "updates"` beta returns the text). Blocks are bound to the producing model and conversation. Under API version `2026-10-21` any `temperature`, `top_p`, or `top_k` returns a 400 on every Claude model.
+- **What breaks in a router**: both vendors now punish edited history, in different ways. Claude fails loudly: changing anything before a thinking block returns a 400, on every account for Fable 5.2 and on newer accounts for earlier models. OpenAI degrades quietly: GPT-6.2 and later drop the affected reasoning items, and you find out only by reading `input_transformations`. Replaying a Claude conversation to another model silently drops its reasoning blocks, and forced `tool_choice` returns a 400 on Opus 5.5, Sonnet 5.5, and Fable 5.2, while Haiku 5.5 accepts it but skips thinking on that turn. An OpenAI-style top-level `instructions` field is also billed uncached on GPT-6.2 and later.
 
 **Production choice**: Pin effort per route, keep conversation history append-only, use `auto` tool choice with strict schemas, and rerun evals at the effort you will actually serve. Log `stop_reason`, effort, and the served model on every call; visible reasoning is no longer something you can count on from either vendor.
 
@@ -1334,30 +1532,32 @@ Both vendors expose reasoning as an effort dial rather than a toggle, but the co
 **Strong answer:**
 I screen in this order, because the first gate eliminates more candidates than benchmarks do:
 
-1. **License triggers**: a hosted coding assistant is exactly what gated licenses target. Mistral Large 4 and Qwen3.8-Flash-Next (Qwen Community 1.0) need a separate license from day one, Muse Spark Open and Step 5 Preview need a separate agreement for MaaS once revenue passes US$20M, Kimi K3 and K3.1 Pro need a separate agreement if the company runs a MaaS business and its total revenue (with affiliates) passes US$20M over 12 months (K3.1 Pro's license defines MaaS as giving third parties meaningful control over inference or fine-tuning, so a coding assistant whose model is embedded in its own features and harness may fall outside it; have counsel read the definition), MiniMax-M3.1-Flash needs at least a one-time notice for any commercial use and written authorization above US$20M yearly revenue, Mistral Medium 3.5 withdraws all rights above US$20M monthly revenue, and GLM-5.3's security review only bites above US$10B. MiMo-V2.6, GLM-5.3-Flash, DeepSeek V4.1-Flash, Ling-3.1-flash, Beam 1.0, Tencent Hy4 preview (preview checkpoint only), and Qwen3.8-27B are MIT or Apache.
-2. **Quality on like-for-like scales and on my tasks**: AA v5.0.1 (Kimi K3.1 Pro 46, DeepSeek V4.1-Flash-1017 33, GLM-5.3 32, MiMo-V2.6-Pro and Ling-3.1-flash-1019 30; GLM-5.3-Flash 28 on v5.0), at the effort I will serve, and SWE-Bench Pro v2 private (GLM-5.3 211/272, Kimi K3 214/272), then my own eval on real repositories.
+1. **License triggers**: a hosted coding assistant is exactly what gated licenses target. Mistral Large 4 and Qwen3.8-Flash-Next (Qwen Community 1.0) need a separate license from day one. Kimi K3 and K3.1 Pro, Amazon Ergo, Muse Spark Open, and Step 5 Preview need a separate agreement once a MaaS business passes US$20M in revenue, usually counted with affiliates, and Tencent Hy4 above US$50M. K3.1 Pro's license defines MaaS as giving third parties meaningful control over inference or fine-tuning, so a coding assistant whose model is embedded in its own features may fall outside it; have counsel read the definition. MiniMax-M3.1-Flash needs at least a one-time notice for any commercial use, Mistral Medium 3.5 withdraws all rights above US$20M monthly revenue, and GLM-5.3's security review only bites above US$10B. DeepSeek V4.1-Flash, Ling 3.2 Flash, Inkling 2 Small, MiMo-V2.6, GLM-5.3-Flash, and Qwen4-35B-A3B are MIT or Apache. MiniMax-M4 and GLM-5.4 have no license to read yet, so they are out.
+2. **Quality on like-for-like scales and on my tasks**: AA v5.0.2 (Kimi K3.1 Pro 47, DeepSeek V4.1-Flash-1214 41, Ling 3.2 Flash 33, GLM-5.3 32, Inkling 2 Small 31) and Terminal-Bench 4.1 (K3.1 Pro 59.7%, GLM-5.3 41.21%), at the effort I will serve, then my own eval on real repositories.
 3. **Serving cost by architecture**: KV bytes per token differ by orders of magnitude across these models, DeepSeek V4.1-Flash activates 8B parameters at prefill but 16B at decode, and several checkpoints ship their own speculative-decoding heads. Size from the model card, not a generic formula.
-4. **Supply chain**: mirror the exact weights and LICENSE files, watch for API-only refreshes that leave the open checkpoint behind (Qwen3.8-Max-0902), and treat post-trained derivatives as inheriting their base license.
-5. **The closed baseline**: compare total cost against GPT-6 Luna, Claude Haiku 5.5 (under 100K-token prompts), GPT-6.1 Terra, or Gemini 3.8 Flash. If my utilization is low, the hosted closed model often wins on cost.
+4. **Supply chain**: mirror the exact weights and LICENSE files, pin dated builds (`deepseek-flash` changed twice in two months), watch for API-only refreshes that leave the open checkpoint behind (Qwen3.8-Max-0902), and treat post-trained derivatives as inheriting their base license.
+5. **The closed baseline**: compare total cost per task against GPT-6.2 Sol and Muse Ember 1.1. If my utilization is low, the hosted closed model usually wins on cost, and I should say so before anyone buys GPUs.
 
 ### Q: A vendor says its new model beats your current one by 10 points. What do you check before switching?
 
 **Strong answer:**
-Six things. Some move a number by a point or two; the harness and index-version effects alone have moved headline numbers by tens of points this year:
-- **Runner**: vendor run or public leaderboard? On Terminal-Bench 4.0, Anthropic's runs put Sonnet 5.5 ahead of Opus 5.5 (70.6% vs 66.4%), while the tbench.ai leaderboard puts it behind (61.82% vs 64.85%).
-- **Effort**: Sonnet 5.5 is 54 at max and 41 at high on AA v5.0, a 13-point swing from one setting, and GPT-6.1 Terra is 51 at max but 38 at its default `medium`; compare at the effort you will pay for.
-- **Harness**: Astra scores 62.7% on ARC-AGI-3 with ARC Prize's Standard harness and 99.9% with ARC Prize's Provider Adapter harness (which uses OpenAI's own context-management features), same model and test set.
+Six things. Some move a number by a point or two; effort, runner, and index version have each moved headline numbers by 10 points or more this year:
+- **Runner**: vendor run or public leaderboard? Amazon Ergo scores 49% on Terminal-Bench 4.1 in Artificial Analysis's run and 33.94% on the tbench.ai board, with the same named harness.
+- **Effort**: GPT-6.3 Astra is 64 at `max` and 57 at `medium` on AA v5.0.2, and the cheaper setting costs a sixth as much per task; compare at the effort you will pay for.
+- **Harness**: mature coding harnesses barely change success (a 2026 study, arXiv 2612.05657, found a 1.8-point standard deviation across Claude Code, Codex, and Pi) but move cost about 1.5x. State-preserving adapters are a different matter: GPT-6.2 Sol goes from 54.9% to 98.2% on ARC-AGI-3 with ARC Prize's Provider Adapter.
 - **Fallback state**: Claude scores "with fallback" belong to a router plus several models.
-- **Index version and saturation**: Artificial Analysis re-baselined twice in two months (v4.3 in September, v5.0 in October) and then regraded every model in v5.0.1 (November 3), and each time scores moved, so a "10-point gain" across versions means nothing. Opus 5 scores 99.4% on the public SWE-Bench Pro split but 81.6% on the private one.
-- **Cost per task**: tokens per task differ by about 3x between models of similar quality.
+- **Index version and saturation**: Artificial Analysis shipped v4.3, v5.0, v5.0.1, and v5.0.2 between September and November, so a "10-point gain" across versions means nothing. Opus 5 scores 99.4% on the public SWE-Bench Pro split but 81.6% on the private one.
+- **Cost per task**: at the same $2/$10 list price, Sonnet 5.5 and GPT-6.2 Sol differ by about 10x per AA task at max effort.
 
-Then I run my own eval at the serving effort, on held-out tasks, with fallback state pinned, and I rerun it after vendor-side changes (GPT-6 Sol's September 25 image fix changed results under the same ID).
+Then I run my own eval at the serving effort, on held-out tasks, with fallback state pinned, and I rerun it after vendor-side changes, because providers swap builds and reroute IDs under unchanged code.
 
 ---
 
 ## Release History (2026)
 
-Earlier monthly headlines, kept for context. Each describes the landscape as it stood at the time; the sections above describe it as of November 6, 2026.
+Earlier monthly headlines, kept for context. Each describes the landscape as it stood at the time; the sections above describe it as of December 16, 2026.
+
+**November 2026 (October 1 to November 6).** Most of the new risk sat in billing rules rather than benchmarks. **Anthropic** shipped **Claude Haiku 5.5** (October 7, $0.10/$0.50 with a 5x price on requests above 100K prompt tokens), cut Sonnet 5.5 cache reads to $0.10, and shipped API version `2026-10-21`, which rejects sampling parameters on every model. **OpenAI** shipped **GPT-6.1 Terra** (October 26, $1/$5), the gated **GPT-6 Rosalind** (October 30) and **GPT-6-Cyber** (November 5, $20/$100), 12-hour prompt caching, and the **Decisions API** (GA October 22). **Google** made **Gemini 4 Argon** GA (October 13), announced **Gemini 4 Carbon** for a subset of cyber defenders (October 28), and rerouted `gemini-3.7-flash` and `gemini-3.5-flash` to newer models under the same IDs (October 8). **Meta** shipped the closed **Muse Wonder** (October 12) and **Muse Spark Open** weights (October 15). On open weights, **Mistral Large 4** (October 29) gated every MaaS business, and **Kimi K3.1 Pro** published its weights on November 4. Artificial Analysis re-baselined to v5.0 (October 27) and v5.0.1 (November 3), with Claude Opus 5.5 the best model developers could call.
 
 **October 2026 (mid-August to October 1).** Anthropic, OpenAI, Google, SpaceXAI, and Meta all shipped new models in September, and the story was price as much as capability. **Anthropic** shipped **Claude Fable 5.1 and Mythos 5.1** (September 1, same $10/$50 with cache reads cut to 0.025x), **Claude Opus 5.5** (September 22, the first Opus price cut since Opus 4.5, to $4/$20, which Anthropic made its "start here" default), and **Claude Sonnet 5.5** (September 28, $2/$10). **OpenAI** shipped **GPT-6 Astra** (September 3, $10/$50, a Daybreak-first staged rollout and the first OpenAI model rated Critical for cybersecurity), **GPT-6 Sol and Luna** (September 22, $2/$10 and $0.10/$0.50, about half the GPT-5.6 prices they replaced, with no Terra tier until GPT-6.1 Terra on October 26), and **GPT-6.1 Sol** (September 29, same $2/$10 with 0.05x cache reads). **Google** shipped **Gemini 3.8 Flash** (September 2, its third Flash in six weeks, half price until January 1, 2027) plus a Fairwind-gated **3.8 Flash Cyber**, then on September 30 **announced Gemini 4 Argon**, rolling out to cyber defenders first (GA followed on October 13). **SpaceXAI** shipped **Grok 4.7** (September 21) on a new, larger base at an unchanged $2/$6, and **Meta** shipped **Muse Spark 1.3** (September 2). The practical consequences: the mid tier converged on **$2/$10** (Sonnet 5.5, GPT-6 Sol, GPT-6.1 Sol), cache-read multipliers began to differ by model (0.1x, 0.05x, 0.025x), OpenAI billed the whole request at long-context rates above 272K input, and the September Claude models rejected forced `tool_choice` and bound thinking blocks to the producing model and conversation, which broke naive routers. Benchmarks reset too: Artificial Analysis re-baselined its Intelligence Index (v4.3, September 7, itself replaced by v5.0 on October 27), Terminal-Bench 4.0 replaced 3.0, the public SWE-Bench Pro split saturated, and Claude scores began carrying a "with fallback" label. On open weights, **Z.ai shipped GLM-5.3's weights on schedule** (August 28) under an MIT-plus license, **Xiaomi's MiMo-V2.6-Pro** (September 21, MIT) took the top open-weight spot, **DeepSeek V4.1-Flash** (September 10, MIT) cut Flash prices less than a month after the August 16 increase, and Qwen's new Community License required a separate license for any MaaS or coding/office-assistant business. Retirements: the Assistants API shut down August 26, `gpt-5.4-cyber` was shut down October 1 on 20 days' notice, the original `gpt-4o-2024-05-13`, `o1`, `o3-mini`, and `o4-mini` snapshots were scheduled to leave the OpenAI API October 23 (they did), and Claude Sonnet 4.5 was deprecated for November 30.
 
@@ -1387,9 +1587,13 @@ Earlier monthly headlines, kept for context. Each describes the landscape as it 
 - Mistral AI: https://docs.mistral.ai/models/
 - Anthropic API version 2026-10-21 migration: https://platform.claude.com/docs/en/api/migration-2026-10-21
 - Artificial Analysis leaderboards and Intelligence Index methodology: https://artificialanalysis.ai/leaderboards/models and https://artificialanalysis.ai/methodology/intelligence-benchmarking
-- Terminal-Bench 4.0: https://www.tbench.ai/news/terminal-bench-4-0 and leaderboard https://www.tbench.ai/leaderboard/terminal-bench/4.0
+- Terminal-Bench 4.1: https://www.tbench.ai/news/terminal-bench-4-1 and leaderboard https://www.tbench.ai/leaderboard/terminal-bench/4.1
+- OpenAI GPT-6.3 Astra: https://openai.com/index/introducing-gpt-6-3-astra
+- Claude Fable and Mythos 5.2: https://www.anthropic.com/claude-fable-and-mythos-5-2
+- Gemini 4 Carbon: https://ai.google.dev/gemini-api/docs/whats-new-gemini-4-carbon
+- Amazon Ergo on Bedrock: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
 - Scale SWE-Bench Pro v2: https://labs.scale.com/blog/swe-bench-pro-v2
-- ARC Prize on GPT-6 Astra: https://arcprize.org/blog/astra
+- ARC Prize leaderboard: https://arcprize.org/leaderboard
 - Arena (formerly LMArena): https://arena.ai/
 
 ---

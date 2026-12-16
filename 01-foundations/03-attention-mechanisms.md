@@ -271,7 +271,7 @@ attention = (Q @ (K.T @ V))  # Associativity trick
 
 ### Hybrid and Sparse Attention in 2026 Open Models
 
-The variants above stopped being research. The five flagship open releases below, all from late August to September 2026, ship non-standard attention or KV schemes per their model cards. Not every release does: IBM's Granite 4.2 (August 25) is a plain GQA dense transformer.
+The variants above stopped being research. The six open releases below, from late August to December 2026, ship non-standard attention or KV schemes per their model cards. Not every release does: IBM's Granite 4.2 (August 25) is a plain GQA dense transformer.
 
 | Model (release) | Attention scheme | KV consequence |
 |-----------------|------------------|----------------|
@@ -280,11 +280,12 @@ The variants above stopped being research. The five flagship open releases below
 | Tencent Hy4 preview (Aug 28) | Gated DeepSeek Sparse Attention with IndexCache, over an MLA latent cache | Cache stores a 512-dim latent plus a 64-dim RoPE key per token per layer; each query reads only its top 2,048 selected keys |
 | DeepSeek V4.1-Flash (Sep 10) | Causal encoder-decoder (decoder global KV projected from encoder states), Compressed Sparse Attention 2, FP4 main KV | 890 bytes of global KV per token; DeepSeek says ~4x less than V4-Flash and ~437x less than DeepSeek-V1 |
 | MiMo-V2.6-Pro (Sep 21) | 60 sliding-window layers (128-token window) plus 10 global layers | Only 10 of 70 layers grow with context |
+| Qwen4-35B-A3B (Dec 3) | 10 repeats of 3 Gated DeltaNet layers plus 1 Qwen Sparse Attention layer | Only 10 of 40 layers keep a growing KV cache |
 
-All five support a 1M-token context (Qwen3.8-Flash-Next through YaRN from 262K native).
+All six support a 1M-token context (Qwen3.8-Flash-Next through YaRN from 262K native; Qwen4-35B-A3B natively).
 
 **What this changes for system design:**
-- **KV sizing is per-architecture.** `2 x layers x kv_heads x head_dim x bytes` is right for Llama-style GQA (320 KiB per token for a 70B) but does not describe these models: DeepSeek V4.1-Flash reports 890 bytes of global KV per token, roughly 370x less than that Llama figure. The 890 bytes cover only the global cache: the model card also describes sliding-window KV, which is capped at the window length rather than growing with context, so the ratio describes long-context growth, not total cache memory on a short request. Compare per-token KV bytes from configs and model cards, not parameter counts, and check which parts of the cache a published figure includes.
+- **KV sizing is per-architecture.** `2 x layers x kv_heads x head_dim x bytes` is right for Llama-style GQA (320 KiB per token for a 70B) but does not describe these models: DeepSeek V4.1-Flash reports 890 bytes of global KV per token, roughly 370x less than that Llama figure. The 890 bytes cover only the global cache: the model card also describes sliding-window KV, which is capped at the window length rather than growing with context, so the ratio describes long-context growth, not total cache memory on a short request. Compare per-token KV bytes from configs and model cards, not parameter counts, and check which parts of the cache a published figure includes. The trend is steep: Epoch AI (December 10, 2026) found that across 79 large open-weight models, context tokens stored per GB of memory per layer rose 2.3x a year since July 2023. At FP8 its examples are 2,048 bytes per token per layer for Llama 3.1 70B, 576 for DeepSeek V3 and about 82 for DeepSeek V4 Pro (multiply by layer count).
 - **Sparse attention reads less; it does not automatically store less.** Indexer-based schemes pick top-k keys per query, which cuts attention compute and bandwidth at long context, but the cache only shrinks when sparse attention is paired with compression (an MLA latent in Hy4, compressed FP4 KV in V4.1-Flash).
 - **Prefix caching needs hybrid-aware engines.** Sliding-window and linear layers carry state that is not a plain per-token KV list. SGLang v0.5.20's SWA-aware radix tree raised token hit rate from 43.8% to 60.8% and cut mean TTFT from 1.57 s to 1.07 s on DeepSeek-V4-Flash with a shared system prompt (SGLang-reported). Check that your engine version supports the architecture's cache layout before assuming prefix-cache savings.
 
@@ -362,7 +363,8 @@ MLA spread beyond DeepSeek (Kimi K2 uses it, and the sparse-attention layers of 
 API providers (OpenAI, Gemini, Anthropic, DeepSeek) offer **Context Caching** (prompt caching).
 - **How it works**: Pre-computes and stores the KV tensors for a long "prefix" (e.g., a 100k token law book) and reuses them when a later request starts with the same bytes.
 - **Latency benefit**: Prefill for the cached prefix is skipped, so TTFT savings scale with how much of the prompt is shared.
-- **Cost benefit**: Cache reads bill at 0.1x input on most current OpenAI, Anthropic and Google models, 0.05x on Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.1 Sol and GPT-6.1 Terra, and 0.025x on Claude Fable 5.1. Other vendors differ (xAI's Grok 4.7 is 0.25x; DeepSeek V4.1-Flash cache hits are 0.02x). Writes cost extra: 1.25x for OpenAI's 30-minute cache (GPT-5.6 and later) and Anthropic's 5-minute cache, 2x for Anthropic's 1-hour cache, 2.5x for OpenAI's 12-hour cache; Google bills explicit cache storage per hour instead (Gemini 4 Argon offers implicit caching only). See [Pricing and Costs](../02-model-landscape/03-pricing-and-costs.md) for current rates and [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md) for design patterns.
+- **Cost benefit**: As of December 2026, cache reads bill at 0.05x input on Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 and later, and Gemini 4; 0.025x on Claude Fable 5.1 and 5.2; and 0.1x on most other OpenAI, Anthropic and Google models, including GPT-6 Luna and Claude Haiku 5.5. Other vendors differ (xAI's Grok 4.7 is 0.25x; DeepSeek V4.1-Flash cache hits are 0.02x). Writes cost extra: 1.25x for OpenAI's 30-minute cache (GPT-5.6 and later) and Anthropic's 5-minute cache, 2x for Anthropic's 1-hour cache, 2.5x for OpenAI's 12-hour cache; Google bills explicit cache storage per hour on models that support it (Gemini 3.8 Flash does), while Gemini 4 is implicit only and starts charging 1.25x for cache writes, on by default, on January 12, 2027 (scheduled).
+- **Edits cost more than a miss**: on GPT-6.2 and later, changing earlier conversation items also drops the affected reasoning items, so append instead of rewriting history. See [Pricing and Costs](../02-model-landscape/03-pricing-and-costs.md) for current rates and [KV Cache and Context Caching](../04-inference-optimization/02-kv-cache-and-context-caching.md) for design patterns.
 
 ### Sliding Window Attention (SWA)
 Limits a layer's attention to a fixed window (Mistral 7B: 4,096 tokens) so that layer's KV cache stops growing with context. Modern models interleave SWA layers with a few global layers so long-range recall survives: Gemma 3 uses five local layers per global layer, and MiMo-V2.6-Pro uses 60 sliding-window layers (128-token window) and 10 global ones.
@@ -533,7 +535,7 @@ The result is exact attention (not an approximation) with O(n) memory and 2-4x s
 **Strong answer:**
 Not with the textbook formula alone. `2 x layers x kv_heads x head_dim x bytes` assumes every layer stores full K and V for every token, which holds for Llama-style GQA (320 KiB per token for a 70B in BF16) but not for current open flagships:
 
-- **Hybrid layers:** MiMo-V2.6-Pro has 60 sliding-window layers with a 128-token window and 10 global layers, so only the global layers grow with context. Qwen3.8-Flash-Next keeps fixed-size linear-attention state in three of every four layers.
+- **Hybrid layers:** MiMo-V2.6-Pro has 60 sliding-window layers with a 128-token window and 10 global layers, so only the global layers grow with context. Qwen3.8-Flash-Next and Qwen4-35B-A3B keep fixed-size linear-attention state in three of every four layers.
 - **Compressed or shared KV:** DeepSeek V4.1-Flash projects the decoder's global KV from encoder states and stores FP4 main KV, for 890 bytes of global KV per token (DeepSeek-reported), more than 300x less than the Llama 70B figure. That excludes its sliding-window KV, a fixed per-request amount bounded by the window, so the gap is widest at long context.
 - **Precision:** FP8 KV halves BF16; FP4 halves it again, with quality checks.
 

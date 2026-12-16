@@ -48,9 +48,10 @@ The industry has moved away from separately trained draft models, which add VRAM
 | Method | What drafts | Notes |
 |--------|-------------|-------|
 | **EAGLE-3** | A light head fed by the target's hidden features from several layers | Paper reports up to 6.5x speedup and 1.38x throughput at batch 64 in SGLang; the common default for open models without native MTP |
-| **Native MTP** | Multi-token-prediction heads trained with the model (DeepSeek-V3 onward) | Shipped built in by MiMo-V2.6 and Qwen3.8-Flash-Next (a 4B MTP module) |
+| **Native MTP** | Multi-token-prediction heads trained with the model (DeepSeek-V3 onward) | Shipped built in by MiMo-V2.6, Qwen3.8-Flash-Next (a 4B MTP module) and Qwen4-35B-A3B (2B MTP, weights updated December 7, 2026) |
 | **DFlash / DFlash 2** | A small block-diffusion model that proposes a whole block in parallel | DFlash 2 (Inco AI, August 18, 2026) reports 2.7x to 3.4x throughput on Qwen3.8-27B (vendor-reported); merged into SGLang, vLLM, and llama.cpp between August 19 and 27 |
-| **DSpark** | DeepSeek's speculative module, shipped inside the checkpoint | DeepSeek ships the module inside its checkpoints: V4-Flash-DSpark and V4-Pro-DSpark (June 27, MIT) first, then V4-Flash-0731, V4-Pro-0813, and V4.1-Flash (September 10, including the October 17 build), all MIT; other DSpark drafts exist for Kimi K3 (RadixArk) and MiniMax-M3 (NVIDIA), and publishers ship their own for Nemotron 3.5 (NVIDIA) and LFM2.5 (Liquid) |
+| **DSpark** | DeepSeek's speculative module, shipped inside the checkpoint | First V4-Flash-DSpark and V4-Pro-DSpark (June 27, 2026), then V4-Flash-0731, V4-Pro-0813 and V4.1-Flash (confirm the module on the dated build you deploy, since December 14's 1214 replaced 1017), all MIT; other DSpark drafts exist for Kimi K3 (RadixArk) and MiniMax-M3 (NVIDIA), and publishers ship their own for Nemotron 3.5 (NVIDIA) and LFM2.5 (Liquid) |
+| **DFly2** | A drafter Tencent ships with its Hy4 and Hy4-flash weights (November 2026) | Read the Hy license before commercial hosting |
 | **Separate draft model** | A smaller model from the same family | Still useful when nothing above exists; PARD (parallel draft) variants cut drafting latency |
 
 Two consequences for system design:
@@ -73,7 +74,8 @@ The classic objection: speculation spends spare compute, and at high batch there
 **vLLM adaptive verification** (introduced August 14, 2026 for DSpark) scores every (request, position) draft slot by its survival probability, the running product of the drafter's per-position confidences, and verifies only the global top-B slots, where B comes from a step-cost model profiled at startup. The data shows why a fixed $K$ wastes compute: on DeepSeek-V4-Pro-0813, the first token of a 7-token draft survives over 70% of the time and the last under 10%. With adaptive verification, vLLM reports speculation staying beneficial up to concurrency 256 while keeping long-draft gains at low concurrency (vendor-reported).
 
 Constraints to know:
-- At launch it was DSpark-only, required full CUDA graphs, and did not support LoRA or pipeline parallelism.
+- At launch it was DSpark-only, required full CUDA graphs, and did not support LoRA or pipeline parallelism, so check feature combinations on your version.
+- **Combinations are where it breaks.** Before v0.34.0, structured output plus speculative decoding on Model Runner V1 padded rejected draft tokens with -1 and crashed the shared engine (GHSA-55m4-88pw-2875, CVSS 7.5). v0.34.0 removed that runner. Load-test speculation together with every decoding feature you expose, not alone.
 - v0.29.0 added per-request acceptance stats in responses (`--per-request-spec-decode-metrics`), which you should log per tenant and per prompt type.
 - v0.30.0 extended it under Model Runner V2 to every draft-model speculator (MTP, EAGLE-3, DFlash) through an online acceptance estimator, provided the target's attention backend supports variable-length verification.
 

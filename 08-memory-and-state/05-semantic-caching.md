@@ -34,11 +34,11 @@ These solve different problems and stack well together:
 |---|------------------------|-----------------------|
 | **What is reused** | The whole response | The KV cache of a repeated input prefix |
 | **Saves** | The entire LLM call: input, output, and latency | Input cost and prefill time only |
-| **Discount** | 100% on a hit | Cache reads at 0.1x input on most models, 0.05x on Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.1 Sol and GPT-6.1 Terra, 0.025x on Claude Fable 5.1 |
+| **Discount** | 100% on a hit | Cache reads at 0.05x input on Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 and later, and Gemini 4; 0.025x on Claude Fable 5.2; 0.1x on most others. Writes usually carry a premium |
 | **Correctness risk** | A near-match can return the wrong answer | None: the model still generates a fresh answer |
 | **Best for** | Repetitive questions with stable answers | Long shared prefixes: system prompts, tools, documents |
 
-Deep prompt-cache discounts shrank the case for semantic caching on input-heavy workloads: if most of a request's cost is a long shared prefix, the provider cache already removes 90% or more of it with no drift risk. Semantic caching still wins when **output tokens or latency** dominate, because only a response cache skips generation entirely.
+Deep prompt-cache discounts shrank the case for semantic caching on input-heavy workloads: if most of a request's cost is a long shared prefix, the provider cache already removes 90% or more of it with no drift risk. Semantic caching still wins when **output tokens or latency** dominate, because only a response cache skips generation entirely. It also wins on one-off prompts, where a provider cache can cost money: from January 12, 2027 (scheduled), Gemini 4 bills cache writes at 1.25x input by default unless you send `cache_control: {"mode": "off"}` (see [Pricing and Costs](../02-model-landscape/03-pricing-and-costs.md)).
 
 ---
 
@@ -47,7 +47,7 @@ Deep prompt-cache discounts shrank the case for semantic caching on input-heavy 
 1. **Embed**: The incoming query is converted into a vector (e.g., using `text-embedding-3-small`).
 2. **Search**: Search the cache for the nearest neighbor, filtered by tenant and permission scope.
 3. **Threshold Check**: If `distance < 0.05` (very similar), return the cached result.
-4. **LLM Verification**: For high-stakes queries, a small "Verifier Model" (e.g., GPT-6 Luna, Claude Haiku 5.5, Gemini 3.8 Flash) checks if the cached response actually answers the new query.
+4. **LLM Verification**: For high-stakes queries, a small "Verifier Model" (e.g., GPT-6 Luna or Claude Haiku 5.5) checks if the cached response actually answers the new query. This is a yes/no question, so a [decision model](../02-model-landscape/05-decision-models-and-decision-apis.md) fits well: you get a probability to threshold and pay nothing for output. Fit the threshold on your own labeled pairs.
 5. **Update**: If no hit, call the LLM and store the new result in the vector cache.
 
 **The cache key must include scope.** A response generated from user A's documents, permissions, or memory must never be served to user B, however similar the question. Partition the cache by tenant (and by permission set where answers depend on access), and never cache responses that embed personal data unless the partition is per user.
@@ -81,7 +81,7 @@ Tune the threshold on a labeled set of query pairs (equivalent and not equivalen
 
 ## Multimodal Semantic Caching
 
-With natively multimodal models (Gemini 3.8 Flash, GPT-6.1 Sol, Claude Opus 5.5), we now cache **Image and Audio queries**.
+With natively multimodal models (Gemini 3.8 Flash, GPT-6.3 Astra, Claude Opus 5.5), we now cache **Image and Audio queries**.
 - **Visual Similarity**: Caching the description of an image if a semantically similar image was processed before.
 - **Audio Fingerprinting**: Caching transcripts for similar voice commands.
 

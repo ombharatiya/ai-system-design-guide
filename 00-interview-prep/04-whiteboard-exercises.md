@@ -13,7 +13,7 @@ This chapter provides detailed walkthroughs of system design exercises commonly 
 - [Exercise 7: Semantic Search at Scale](#exercise-7-semantic-search-at-scale)
 - [Exercise 8: Evaluation Pipeline for a Production LLM Product](#exercise-8-evaluation-pipeline-for-a-production-llm-product)
 - [Exercise 9: Memory and State for a Long-Running Agent](#exercise-9-memory-and-state-for-a-long-running-agent)
-- [Exercise 10: Inference Batching Service on a Single GPU](#exercise-10-inference-batching-service-on-a-single-gpu) ⭐ *NEW*
+- [Exercise 10: Inference Batching Service on a Single GPU](#exercise-10-inference-batching-service-on-a-single-gpu)
 - [Tips for Whiteboard Exercises](#tips-for-whiteboard-exercises)
 
 ---
@@ -152,8 +152,8 @@ Multilingual requirement suggests:
 - Model: Cohere Embed 5 (embed-v5.0-pro: 100+ languages, 128K
   context, $0.12/1M text tokens)
 - Alternatives: voyage-4-large ($0.12/1M) or gemini-embedding-2;
-  self-hosted Nemotron 3 Embed 8B (NVIDIA reports #1 on RTEB
-  Multilingual) if text cannot leave the VPC
+  self-hosted Nemotron 3.5 Embed 8B (open weights, text and
+  page images) if text cannot leave the VPC
 - Decide with a bake-off on real Spanish and Mandarin queries,
   not leaderboard averages
 
@@ -272,7 +272,7 @@ QUESTION: {query}
     return format_with_source_links(response, chunks)
 ```
 
-No `temperature` here: Claude API version `2026-10-21` returns a 400 for any sampling parameter on every model, even at its default value, and GPT-6 Astra does not accept them. Grounding comes from the prompt, retrieval and citation checks, not from sampling settings.
+No `temperature` here: Claude API version `2026-10-21` returns a 400 for any sampling parameter on every model, even at its default value, and GPT-6.2 and later do not accept them. Grounding comes from the prompt, retrieval and citation checks, not from sampling settings.
 
 #### Scaling and Reliability
 
@@ -474,9 +474,10 @@ review_types = [
 
 3. **Model Selection:**
 ```
-Primary: Claude Sonnet 5.5 or GPT-6.1 Sol (both $2/$10 per 1M);
+Primary: GPT-6.2 Sol or Claude Sonnet 5.5 (both $2/$10 per 1M);
   pick with a bake-off on a few hundred past PRs whose real
-  review outcomes you know
+  review outcomes you know, and compare cost per review at the
+  effort you will run, not list price
 Escalation: Claude Opus 5.5 ($4/$20) for large or
   security-sensitive diffs
 Fallback: the other vendor's mid-tier model, with its own
@@ -493,6 +494,10 @@ and ~2K output tokens per PR, $2/$10 model):
 Levers: cache repository conventions and shared files as a
 prefix, skip generated and vendored files, set effort per route
 (thinking tokens bill as output), escalate selectively.
+Sanity check: GitHub's own average estimates for Copilot code
+review (December 2026) are $0.25 (Lite), $1.50 (Balanced) and $10
+(Max) per review, so an agentic reviewer that explores the repo
+costs far more than this single-pass $0.08.
 ```
 
 4. **Output Format:**
@@ -579,7 +584,7 @@ parsing API such as Cohere parse-v5.0 at $1.50 per 1,000 pages)
 - Fast and cheap
 - Returns confidence scores
 
-Tier 2: Vision LLM (Claude Opus 5.5, GPT-6.1 Sol, Gemini 3.8 Flash)
+Tier 2: Vision LLM (Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Hydrogen)
 - Fallback for complex layouts
 - Better for unstructured text
 - More expensive
@@ -630,8 +635,9 @@ HIPAA/SOC2 requirements:
 - Access controls with MFA
 - Model-provider retention checked per model, not per vendor:
   Claude Opus 5.5 and Sonnet 5.5 are available with zero data
-  retention, while Fable 5.1 requires 30-day retention unless
-  Anthropic expressly authorizes ZDR
+  retention, while Fable 5.2 requires 30-day retention. Its ZDR
+  route, Enterprise Frontier Safeguards (beta since November 23,
+  2026), is not HIPAA eligible, so keep PHI off Fable
 ```
 
 ---
@@ -1006,7 +1012,7 @@ Refresh: quarterly, sampled from recent traffic; archive old sets
 **2. Scoring design:**
 
 - Binary pass/fail per dimension (faithfulness, completeness, tone, safety), not 1-5 scales. Binary decisions are reproducible; Likert drifts.
-- LLM-as-judge for scale: a cheap model (GPT-6 Luna, Gemini 3.8 Flash, Claude Haiku 5.5) with a rubric and few-shot anchors per dimension. Because the dimensions are binary, a decision model (such as OpenAI's Decisions API; see [Decision Models](../RESEARCH-RADAR.md#16-decision-models-typed-answers-with-probabilities)) is a cheaper option for the clear-cut ones. It gives no rationale, and its probabilities need calibrating against the human-graded slice like any judge.
+- LLM-as-judge for scale: a cheap model (GPT-6 Luna, Gemini 3.8 Flash, Claude Haiku 5.5) with a rubric and few-shot anchors per dimension. Because the dimensions are binary, a decision model (see [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md)) is a cheaper option where it can check against a reference, a source passage, or an explicit checklist item. Keep a reasoning judge where it must work out correctness itself: in one December 2026 preprint (arXiv 2612.12159), OpenAI's Decisions API rejected 62.7% of wrong answers against 93.7% for GPT-6 Luna with reasoning. Decision models give no rationale, so fit thresholds per question on the human-graded slice.
 - Judge calibration: monthly agreement check against the human-graded slice. Judge-human agreement is itself a dashboard metric; below 85% agreement, the judge prompt gets fixed before any product conclusions are drawn.
 
 **3. CI gating:**
@@ -1045,7 +1051,7 @@ dominant cost and it is what keeps the judge honest.
 
 **6. Tooling and portability:**
 
-Keep datasets, rubrics, judge prompts and gate thresholds in your own repo, and treat hosted eval platforms as replaceable runners. OpenAI's hosted Evals shuts down November 30, 2026 (OpenAI points users to Promptfoo, which is now part of OpenAI and remains MIT-licensed), and LangSmith SaaS keeps extended-retention traces for at most 180 days from September 14, 2026. Quarter-over-quarter trend lines need a store you control.
+Keep datasets, rubrics, judge prompts and gate thresholds in your own repo, and treat hosted eval platforms as replaceable runners. OpenAI's hosted Evals shut down on November 30, 2026 (OpenAI points users to Promptfoo, which is now part of OpenAI and remains MIT-licensed), and LangSmith SaaS keeps extended-retention traces for at most 180 days from September 14, 2026. Quarter-over-quarter trend lines need a store you control.
 
 ### What Distinguishes Strong Candidates
 
@@ -1097,7 +1103,7 @@ Keep datasets, rubrics, judge prompts and gate thresholds in your own repo, and 
 ```
 
 **1. In-session (L1): context engineering, not storage.**
-Compaction at a window threshold (summarize history, keep recent artifacts), just-in-time loading of large content by reference, and a structured scratch note the agent re-reads after compaction. A session that runs hours never holds its whole transcript in context.
+Compaction at a window threshold (summarize history, keep recent artifacts), just-in-time loading of large content by reference, and a structured scratch note the agent re-reads after compaction. A session that runs hours never holds its whole transcript in context. Mind the provider's rules when you compact: on GPT-6.2 and later, rewriting earlier items drops the model's reasoning as well as the cache, so put a home-grown summary at the end of the context or use the provider's own compaction. For tools that outlast a turn, see [Long-Running and Async Agents](../07-agentic-systems/13-long-running-and-async-agents.md).
 
 **2. Write path (the hard part):**
 
@@ -1254,7 +1260,7 @@ TTFT and inter-token latency at p50 and p99, queue wait, batch occupancy, KV uti
 - They bound the queue and say what the client sees under overload.
 - They report goodput at an SLO, not peak throughput.
 - They say they would run vLLM or SGLang in production, since both already implement continuous batching and paged KV, and use the interview to show they understand what those engines do.
-- They treat the engine as a shared-fate domain. Inputs get validated before they reach the GPU: one unauthenticated request with a negative token ID to vLLM's embeddings endpoint crashed the engine for every client until restart (CVE-2026-93592, fixed in v0.28.0). And a shared prefix cache is a cross-tenant side channel, so salt cache keys per tenant (vLLM's `cache_salt`) and keep the engine patched (v0.30.0 fixed a path that dropped the salt and reopened a prefix-cache membership oracle, and v0.32.0 is the current security floor, v0.33.0 for hosts that load model repositories they did not vet).
+- They treat the engine as a shared-fate domain. Inputs get validated before they reach the GPU: one unauthenticated request with a negative token ID to vLLM's embeddings endpoint crashed the engine for every client until restart (CVE-2026-93592, fixed in v0.28.0). And a shared prefix cache is a cross-tenant side channel, so salt cache keys per tenant (vLLM's `cache_salt`) and keep the engine patched (v0.30.0 fixed a path that dropped the salt and reopened a prefix-cache membership oracle; as of December 16, 2026 the security floor is v0.35.0, which is the first fix for 37 advisories, mostly denial of service).
 
 **Related prompts to practice** (candidate-reported from Anthropic and OpenAI loops via the prep vendor Aced, formerly Exponent; not confirmed by the companies): a GPU credit or quota accounting system, peer-to-peer distribution of a large file (think model weights) from one bandwidth-limited source to thousands of machines, and a token-generation service at 100,000 requests per second. The same moves apply: clarify the workload, find the binding resource, bound the queue, and measure at an SLO.
 

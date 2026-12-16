@@ -68,6 +68,7 @@ Three main variants emerged based on which parts of the original Transformer are
 | Decoder-only | Causal (left-to-right) | GPT-3, Llama, Qwen, Mistral | Text generation, chat |
 | Encoder-Decoder | Cross-attention | T5, BART | Translation, summarization |
 | Causal encoder-decoder (2026) | Causal; decoder KV projected from encoder states | DeepSeek V4.1-Flash | Long-context serving with a small KV cache |
+| Looped decoder (2026) | Causal; some layers run more than once per token | GLM-5.4, Inkling 2 Mini, Nanbeige4.3-3B | More compute per stored parameter; benefit contested |
 
 ### Decoder-Only (Most LLMs Today)
 
@@ -112,11 +113,21 @@ Decoder-only still dominates, but the encoder has reappeared inside a large gene
 
 **Why it matters for system design:** prefill and decode now have different active-parameter counts, and the KV cache is no longer one K/V stack per layer. Both "FLOPs = 2 x active parameters" and the textbook KV formula need the model card's numbers. See [Prefill and Decode Phases](06-inference-pipeline.md#prefill-and-decode-phases).
 
+### Looped Transformers (Reusing Layers)
+
+A looped model runs the same block of layers more than once per token, so it adds compute without adding stored parameters. Three releases from November and December 2026 ship it:
+
+- **GLM-5.4** (Z.ai, API only as of December 16, 2026; weights promised, no date) runs 28 layers of the GLM-5 base for two iterations.
+- **Inkling 2 Mini** (Apache 2.0) stores 26.4B parameters with 3.4B active, but runs the middle 12 of its 24 layers three times, for 5.4B effective active parameters.
+- **Nanbeige4.3-3B** (Apache 2.0) is a dense 4.17B looped model. It scores 15 on the Artificial Analysis Intelligence Index v5.0.2, the highest of any open model under 20B total parameters.
+
+**Sizing a looped model:** memory follows stored parameters, FLOPs follow *effective* active parameters, and KV depends on the design (Z.ai says the second pass costs one extra sliding window of KV, not a second full cache). **Do not assume looping is a free win:** LoopTitan (arXiv:2611.34821, November 2026) reports that for MoE models at matched budgets, revisiting parameters "buys almost nothing".
+
 ---
 
 ## Mixture of Experts (MoE)
 
-**The default architecture for open-weight frontier models (DeepSeek V4 and V4.1, Kimi K3, GLM-5.3, Qwen3.8, MiMo-V2.6, Tencent Hy4, and October 2026's Mistral Large 4 and Meta Muse Spark Open; earlier, Llama 4 Maverick and Mixtral).** Google's Gemini technical reports and model cards describe sparse MoE transformers; OpenAI and Anthropic do not publish their architectures, so treat any claim about GPT or Claude internals as speculation.
+**The default architecture for open-weight frontier models (DeepSeek V4 and V4.1, Kimi K3 and K3.1 Pro, GLM-5.3, Qwen4-35B-A3B, MiMo-V2.6, Tencent Hy4, Mistral Large 4, Meta Muse Spark Open, and December 2026's Amazon Ergo; earlier, Llama 4 Maverick and Mixtral).** Google's Gemini technical reports and model cards describe sparse MoE transformers; OpenAI and Anthropic do not publish their architectures, so treat any claim about GPT or Claude internals as speculation.
 
 MoE replaces the dense Feed-Forward Network (FFN) with multiple "experts" and a "router" that selects which experts process a given token.
 
@@ -146,6 +157,7 @@ MoE replaces the dense Feed-Forward Network (FFN) with multiple "experts" and a 
     - **The catch at high batch**: Different tokens route to different experts, so a large batch touches most experts every step and the bandwidth saving shrinks. MoE serving is an expert-placement and all-to-all communication problem (expert parallelism), not just "a smaller model."
 2. **Routing Collapse**: If the router only picks one expert, the others don't learn. Modern models use **load balancing loss** and **auxiliary losses** to ensure all experts are utilized.
 3. **DeepSeek Refinements**: **Multi-head Latent Attention (MLA)** (introduced in DeepSeek-V2) and **auxiliary-loss-free load balancing** (DeepSeek-V3) became the de facto standard for MoE efficiency, and other labs adopted MLA (Kimi K2, Tencent Hy4). DeepSeek itself moved on: V4 (previewed April 2026) uses a hybrid of Compressed Sparse Attention and Heavily Compressed Attention, which DeepSeek says needs about 10% of V3.2's KV cache and 27% of its per-token FLOPs at 1M tokens. V4.1-Flash (September 2026) adds Compressed Sparse Attention 2 and FP4 KV caching (see [Attention Mechanisms](03-attention-mechanisms.md#hybrid-and-sparse-attention-in-2026-open-models)).
+4. **Lookup tables are a third size number**: Some 2026 models move memorized n-grams out of the experts and into an embedding table that can live in host RAM. Qwen4-35B-A3B (December 2026, Apache 2.0) is 35B total / 3B active plus a 20B n-gram table: the vLLM recipe lists 39.7 GB of GPU-resident weights at FP8 *and* 20.5 GB of host memory for the table. Tencent's Hy4-flash counts 64B Engram parameters inside its 220B total. Ask for three numbers: total, active, and off-GPU.
 
 The routing decision per token, as a flowchart:
 
@@ -181,7 +193,7 @@ Older models used **Vision Adapters** (connecting a frozen CLIP-style vision enc
 - **Shared Vocabulary**: Visual tokens and text tokens exist in the same latent space.
 - **Uniform Transformer**: The same blocks process both pixels and text.
 - **Encoder-free inputs**: Gemma 4 12B "Unified" (June 2026, Apache 2.0) projects raw image patches and audio waveforms straight into the LLM embedding space through lightweight linear layers, with no separate vision encoder.
-- **Multimodal by default in open flagships**: MiMo-V2.6 takes text, image, video and audio; GLM-5.3-Flash is the first natively multimodal GLM-5 model, built for GUI agents; DeepSeek V4.1-Flash added native image input. A self-hosted stack now has to budget for image and audio tokens, not just text.
+- **Multimodal by default in open flagships**: MiMo-V2.6 takes text, image, video and audio; GLM-5.3-Flash is the first natively multimodal GLM-5 model, built for GUI agents; DeepSeek V4.1-Flash added native image input; Qwen4-35B-A3B takes text, image and video. It is still not universal: Amazon Ergo, the highest-scoring US open-weight model on Artificial Analysis v5.0.2, is text only. A self-hosted stack now has to budget for image and audio tokens, not just text.
 - **Benefit**: Better spatial reasoning and cross-modal grounding than adapter-based approaches.
 
 ---
@@ -218,7 +230,7 @@ Attention(Q, K, V) = softmax(QK^T / √d_k) × V
 
 **Interview favorite**: This is frequently asked because it reveals understanding of numerical stability.
 
-Without scaling, as dimension d grows, dot products grow proportionally. Large dot products push softmax into saturated regions where gradients vanish.
+Without scaling, the typical magnitude of a dot product grows with √d. Large dot products push softmax into saturated regions where gradients vanish.
 
 ```python
 # Without scaling (problematic for large d)
@@ -546,7 +558,7 @@ Alternatives:
 - Linear attention (Performer): O(n) using random feature approximation
 - Flash Attention: Still O(n²) compute but O(n) memory via kernel fusion
 - State-space models (Mamba): O(n) fully linear
-- Hybrids (the 2026 production answer): interleave linear-attention or sliding-window layers with a minority of full or sparse attention layers. Qwen3.8-Flash-Next runs Gated DeltaNet in three of every four layers; MiMo-V2.6-Pro uses 60 sliding-window layers and 10 global ones.
+- Hybrids (the 2026 production answer): interleave linear-attention or sliding-window layers with a minority of full or sparse attention layers. Qwen3.8-Flash-Next and Qwen4-35B-A3B run Gated DeltaNet in three of every four layers; MiMo-V2.6-Pro uses 60 sliding-window layers and 10 global ones.
 
 The tradeoff: n² is necessary for full long-range dependencies, but most tasks do not need all pairwise interactions. Pure linear attention loses precise recall, which is why production models keep some full or sparse attention layers rather than dropping them entirely.
 
@@ -585,7 +597,7 @@ All three are multi-head attention variants that differ in how K and V heads are
 Memory impact for KV cache:
 - MHA: Full size
 - MQA: 1/N size (but quality degrades)
-- GQA: 1/G size (best tradeoff)
+- GQA: G/N size (best tradeoff)
 
 Llama 2 70B uses GQA with 8 KV heads for 64 query heads, reducing KV cache by 8x with minimal quality loss.
 

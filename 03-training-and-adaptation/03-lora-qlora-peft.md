@@ -74,7 +74,7 @@ Uses a scaling factor of `alpha / sqrt(r)`.
 
 ## Multi-LoRA Serving (Adapters)
 
-Production systems now serve one base model (e.g., Llama 3.3 70B or Qwen3.8-27B) and dynamically swap adapters in the same batch.
+Production systems now serve one base model (e.g., Llama 3.3 70B, Qwen3.8-27B or Qwen4-35B-A3B) and dynamically swap adapters in the same batch.
 
 ```python
 # vLLM / SGLang multi-LoRA pattern:
@@ -85,6 +85,8 @@ Production systems now serve one base model (e.g., Llama 3.3 70B or Qwen3.8-27B)
 **The Tech**: batched LoRA kernels (Punica's SGMV) let one decode step apply different adapters to different rows of the batch, and S-LoRA's **Unified Paging** manages adapter weights and KV cache in one paged pool, with idle adapters kept in host memory. S-LoRA reported serving thousands of adapters with up to 30x the throughput of HuggingFace PEFT and up to 4x that of vLLM at the time (2023). In vLLM, `--enable-lora`, `--max-loras` (adapters resident per batch), and `--max-lora-rank` are the capacity knobs; overhead grows with rank and with the number of distinct adapters per batch, so benchmark your own mix.
 
 **Check feature interactions before you commit.** LoRA support often lags other serving features: vLLM's adaptive speculative verification, for example, did not support LoRA when it launched in August 2026. If a tenant's adapter silently disables speculative decoding or a fast kernel path, that tenant's latency profile differs from the base model's.
+
+**Loading an adapter is an admin operation.** Treat adapter uploads and load routes like code deployment, never like a tenant-facing API. SGLang's CVE-2026-15969 (CVSS 9.8, advisory December 14, 2026) allowed code execution through `/load_lora_adapter_from_tensors` when LoRA was enabled, up to 0.5.20 (fixed in 0.5.21). SGLang 1.0.0 (December 4) now returns 403 on LoRA load routes unless the server was started with `--admin-api-key`. Current floors live in [Patching the AI Stack](../12-security-and-access/03-patching-and-secure-defaults.md).
 
 ---
 

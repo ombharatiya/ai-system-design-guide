@@ -24,7 +24,7 @@ Production RAG is no longer a weekend project. It is a distributed system with r
 
 ## RAG vs Long Context
 
-With most frontier families supporting 1M-token context windows (Claude Opus 5.5 and Sonnet 5.5, GPT-6 Sol and Astra at 1.05M, Gemini 4 Argon and the fast-tier Gemini 3.8 Flash, Muse Spark 1.3, and open models such as Xiaomi MiMo-V2.6 and Llama 4 Maverick), the question is no longer "RAG or long context?" but "When does each win?"
+With most frontier families supporting 1M-token context windows (Claude Opus 5.5 and Sonnet 5.5, GPT-6.2 Sol and GPT-6.3 Astra at 1.05M, the Gemini 4 line and the fast-tier Gemini 3.8 Flash, Muse Spark 1.3, and open models such as Qwen4-35B-A3B and Inkling 2 Small), the question is no longer "RAG or long context?" but "When does each win?"
 
 ### The Decision Matrix
 
@@ -52,13 +52,13 @@ With most frontier families supporting 1M-token context windows (Claude Opus 5.5
 
 | Dimension | RAG | Long Context (1M tokens) |
 |-----------|-----|--------------------------|
-| **Avg Query Cost** | ~$0.001-0.015 (5K context tokens, GPT-6 Luna or Claude Haiku 5.5 to Claude Sonnet 5.5) | ~$0.10-0.25 input with a warm Claude cache (Sonnet 5.5 to Fable 5.1); $2-4 uncached |
+| **Avg Query Cost** | ~$0.001-0.015 (5K context tokens, GPT-6 Luna or Claude Haiku 5.5 to Claude Sonnet 5.5) | ~$0.10-0.20 input with a warm Claude cache (Sonnet 5.5 to Fable 5.2); $2-8 uncached |
 | **Avg Latency (p50)** | ~1s | ~30-45s |
 | **Precision on Specific Facts** | High (targeted retrieval) | Degrades in middle |
 | **Cross-Document Synthesis** | Weak (limited context) | Strong (sees everything) |
 | **Corpus Size Limit** | Unlimited | ~1M tokens |
 | **Data Freshness** | Minutes (incremental index) | Requires full reload; any edit invalidates the cache after it |
-| **Cost per 1M queries** | ~$1K-15K | ~$200K+ with a warm cache; $2M-4M uncached |
+| **Cost per 1M queries** | ~$1K-15K | ~$100K-200K input with a warm cache; $2M-8M uncached |
 
 ### The "Lost in the Middle" Problem
 
@@ -72,17 +72,19 @@ Cheaper cache reads moved the line for **stable** corpora. On the same model, a 
 corpus_tokens x cache_read_multiplier  <  retrieved_context_tokens
 ```
 
-| Model (list prices, Nov 2, 2026) | Cache read | Corpus that costs the same as a 5K-token RAG context |
+| Model (list prices, Dec 16, 2026) | Cache read | Corpus that costs the same as a 5K-token RAG context |
 |----------------------------------|------------|------------------------------------------------------|
-| Claude Fable 5.1 | 0.025x ($0.25 per 1M) | ~200K tokens |
+| Claude Fable 5.2 | 0.025x ($0.20 per 1M) | ~200K tokens |
 | Claude Opus 5.5 | 0.05x ($0.20 per 1M) | ~100K tokens |
-| Claude Sonnet 5.5 | 0.05x ($0.10 per 1M, since Oct 7) | ~100K tokens |
-| GPT-6.1 Sol | 0.05x ($0.10 per 1M) | ~100K tokens |
+| Claude Sonnet 5.5 | 0.05x ($0.10 per 1M) | ~100K tokens |
+| GPT-6.2 Sol | 0.05x ($0.10 per 1M) | ~100K tokens |
 | GPT-6.1 Terra | 0.05x ($0.05 per 1M) | ~100K tokens |
-| Most other Claude and OpenAI models, including Claude Haiku 5.5 | 0.1x | ~50K tokens |
+| Gemini 4 Hydrogen | 0.05x ($0.075 per 1M) | ~100K tokens |
+| GPT-6 Luna, Claude Haiku 5.5, Gemini 3.8 Flash and most others | 0.1x | ~50K tokens |
 
 What the formula leaves out:
-- **Cache writes and TTLs.** Claude charges 1.25x for 5-minute writes and 2x for 1-hour writes (Opus 5.5: $5 and $8 per 1M); OpenAI charges 1.25x on GPT-5.6 and later for its 30-minute cache and 2.5x for the 12-hour option added October 20, 2026. A corpus queried less often than the TTL pays the write again and again; the 12-hour write pays for itself only if the corpus is reread across the hours the shorter TTL would have expired. Gemini 4 Argon has no explicit caching at all, only implicit. Gemini's explicit caches read at 0.1x on Gemini 3.8 Flash but also bill storage by the hour ($0.50 per 1M tokens per hour through December 31, 2026, $1.00 from January 1, 2027), so a warm 200K-token corpus costs $0.10 to $0.20 an hour before a single read.
+- **Cache writes and TTLs.** Claude charges 1.25x for 5-minute writes and 2x for 1-hour writes (Opus 5.5: $5 and $8 per 1M); OpenAI charges 1.25x for its 30-minute cache and 2.5x for the 12-hour option, which is Responses API only. A corpus queried less often than the TTL pays the write again and again; the 12-hour write pays for itself only if the corpus is reread across the hours the shorter TTL would have expired. Gemini 3.8 Flash keeps explicit caches that read at 0.1x but also bill storage by the hour ($0.50 per 1M tokens per hour through December 31, 2026, $1.00 from January 1, 2027), so a warm 200K-token corpus costs $0.10 to $0.20 an hour before a single read.
+- **The Gemini 4 write charge (scheduled for January 12, 2027).** Gemini 4 caches implicitly only, and writes have been free. From that date they bill 1.25x the input rate, on by default, with a 4,096-token minimum prefix and Batch exempt for now. One reuse pays it back (1.25x + 0.05x = 1.30x against 2.0x uncached), but a typical RAG call has a unique prompt and no reuse, so its cacheable input gets 25% more expensive with no code change. Send `cache_control: {"mode": "off"}` on every single-use request; the field is accepted already.
 - **Long-context surcharges.** OpenAI bills the whole request at long-context rates once input passes 272K tokens, and xAI doubles all tokens at 200K and above. Anthropic prices flat to 1M on Claude 4.6 and later except Claude Haiku 5.5, which bills the whole request at 5x once the prompt passes 100K tokens, counting cache reads and writes. A cached corpus above 100K on Haiku 5.5 therefore pays the high tier on every query, which can flip the break-even back to retrieval.
 - **Quality and latency.** A cheap cache read does not fix lost-in-the-middle or the prefill time of a very long prompt, and it only helps if the corpus fits.
 
@@ -215,6 +217,8 @@ class QueryRouter:
         result = await llm_call(self.classifier, prompt, max_tokens=10)
         return result.strip().lower()
 ```
+
+A closed three-way label is also exactly what a typed decision model returns, with a probability you can threshold and no output tokens to parse. OpenAI's Decisions API and Gemini Decision 2 both charge $0.10 per 1M input. Fit the threshold on your own labeled queries, and write one-line descriptions for the options. See [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
 
 ### Domain-Specific Routing
 
@@ -663,6 +667,8 @@ JSON response:"""
         return RelevanceGrade(**json.loads(result))
 ```
 
+The grader can also be a [decision model](../02-model-landscape/05-decision-models-and-decision-apis.md), as long as "the documents do not contain enough information" is one of its options: without it, these models tend to stay confident when the evidence is missing. [Agentic RAG](08-agentic-rag.md#adaptive-retrieval-effort) has the numbers.
+
 ### Self-RAG: Critic Tokens
 
 Self-RAG extends this pattern with inline critic tokens. The model evaluates its own output at each step:
@@ -815,7 +821,7 @@ Total (optimized) ~$0.0002-0.002    (5-10x reduction)
              +----------+----------+----------+
 ```
 
-Costs are per request at 2.6K input and 300 output tokens, at November 2, 2026 list prices (unchanged since October 1), before reasoning tokens. Note where the spread is: Claude Opus 5.5 ($4 / $20) is only 2x Sonnet 5.5 ($2 / $10), while Sonnet 5.5 or GPT-6 Sol is 20x GPT-6 Luna. Most of the routing value is now at the small/mid boundary, so spend classifier effort there; the mid/large boundary barely pays for its misroutes.
+Costs are per request at 2.6K input and 300 output tokens, at December 16, 2026 list prices, before reasoning tokens. Note where the spread is: Claude Opus 5.5 ($4 / $20) is only 2x Sonnet 5.5 ($2 / $10), while Sonnet 5.5 or GPT-6.2 Sol is 20x GPT-6 Luna. Most of the routing value is now at the small/mid boundary, so spend classifier effort there; the mid/large boundary barely pays for its misroutes.
 
 ### Progressive Detail Pattern
 
@@ -846,7 +852,7 @@ class ProgressiveRAG:
         chunks = await retrieve(query, top_k=15)
         reranked = await rerank(query, chunks, top_k=5)
         response = await generate(
-            query, reranked, model="claude-sonnet-5-5"  # replaces claude-sonnet-4-5 (retires Nov 30, 2026)
+            query, reranked, model="claude-sonnet-5-5"
         )
 
         if response.confidence > 0.7:
@@ -886,7 +892,7 @@ class CostGuard:
 
 ### Build vs Buy: Managed RAG Unit Prices
 
-Managed retrieval now publishes per-query prices, which turns build-versus-buy into arithmetic. Cloudflare AI Search went GA on October 1, 2026: Workers AI, Vectorize, R2 and Browser Run underneath, vector and keyword search in parallel with fusion and optional reranking, optional OCR for scanned PDFs, and image retrieval through Qwen3-VL-Embedding. On November 2, 2026, Cloudflare postponed billing from November 1 to December 1, 2026 (prices and included usage unchanged, no charge for earlier usage) and changed the default sync interval from 6 hours to 24 hours. Set the interval explicitly (anything from 15 minutes to 24 hours) if your freshness SLO is tighter than a day, or new documents can stay unsearchable until the next sync. The meters:
+Managed retrieval now publishes per-query prices, which turns build-versus-buy into arithmetic. Cloudflare AI Search went GA on October 1, 2026: Workers AI, Vectorize, R2 and Browser Run underneath, vector and keyword search in parallel with fusion and optional reranking, optional OCR for scanned PDFs, and image retrieval through Qwen3-VL-Embedding. Billing started December 1, 2026, after a one-month postponement, and the default sync interval is now 24 hours. Set the interval explicitly (anything from 15 minutes to 24 hours) if your freshness SLO is tighter than a day, or new documents can stay unsearchable until the next sync. File summaries (November 17) are off by default and bill separately as Workers AI usage. The meters:
 
 | Item | Price | Free per month (every Workers plan) |
 |------|-------|-------------------------------------|
@@ -897,7 +903,7 @@ Managed retrieval now publishes per-query prices, which turns build-versus-buy i
 
 At 1M hybrid queries a month, retrieval costs $750: far less than the engineering time to run your own stack. At 1,000 QPS (about 2.6B queries a month) it is about $1.9M a month for retrieval alone, which pays for a lot of self-hosted vector DB nodes and an on-call rotation. The crossover sits in the tens of millions of queries per month; compute it with your own infrastructure and staffing costs. Other vendors are packaging the same stack: Cohere Compass Cloud (private beta, September 25, 2026) bundles parsing, dense plus sparse embedding, permission-aware retrieval and reranking behind an MCP server that agents use to narrow the corpus step by step.
 
-**Lifecycle risk is the other half of "buy".** OpenAI shut down the Assistants API on August 26, 2026. Vector stores survived: the Responses API `file_search` tool takes the same `vector_store_ids` with `max_num_results` and metadata filters, so indexes needed no re-ingestion, but thread and run orchestration code had to be rewritten. Keep retrieval storage and orchestration separable so either can move without the other.
+**Lifecycle risk is the other half of "buy".** OpenAI shut down the Assistants API on August 26, 2026. Vector stores survived: the Responses API `file_search` tool takes the same `vector_store_ids` with `max_num_results` and metadata filters, so indexes needed no re-ingestion, but thread and run orchestration code had to be rewritten. Storage can go too: Chroma Cloud gave customers about eight weeks between its October 23 notice and the end of reads on December 22, 2026 (scheduled). Keep retrieval storage and orchestration separable so either can move without the other, and test the export path before you need it.
 
 ---
 
@@ -1189,7 +1195,8 @@ class IndexMaintenanceScheduler:
 
 "New embedding model means a full re-index" is no longer the only answer:
 
-- **Shared embedding spaces.** The Voyage 4 family (voyage-4-large $0.12, voyage-4 $0.06, voyage-4-lite $0.02 per 1M tokens, plus open-weight voyage-4-nano) shares one space, as do Cohere's `embed-v5.0-pro` and `-fast` (September 30, 2026). Index once with the large model and query with the small one; you can change the query-side model without touching the index. Qdrant's Constella research preview (September 29, 2026) pushes the idea further: a fixed Stella (400M) document index with swappable query encoders, where the 34.5M-parameter Constella Nano keeps about 91% of Stella's BEIR nDCG@10 at 12x lower CPU latency (vendor-reported).
+- **Shared embedding spaces.** The Voyage 4 family (voyage-4-large $0.12, voyage-4 $0.06, voyage-4-lite $0.02 per 1M tokens, plus open-weight voyage-4-nano) shares one space, as do Cohere's `embed-v5.0-pro` and `-fast` (September 30, 2026). Index once with the large model and query with the small one; you can change the query-side model without touching the index. NVIDIA's Nemotron 3.5 Embed keeps the text vectors of the matching Nemotron 3 size, so image search can be added to an existing text index. Qdrant's Constella research preview (September 29, 2026) pushes the idea further: a fixed Stella (400M) document index with swappable query encoders, where the 34.5M-parameter Constella Nano keeps about 91% of Stella's BEIR nDCG@10 at 12x lower CPU latency (vendor-reported).
+- **Forced moves have dates.** Google Cloud retires four embedding models, including `text-embedding-005` and `multimodalembedding@001`, on April 1, 2027 (scheduled) with no replacement named on its lifecycle page. Plan the backfill below before the deadline, not after; details are in [Embedding Models](03-embedding-models.md#shared-and-asymmetric-embedding-spaces).
 - **Online backfill.** When the document side must change, add a second vector field, backfill it in the background, shadow-query both on the golden set, then cut over. Milvus 3.0 (July 2026) supports adding, backfilling and dropping columns online, which makes this a hot path over hundreds of millions of rows.
 - **Embedding inside the database.** MongoDB Atlas Automated Embedding (GA August 13, 2026) and turbopuffer native embedding (GA September 29, 2026) remove the sync pipeline, but they tie the index to a vendor-chosen model version. Ask how model upgrades and re-embedding are scheduled and billed before adopting.
 
@@ -1310,9 +1317,12 @@ A mandatory `tenant_id` filter stops cross-tenant *results*. It does not stop cr
 | Channel | How it leaks | Mitigation |
 |---------|--------------|------------|
 | **Shared BM25 statistics** | In a pooled index, IDF is computed over every tenant's documents, so one tenant's vocabulary shifts another's ranking and scores reflect corpus-wide term frequencies | Per-tenant IDF (Qdrant 1.19 added it for sparse/BM25 search), or a siloed lexical index |
-| **Inference prefix cache** | On self-hosted engines a shared prefix cache is a timing oracle for whether another tenant sent the same prefix | Per-tenant cache salt on every code path. vLLM GHSA-935w-9g4m-p28p (fixed in 0.30.0) was one path that dropped the salt; run vLLM 0.32.0 or later, the current security floor (it also fixes CVE-2026-115912 and CVE-2026-115915) |
+| **Inference prefix cache** | On self-hosted engines a shared prefix cache is a timing oracle for whether another tenant sent the same prefix | Per-tenant cache salt on every code path. vLLM GHSA-935w-9g4m-p28p (fixed in 0.30.0) was one path that dropped the salt; run vLLM 0.35.0 or later, the current security floor |
+| **Shared batch memory** | A 32-bit offset overflow in vLLM's CUDA kernels can read or write another user's activations in the same batch, once tokens times hidden size reaches 2^32 (about 524,000 tokens at hidden size 8,192) | vLLM 0.35.0 (GHSA-mcj5-2fwq-8jq4), plus a cap on request length |
 | **Semantic response cache** | An answer built from Tenant A's documents is served to Tenant B's similar query | Key the cache by tenant and ACL set, never globally |
 | **Engine vulnerabilities** | Bugs reachable by any role allowed to build indexes | pgvector 0.8.7 (October 1, 2026) fixes CVE-2026-103484, an IVFFlat build overflow that can lead to code execution (0.8.6 and below). Do not grant index creation to app roles, and confirm your managed Postgres has shipped the patch |
+| **Vector store admin port** | Milvus's management API on port 9091 can switch authentication off, which removes the tenant boundary. Upgrading alone does not fix it | 3.0.7 plus `common.security.adminAuthEnabled`, and block 9091; see [Patching](04-vector-databases.md#patching) |
+| **Filter injection** | Caller-controlled filter values rewrite the tenant predicate (LangChain4j CVE-2026-145153, December 2026) | Take `tenant_id` from the session, validate filter value types, patch the client library |
 
 Silo can also mean the customer's own cloud account now: Pinecone BYOC (GA September 23, 2026, on AWS, Google Cloud and Azure) runs the data plane, including vectors, documents, metadata and request payloads, in the customer's cloud, while the vendor control plane manages it through outbound calls only.
 
@@ -1542,7 +1552,7 @@ I would design this in four layers.
 
 **Layer 4: Observability.** Every query produces a trace with latency breakdowns, retrieval scores, and cost. Nightly quality checks sample 500 queries and evaluate faithfulness and relevancy. Alerts fire if p95 latency exceeds 3 seconds or faithfulness drops below 0.85.
 
-**Cost estimate**: 10K QPS is 864M queries a day, so the per-request math dominates everything. With 50% cache hits, 432M generations a day remain. At 2.6K input and 300 output tokens per request and October 2026 list prices, a 70/30 split between GPT-6 Luna (~$0.0004 per request) and a $2 / $10 mid-tier model such as Claude Sonnet 5.5 or GPT-6 Sol (~$0.008) costs about $120K plus $1.06M, roughly **$1.2M a day** before prompt caching of the shared system prompt. That number drives the real design decisions: cache the static prompt prefix (0.1x reads or less), push the cache-hit rate up, negotiate committed-use pricing, and self-host the small tier, since about 300M small-model requests a day is far past the point where a dedicated GPU fleet beats a per-token API.
+**Cost estimate**: 10K QPS is 864M queries a day, so the per-request math dominates everything. With 50% cache hits, 432M generations a day remain. At 2.6K input and 300 output tokens per request and December 2026 list prices, a 70/30 split between GPT-6 Luna (~$0.0004 per request) and a $2 / $10 mid-tier model such as Claude Sonnet 5.5 or GPT-6.2 Sol (~$0.008) costs about $120K plus $1.06M, roughly **$1.2M a day** before prompt caching of the shared system prompt. That number drives the real design decisions: cache the static prompt prefix (0.1x reads or less), push the cache-hit rate up, negotiate committed-use pricing, and self-host the small tier, since about 300M small-model requests a day is far past the point where a dedicated GPU fleet beats a per-token API.
 
 ### Q: How do you handle the case where a RAG system retrieves irrelevant documents but the LLM generates a plausible-sounding answer anyway?
 
@@ -1588,7 +1598,9 @@ The fix depends on the root cause, but common interventions are: tune the semant
 - Cloudflare. "AI Search is now generally available" and AI Search limits and pricing (October 2026)
 - Pinecone. "Pinecone Nexus is generally available" (August 2026)
 - Qdrant. "Qdrant 1.19" release notes (August 2026)
-- pgvector. CHANGELOG, 0.8.7 (October 2026)
+- pgvector. CHANGELOG, 0.8.7 (October 2026) and 1.0.0 (December 2026)
+- [Google. Gemini 4 caching price changes (effective January 12, 2027)](https://ai.google.dev/gemini-api/docs/caching#gemini-4-caching-pricing-changes)
+- [vLLM security advisories](https://github.com/vllm-project/vllm/security/advisories)
 
 ---
 

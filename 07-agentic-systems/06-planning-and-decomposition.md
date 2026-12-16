@@ -1,6 +1,6 @@
 # Planning and Decomposition
 
-Planning is the "System 2" component that allows agents to solve multi-stage problems without "wandering." Production agents have moved from simple "Chain-of-Thought" to **Recursive Decomposition** and **Tree Search**, with reasoning-native models (Claude Opus 5.5 and Fable 5.1, GPT-6 Astra and GPT-6.1 Sol) doing the heavy planning internally at whatever effort level you set.
+Planning is the "System 2" component that allows agents to solve multi-stage problems without "wandering." Production agents have moved from simple "Chain-of-Thought" to **Recursive Decomposition** and **Tree Search**, with reasoning-native models (Claude Opus 5.5 and Fable 5.2, GPT-6.2 Sol and GPT-6.3 Astra) doing the heavy planning internally at whatever effort level you set.
 
 ## Table of Contents
 
@@ -54,9 +54,10 @@ Design consequences:
 ## CoT and Reasoning Models
 
 The model's internal "Thinking" window (Inference scaling) acts as a **Hidden Planner**.
-- Instead of using a separate "Planner LLM," we use a reasoning model (Claude Opus 5.5, GPT-6 Astra) to generate a "Mental Draft."
+- Instead of using a separate "Planner LLM," we use a reasoning model (Claude Opus 5.5, GPT-6.3 Astra) to generate a "Mental Draft."
 - This draft is translated into a **Task DAG (Directed Acyclic Graph)** that the orchestrator executes.
 - **Effort is the planning budget.** Run the planning call at high effort and execution steps at low effort on the same model, rather than switching models. Pin effort explicitly: defaults change between versions (Opus 5.5 defaults to `medium`, Opus 5 defaulted to `high`).
+- **Effort and tier trade against each other.** On the Artificial Analysis Intelligence Index v5.0.2 (read December 16, 2026), GPT-6.3 Astra at `medium` matches GPT-6.2 Sol at `max` on score (57) and cost per task ($1.01) but takes 2.2 minutes instead of 10.0. For an interactive planner, test the bigger model at lower effort before you turn the smaller one up.
 
 ---
 
@@ -69,7 +70,7 @@ For massive tasks (e.g., "Build a full-stack app"), we use **Sub-Agent Spawning*
 
 **Critical Nuance**: Each sub-agent is given a **Minimal Context** (only what it needs) to prevent token bloat and hallucination.
 
-**Bound the fan-out at the platform, not in the prompt.** Coordinator products now spawn subagents at scale (Cursor's Projects beta delegates to as many parallel subagents as a plan needs), so the cap has to live outside the model: OpenAI's Agents API exposes `max_concurrent_subagents` (default 6), and a total budget for the whole tree belongs at the gateway.
+**Bound the fan-out at the platform, not in the prompt.** Coordinator products now spawn subagents at scale (Projects in Grok Build, formerly Cursor, delegates to as many parallel subagents as a plan needs), so the cap has to live outside the model: OpenAI's Agents API exposes `max_concurrent_subagents` (default 6), and a total budget for the whole tree belongs at the gateway. Measure whether the fan-out pays at all: subagents can multiply cost with no gain in success (see [Multi-Agent Orchestration](04-multi-agent-orchestration.md#what-the-evidence-says-teams-buy-time-not-accuracy)).
 
 ---
 
@@ -92,7 +93,7 @@ We implement **Decomposition Depth Limits** (usually 3 levels) and **Granularity
 ### Q: Why is "Plan Revision" often more expensive than "Plan Generation"?
 
 **Strong answer:**
-Plan generation is a "Fresh Start." Plan revision requires **Context Re-evaluation**: the model must understand what was *already done*, why the *previous step failed*, and how to fix it without undoing previous successes. This requires a much higher "Reasoning Density." In production, we spend more on the **Revision** step than on the initial plan: either a stronger model (e.g., Claude Opus 5.5 or GPT-6 Astra) or, more often now, the same model at a higher effort setting, which keeps the context and cache intact while buying more thinking.
+Plan generation is a "Fresh Start." Plan revision requires **Context Re-evaluation**: the model must understand what was *already done*, why the *previous step failed*, and how to fix it without undoing previous successes. This requires a much higher "Reasoning Density." In production, we spend more on the **Revision** step than on the initial plan: either a stronger model (e.g., Claude Opus 5.5 or GPT-6.3 Astra) or, more often now, the same model at a higher effort setting, which keeps the context and cache intact while buying more thinking.
 
 ---
 
@@ -100,6 +101,7 @@ Plan generation is a "Fresh Start." Plan revision requires **Context Re-evaluati
 - Silver et al. "Mastering the game of Go with deep neural networks and tree search" (Nature, 2016), the origin of MCTS-plus-learned-value search applied to LLM agents
 - Wang et al. "Self-Consistency Improves Chain of Thought Reasoning in Language Models" (2022). https://arxiv.org/abs/2203.11171
 - LangGraph. "Multi-Agent Planning Patterns" (2025)
+- Artificial Analysis. Intelligence Index model leaderboard (v5.0.2). https://artificialanalysis.ai/leaderboards/models
 - Sierra. "hyper-tau-bench: evaluating agents that build agents" (September 2026). https://sierra.ai/blog/hyper-t-bench-evaluating-agents-that-build-agents
 
 ---

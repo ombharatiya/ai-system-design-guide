@@ -16,7 +16,7 @@ Constraints:
 
 Eval-gated CI is no longer a nice-to-have. Hamel Husain's [eval blog series](https://hamel.dev/blog/posts/evals/), Eugene Yan's writings ([evals](https://eugeneyan.com/writing/evals/)), and the [judgy library](https://github.com/ai-evals-course/judgy) for statistical correction have all converged on a playbook. Phoenix, Langfuse, Braintrust, and Galileo (now Splunk Agent Observability, after Cisco's acquisition) all support running evals from CI. The question is no longer "should we do this" but "how do we do this without doubling cycle time."
 
-The tooling underneath churns, so own the assets. OpenAI's hosted Evals shuts down November 30, 2026 (OpenAI points users to Promptfoo, the open-source tool that is now part of OpenAI and remains MIT-licensed), and Dynatrace completed its acquisition of Arize, Phoenix's developer, on October 1, 2026. Golden sets, judge prompts, and calibration labels live in our repo, so the runner is replaceable in a sprint.
+The tooling underneath churns, so own the assets. OpenAI's hosted Evals shut down on November 30, 2026 (OpenAI points users to Promptfoo, the open-source tool that is now part of OpenAI and remains MIT-licensed), and Dynatrace completed its acquisition of Arize, Phoenix's developer, on October 1, 2026. Golden sets, judge prompts, and calibration labels live in our repo, so the runner is replaceable in a sprint.
 
 ## Architecture
 
@@ -55,7 +55,7 @@ flowchart TB
 |-------|------|---------|
 | Golden sets | YAML in repo, 1,200 to 4,000 cases per surface | Stable test base |
 | Code evaluators | Pytest with custom assertions | Cheap, deterministic checks |
-| LLM judges | Claude Sonnet 5.5 (pinned ID and effort), GPT-6 Sol as the calibrated backup | Subjective quality |
+| LLM judges | Claude Sonnet 5.5 (pinned ID and effort), GPT-6.2 Sol as the calibrated backup | Subjective quality |
 | Statistical correction | [judgy](https://github.com/ai-evals-course/judgy) | Convert judge scores to estimates with CIs |
 | Pipeline | GitHub Actions plus custom runner | CI orchestration |
 | Trace store | Langfuse | Per-PR observability |
@@ -81,6 +81,8 @@ Sizing: 1,200 cases per surface is the floor; below this, the corrected-score CI
 
 The LLM judge is itself a model with prompt parameters and few-shot examples. We treat the judge prompt as a model and apply train/dev/test discipline: 60 percent of human-labeled cases tune the judge prompt, 20 percent select the best prompt variant, 20 percent are a hold-out we only consult before a major judge-prompt change. This pattern is the core of the [judgy methodology](https://github.com/ai-evals-course/judgy) and Hamel's eval posts.
 
+The human labels are not optional once the product runs on a frontier model. METR reported on November 20, 2026 that, in one task, model judges overrated output from models as strong as or stronger than themselves (by about 0.2 out of 1 for Claude Opus 5.5 grading GPT-6 Astra). When the product model is a peer of the judge, we double the human-labeled slice.
+
 Re-calibration cadence: every 30 days, 50 fresh cases get re-labeled by 2 humans (Cohen's kappa over 0.7 required); if the judge's accuracy on dev set drops below 80 percent, we re-tune.
 
 ### 3. Statistical correction with judgy
@@ -104,7 +106,13 @@ A full eval-set run costs $80 to $200 depending on model spend. At 50 PRs per we
 
 This bounds per-PR cost to under $40 and default PR traffic to about $1,250 per week (see the cost model below).
 
-For binary axes there is now a cheaper judge tier: **decision models** that return a typed yes/no or category with a probability instead of generated text. A September 2026 comparison (arXiv 2609.29769) found LLM rubric judges cost 16 to 325x as much as TypeSafe's Jev decision model (early access, $0.042 per 1M input tokens), with significant accuracy differences in at most 8 of 27 paired comparisons; Jev was strongest on binary checklist criteria and behind on ordinal ones, and cascading the two gained at most 2.7 points. Hosted and self-hosted options now exist, including OpenAI's Decisions API (GA October 22, 2026) and native support in vLLM, SGLang, and Ollama (see [Decision Models](../RESEARCH-RADAR.md#16-decision-models-typed-answers-with-probabilities)). Published tests found their probabilities underconfident, so we set thresholds from our own labeled set rather than reading 0.5 as the boundary. We are piloting one on the format-violation and refusal axes, behind the same calibration gate as any judge. Graded axes, and anything where reviewers need a written rationale, stay on the LLM judge.
+For binary axes there is now a cheaper judge tier: **decision models** that return a typed yes/no, choice, or score with a probability instead of generated text. Hosted prices run from about $0.01 to $0.24 per 1M input tokens with no output charge (OpenAI's Decisions API and Gemini Decision 2 both list $0.10, TypeSafe's Jev 1.14 $0.042), and vLLM, SGLang, and Ollama serve open ones. The evidence sets the boundary for where we use them:
+
+- **Cheap and close on checklists.** "Decision Models vs. LLMs as Rubric Judges" (arXiv 2609.29769, v3) found LLM rubric judges cost 16 to 325x as much as Jev, with significant accuracy differences in 8 of 27 comparisons. Jev was strongest on binary criteria and behind on ordinal ones, and cascading the two gained at most 2.7 points.
+- **Lenient when they must work out correctness.** On questions with no reference answer, Jev and the OpenAI Decisions API rejected only about 63% of wrong answers, against 94% for GPT-6 Luna with reasoning; given a trusted reference, every judge tested rejected more than 90% (arXiv 2612.12159).
+- **Not calibrated out of the box.** The error runs in a direction that depends on the model and the question, so we fit a threshold per question from our own labels rather than reading 0.5 as the boundary.
+
+So we are piloting one on the format-violation, refusal, and citation-support axes, where the judge checks against a rule or a source passage, behind the same calibration gate as any judge. Hallucination without a reference, graded axes, and anything where reviewers need a written rationale stay on the LLM judge. See [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
 
 ### 6. Judge-prompt drift detection
 
@@ -118,7 +126,7 @@ When drift exceeds 3 points or kappa drops below 0.65, we open a maintenance tic
 
 ### 7. Caching the eval pipeline
 
-A typical golden-set case generates an output, which is then judged. The output is not deterministic (Claude API version `2026-10-21` rejects any temperature on every model, and GPT-6 Astra accepts no temperature at all), but for caching we treat one recorded output per key as the reference. We cache (prompt-hash, model ID, effort, provider epoch) to (output, judge-score) so that re-running the same eval is nearly free. The provider epoch is a counter we bump whenever a vendor changelog reports a serving change under an unchanged model ID. On September 25, 2026 OpenAI fixed an image-encoding bug in GPT-6 Sol and Luna without changing the IDs and told customers to rerun image evaluations; a cache keyed on model ID alone would have kept serving launch-week results from the broken path. Aliases move too: on October 8 Google began routing `gemini-3.7-flash` requests to `gemini-3.8-flash`, so a pinned string can start returning a different model's outputs, and we bump the epoch for that as well. Cache hit rate on PRs that touch only orchestration code (not prompts) is around 70 percent; this is a 3x cost reduction on this class of changes.
+A typical golden-set case generates an output, which is then judged. The output is not deterministic (Claude API version `2026-10-21` rejects any temperature on every model, and GPT-6.2 and later accept no sampling parameters), but for caching we treat one recorded output per key as the reference. We cache (prompt-hash, model ID, effort, provider epoch) to (output, judge-score) so that re-running the same eval is nearly free. The provider epoch is a counter we bump whenever a vendor changelog reports a serving change under an unchanged model ID. On September 25, 2026 OpenAI fixed an image-encoding bug in GPT-6 Sol and Luna without changing the IDs and told customers to rerun image evaluations; a cache keyed on model ID alone would have kept serving launch-week results from the broken path. Names also get new models behind them: `deepseek-flash` switched to the V4.1-Flash-1214 build on December 14, and Google's notice routes `gemini-4-argon` on the Gemini API to `gemini-4-carbon` from December 15. We bump the epoch for those as well. Cache hit rate on PRs that touch only orchestration code (not prompts) is around 70 percent; this is a 3x cost reduction on this class of changes.
 
 ### 8. PR-level instrumentation
 
@@ -179,9 +187,11 @@ A held-out case ends up as a few-shot example. Mitigation: the held-out set is s
 
 Leakage also runs the other way once the system under test has tools: an agent that can search, read files, or run git can find the answers. A September 2026 audit of SWE-Bench Pro v1.0 (arXiv 2609.34262) found that 24% to 73% of passing runs, depending on the model, were unearned, mostly through access to reference solutions in git history. Our eval sandbox runs the agent against an index and filesystem that contain neither the eval repo nor its history.
 
+The workflow itself can leak too. The eval job holds model API keys and the held-out deploy key, so it never runs untrusted fork code on GitHub's `pull_request_target` event, which hands secrets to a workflow triggered by an outside pull request. GitHub has blocked that event by default in affected public repositories since December 2, 2026; private repositories get no such default, so we enforce it in an organization policy.
+
 ### F7: Judge model deprecation
 
-The vendor announces end-of-life for the judge model. Anthropic's minimum notice is 60 days; OpenAI's is 6 months for GA models but can be 2 weeks for previews, so a preview model never judges a protected branch. Mitigation: we keep at least two judge models from different vendors calibrated in parallel; when a deprecation lands, we swap with kappa thresholds preserved. The git history of judge prompts plus the calibration data make this routine.
+The vendor announces end-of-life for the judge model. Anthropic's minimum notice is 60 days; OpenAI's is 6 months for GA models but can be 2 weeks for previews, so a preview model never judges a protected branch. Mitigation: we keep at least two judge models from different vendors calibrated in parallel; when a deprecation lands, we swap with kappa thresholds preserved. The git history of judge prompts plus the calibration data make this routine. A nightly job also reads the `shutdown_date` field that OpenAI's models endpoint returns for each judge and its backup, and opens a ticket when a date appears (a missing field means check the deprecations page by hand).
 
 ### F8: Eval runner queue saturation
 

@@ -1,8 +1,10 @@
 # Semantic Kernel
 
-**Semantic Kernel (SK)** is Microsoft's engine for enterprise-grade AI orchestration and the framework most existing **Azure/Microsoft** and **C#/.NET** AI code is written against. Its forward momentum has moved to the **Microsoft Agent Framework (MAF)**, the successor to AutoGen and SK built by the same teams. MAF 1.0 went GA for .NET and Python on April 2, 2026, with long-term support, and ships roughly weekly (Python 1.24.0 and .NET 1.27.0 on Oct 30, 2026). SK still ships (Python `semantic-kernel` 1.46.0 on Oct 28, .NET 1.81.0 on Oct 6, 2026) and Microsoft publishes a migration guide from SK to MAF.
+**Semantic Kernel (SK)** is Microsoft's engine for enterprise-grade AI orchestration and the framework most existing **Azure/Microsoft** and **C#/.NET** AI code is written against. Its forward momentum has moved to the **Microsoft Agent Framework (MAF)**, the successor to AutoGen and SK built by the same teams. MAF 1.0 went GA for .NET and Python on April 2, 2026, with long-term support, and ships every week or two (Python 1.28.0 on Dec 15 and .NET 1.29.0 on Dec 8, 2026; the .NET release drops net8.0 and net9.0 assets, so modern apps must target net10.0 or later). SK still ships (Python `semantic-kernel` 1.48.0 on Dec 8, .NET 1.83.0 on Dec 4, 2026) and Microsoft publishes a migration guide from SK to MAF.
 
 **The practical rule**: maintain existing SK code, start new agent work on MAF. The concepts below (kernel functions, plugins, connectors, function calling) carry straight over.
+
+**Check your lockfiles first.** `agent-framework` 1.26.1 and 1.26.2 on PyPI (Nov 17, 2026) were malicious uploads, not built from Microsoft's repository. A `.pth` startup hook stole environment credentials and Azure tokens on any Python start, with no import needed. Both were pulled the same day but can survive in pip, CI and mirror caches. 1.26.0 is clean, and clean releases resumed with 1.27.0 (Dec 8). If either version ever ran, rotate every credential that environment could read.
 
 ## Table of Contents
 
@@ -68,6 +70,7 @@ SK uses a **Plugin-based model**. Every function (native C# or LLM-based) is reg
 - Microsoft Learn. "Introduction to Semantic Kernel": https://learn.microsoft.com/en-us/semantic-kernel/overview/
 - Microsoft Learn. "Planning" (planners deprecated and removed; function calling): https://learn.microsoft.com/en-us/semantic-kernel/concepts/planning
 - Microsoft. "Microsoft Agent Framework Version 1.0" (Apr 2026): https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-version-1-0/
+- Socket. "agent-framework PyPI package compromised" (Nov 2026): https://socket.dev/blog/agent-framework-pypi-package-compromised-with-credential-stealer
 
 ---
 

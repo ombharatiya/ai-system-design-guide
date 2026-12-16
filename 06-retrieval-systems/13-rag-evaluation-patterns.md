@@ -104,7 +104,7 @@ The RAG Triad is the foundational framework for evaluating RAG systems. It decom
 
 RAGAS (Retrieval Augmented Generation Assessment) is the most widely adopted open-source evaluation framework for RAG, providing reference-free metrics that do not require ground-truth answers.
 
-**Maintenance caveat:** as of November 2026, the repository (now vibrantlabsai/ragas) has had no commits since February 24, 2026, and its latest release is v0.4.3 (January 13, 2026). It is not archived, and the metric definitions below still hold, but pin the version, vendor the prompts you depend on, and keep a maintained alternative ready (DeepEval, or your tracing platform's native evaluators) in case a model-SDK change breaks it.
+**Maintenance caveat:** run v0.4.4 (November 14, 2026), the first release in ten months from the repository now at vibrantlabsai/ragas. It repairs a fresh install that failed with langchain-community 0.4, supports current OpenAI and Claude models, and fixes CVE-2026-6587, which let multimodal metrics fetch internal URLs or read local images named in `retrieved_contexts`. One release does not make a cadence, and no commits had followed it as of December 16. The metric definitions below still hold, but pin the version, vendor the prompts you depend on, and keep a maintained alternative ready (DeepEval, or your tracing platform's native evaluators) in case a model-SDK change breaks it.
 
 ### Core RAGAS Metrics
 
@@ -229,7 +229,7 @@ A retrieval miss has two possible owners, and they need different tests:
 | Did the **embedder** rank the right chunk highly? | Recall@K with **exact** (brute-force) kNN | Human relevance labels | Model, chunking, contextualization |
 | Did the **ANN index** return what exact kNN would? | ANN recall@K vs exact kNN | Exact neighbors, no labels needed | Index params (`ef`, probes), quantization, rescoring |
 
-Run both on the same queries. If exact-kNN recall is fine and ANN recall is 0.85, no embedding upgrade will help. Quantization makes this test mandatory: the 1-to-4-bit rotation-based schemes that vector DBs added in 2026 (Qdrant TurboQuant and Turbo4, Weaviate 4-bit RQ preview) trade recall for memory, and are opt-in or preview rather than defaults.
+Run both on the same queries. If exact-kNN recall is fine and ANN recall is 0.85, no embedding upgrade will help. Quantization makes this test mandatory: the 1-to-4-bit rotation-based schemes that vector DBs added in 2026 (Qdrant TurboQuant and Turbo4, Weaviate 4-bit RQ preview) trade recall for memory, and are opt-in or preview rather than defaults. Engine upgrades can move the number too: pgvector 1.0.0 (December 8, 2026) changed the default IVFFlat probes from 1 to `sqrt(lists)` and turned HNSW iterative scans on, so re-measure ANN recall and latency before and after.
 
 For index behavior at a scale you cannot label, use an open benchmark with exact ground truth. Qdrant-FineWeb-10B (September 1, 2026) ships 10.07B dense plus 10.07B sparse vectors and 100,000 queries with exact top-1,000 neighbors; its companion PubMed-Multi-Vector set compares dense, sparse and ColBERT-style retrieval on the same corpus. Vendor latency claims measured at 10M vectors with shallow top-k and no filters tell you little about a filtered top-100 query at a billion.
 
@@ -313,22 +313,29 @@ Using an LLM to evaluate another LLM's output is the dominant evaluation paradig
 1. **Use binary decisions over scales**: "Is this claim supported? YES/NO" is more reliable than "Rate support on 1-5."
 2. **Decompose into atomic evaluations**: Evaluate one claim or one dimension at a time.
 3. **Require evidence**: Force the judge to cite the specific context passage that supports/contradicts each claim.
-4. **Calibrate with human agreement**: Run 100+ examples through both LLM and human judges. Measure Cohen's Kappa. Target > 0.7.
-5. **Use a strong model for calibration, a cheap one for volume**: a frontier judge (Claude Opus 5.5, GPT-6 Sol) for the human-agreement calibration set and CI; a small model for sampled production traffic once it matches the frontier judge's verdicts on that set. Never use the same model that generated the answer.
-6. **Pin and version the judge**: a judge swap is a metric change. Claude Sonnet 4.5 retires on November 30, 2026 (Claude API and Foundry), and Claude Haiku 4.5 retires on Foundry on November 15, so teams judging with either there must switch this quarter. The obvious small replacement, Claude Haiku 5.5 (GA October 7), is a metric change too: it rejects `temperature`, `top_p`, `top_k`, and assistant prefill with a 400, and its tokenizer counts about 30% more tokens for the same text. Re-run the human-agreement calibration and re-baseline thresholds before comparing scores across the switch.
+4. **Calibrate with human agreement**: Run 100+ examples through both LLM and human judges. Measure Cohen's Kappa. Target > 0.7. If your annotators labeled different items and so do not overlap, AltRA-Test (arXiv 2611.26073, November 2026) offers a non-inferiority test that often needs only about 100 items; in its experiments LLM judges passed in about half of the setups.
+5. **Use a strong model for calibration, a cheap one for volume**: a frontier judge (Claude Opus 5.5, GPT-6.2 Sol) for the human-agreement calibration set and CI; a small model for sampled production traffic once it matches the frontier judge's verdicts on that set. Never use the same model that generated the answer.
+6. **Pin and version the judge**: a judge swap is a metric change. Claude Sonnet 4.5 stopped answering on the Claude API on November 30, 2026, and Claude Haiku 4.5 leaves Microsoft Foundry on February 22, 2027 (scheduled), so plan that switch now. The obvious small replacement, Claude Haiku 5.5, is not a drop-in: it rejects `temperature`, `top_p`, `top_k`, and assistant prefill with a 400, and its tokenizer counts about 30% more tokens for the same text. Re-run the human-agreement calibration and re-baseline thresholds before comparing scores across the switch.
 
 ### A Third Judge Tier: Typed Decision Models
 
-Many RAG checks are binary ("Is this claim supported? YES/NO"), and a 2026 class of models returns exactly that without generating text. TypeSafe's **Jev** (early access since September 2026) returns typed decisions (yes/no, choice, or score) with probabilities at $0.042 per 1M input tokens, output unmetered, and was integrated into LangSmith, Langfuse, Braintrust, Opik and DeepEval within two weeks of launch. OpenAI's Decisions API is the first-party equivalent, billed on input only ([Research Radar theme 16](../RESEARCH-RADAR.md#16-decision-models-typed-answers-with-probabilities)).
+Many RAG checks are binary ("Is this claim supported? YES/NO"), and a 2026 class of models returns exactly that without generating text: a typed yes/no, choice or score with probabilities, billed on input. The main hosted options are OpenAI's Decisions API (`gpt-6-luna` only, $0.10 per 1M input), Google's Gemini Decision 2 (December 15, 2026, `v1beta`, $0.10), TypeSafe's **Jev** 1.14 (self-serve, $0.042) and Microsoft-Decision-1.1 in Foundry ($0.042). LangSmith, Langfuse, Braintrust, Opik and DeepEval integrate Jev. Contracts, prices, benchmarks and failure modes live in [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md); this section covers only the RAG judging question.
 
 | | Frontier LLM judge | Small LLM judge | Decision-model judge |
 |---|---|---|---|
-| **Example** | Claude Opus 5.5, GPT-6 Sol | GPT-6 Luna, Claude Haiku 5.5 | Jev, OpenAI Decisions API |
-| **Output** | Verdict plus written rationale | Verdict plus rationale | Typed decision with probability; no rationale, no abstention |
-| **Good for** | Calibration, CI, ambiguous cases | Sampled production traffic | Binary claim checks on 100% of traffic |
+| **Example** | Claude Opus 5.5, GPT-6.2 Sol | GPT-6 Luna, Claude Haiku 5.5 | OpenAI Decisions API, Gemini Decision 2, Jev |
+| **Output** | Verdict plus written rationale | Verdict plus rationale | Typed decision with probability; no rationale, and no "not enough information" answer unless you add that option |
+| **Good for** | Calibration, CI, ambiguous cases, judging correctness with no reference | Sampled production traffic | Binary checks against a source passage, reference or checklist on 100% of traffic |
 | **Cannot do** | Cheap volume | Hardest edge cases | Claim extraction, question generation, open-ended critique |
 
-The independent check matters more than the price. A September 2026 study (Rao and Callison-Burch, arXiv 2609.29769) found LLM rubric judges cost 16 to 325x more than Jev with accuracy differing significantly in at most 8 of 27 comparisons, but on Jev's most confident errors about 96% of LLM verdicts repeated the same wrong answer, and no cascade beat the best single judge by more than 2.7 points. **Escalating from a cheap judge to an expensive one saves money; it does not catch correlated errors.** Only a human-labeled slice does. Two reported limitations hit RAG directly: accuracy degrades with irrelevant context (exactly what a long retrieved context contains), and an independent benchmark found weaknesses on graded relevance. Test it at your context lengths before trusting it for faithfulness or context-relevance scoring, and fit any probability threshold on your own labels: an October 2026 benchmark (TypedBench, arXiv 2610.11392) found the hosted decision model it tested systematically underconfident.
+**Give it something to check against.** Decision models are lenient when they must work out correctness themselves. On 97 questions where every closed setting knew the answer (arXiv 2612.12159, December 2026), Jev rejected 63.4% of wrong answers and OpenAI's Decisions API (tested in beta) 62.7%, against 93.7% for GPT-6 Luna with reasoning. With a trusted reference answer, all four judges tested rejected more than 90%. That fits RAG well: faithfulness asks whether a passage supports a claim, which is a check against a reference. Answer correctness without a golden answer is not.
+
+**Escalating from a cheap judge to an expensive one saves money; it does not catch correlated errors.** Rao and Callison-Burch (arXiv 2609.29769) found LLM rubric judges cost 16 to 325x more than Jev with accuracy differing significantly in at most 8 of 27 comparisons, but on Jev's most confident errors about 96% of LLM verdicts repeated the same wrong answer, and no cascade beat the best single judge by more than 2.7 points. Only a human-labeled slice catches those.
+
+Before you trust one for faithfulness or context relevance:
+- **Test at your context lengths.** Large irrelevant state is a weak spot TypeSafe lists itself, and a long retrieved context is exactly that.
+- **Add an "insufficient evidence" option** and measure its recall. See the [sufficiency check in Agentic RAG](08-agentic-rag.md#adaptive-retrieval-effort).
+- **Fit thresholds per model and per question.** Miscalibration runs in both directions: TypedBench (arXiv 2610.11392) found Jev 1.13 underconfident on its core policy questions and overconfident on one added task. Re-fit after any model, quantization or engine change.
 
 ---
 
@@ -401,7 +408,8 @@ from ragas.testset.synthesizers import (
     MultiHopAbstractQuerySynthesizer,
 )
 
-generator_llm = LangchainLLMWrapper(ChatOpenAI(model="gpt-4o"))
+# Current OpenAI models need ragas 0.4.4 or later
+generator_llm = LangchainLLMWrapper(ChatOpenAI(model="gpt-6-luna"))
 generator_embeddings = LangchainEmbeddingsWrapper(
     OpenAIEmbeddings(model="text-embedding-3-large")
 )
@@ -449,7 +457,7 @@ Every RAG pipeline change (new embeddings, chunk size, prompt edit, reranker swa
 
 Any metric below its absolute minimum blocks the PR. Any regression beyond threshold triggers a warning and flags the specific queries that degraded.
 
-Run the same suite on a schedule against production, not only on your own PRs. **A pinned model ID is not a pinned behavior**: on September 25, 2026 OpenAI fixed an image-encoding bug in GPT-6 Sol and GPT-6 Luna under unchanged model IDs and told customers to rerun image evals. Image-dependent RAG scores measured before the fix may reflect the defect rather than your pipeline. Aliases move too: since October 8, 2026, Google routes `gemini-3.7-flash` requests to `gemini-3.8-flash` and `gemini-3.5-flash` to `gemini-3.6-flash`, so a judge string can keep working while the model behind it changes. Log the model version the response reports, not just the one you requested.
+Run the same suite on a schedule against production, not only on your own PRs. **A pinned model ID is not a pinned behavior**: on September 25, 2026 OpenAI fixed an image-encoding bug in GPT-6 Sol and GPT-6 Luna under unchanged model IDs and told customers to rerun image evals. Image-dependent RAG scores measured before the fix may reflect the defect rather than your pipeline. IDs get rerouted too: Google sends `gemini-2.5-pro` requests to `gemini-3.8-flash` since December 1, 2026, and on the Gemini API `gemini-4-argon` to `gemini-4-carbon` since December 15, so a judge string can keep working while the model behind it changes. Log the model version the response reports, not just the one you requested.
 
 ---
 
@@ -480,9 +488,9 @@ LLM-as-judge evaluation is powerful but expensive. Understanding the cost struct
 
 ### Cost per Query (Full RAG Triad)
 
-List prices on November 2, 2026, assuming 90% of tokens are input and 10% output, before reasoning tokens:
+List prices on December 16, 2026, assuming 90% of tokens are input and 10% output, before reasoning tokens:
 
-| Metric | LLM Calls | Tokens | Claude Opus 5.5 ($4 / $20) | Claude Sonnet 5.5 or GPT-6 Sol ($2 / $10) | GPT-6 Luna or Claude Haiku 5.5 ($0.10 / $0.50) |
+| Metric | LLM Calls | Tokens | Claude Opus 5.5 ($4 / $20) | Claude Sonnet 5.5 or GPT-6.2 Sol ($2 / $10) | GPT-6 Luna or Claude Haiku 5.5 ($0.10 / $0.50) |
 |--------|-----------|--------|----------------------------|-------------------------------------------|------------------------------------------------|
 | Faithfulness | ~3 (extract + verify) | ~3k | $0.017 | $0.0084 | $0.00042 |
 | Context Relevance | ~5 (per chunk) | ~2.5k | $0.014 | $0.0070 | $0.00035 |
@@ -491,20 +499,20 @@ List prices on November 2, 2026, assuming 90% of tokens are input and 10% output
 
 Haiku 5.5's price holds only while a prompt (counting cache reads and writes) stays at or under 100K tokens. Judge prompts sit far below that, but its tokenizer counts about 30% more tokens than Haiku 4.5's for the same text, so measure its token counts instead of assuming parity with Luna.
 
-Two caveats change the real bill. Claude Opus 5.5 cannot run with thinking disabled (default effort `medium`), so set `low` effort for judge calls and measure the reasoning tokens. And the binary verification calls can move to a decision-model judge (about $0.0003 per query at Jev's $0.042 per 1M input tokens), leaving only claim extraction and question generation on a generative model.
+Two caveats change the real bill. Claude Opus 5.5 cannot run with thinking disabled (default effort `medium`), so set `low` effort for judge calls and measure the reasoning tokens. And the binary verification calls can move to a decision-model judge (about $0.0003 per query at Jev's $0.042 per 1M input tokens, or $0.0007 at the $0.10 that OpenAI and Google charge), leaving only claim extraction and question generation on a generative model.
 
 ### Scaling Strategy
 
 | Evaluation Type | Frequency | Volume | Judge Model | Monthly Cost (10k queries/day) |
 |----------------|-----------|--------|-------------|-------------------------------|
-| **CI Regression** | Per PR | Golden set (500 queries) | Frontier (Claude Opus 5.5 / GPT-6 Sol) | ~$20/run |
+| **CI Regression** | Per PR | Golden set (500 queries) | Frontier (Claude Opus 5.5 / GPT-6.2 Sol) | ~$20/run |
 | **Nightly Batch** | Daily | Random 1k production queries | Small (GPT-6 Luna), Batch API | ~$15/month |
 | **Production Sample** | Real-time | 5% of traffic (500/day) | Small (GPT-6 Luna) | ~$15/month |
 | **Deep Audit** | Weekly | Full golden set + analysis | Frontier, Batch API | ~$45/month |
 
-Frontier rows use Claude Opus 5.5 prices; GPT-6 Sol at $2 / $10 roughly halves them.
+Frontier rows use Claude Opus 5.5 prices; GPT-6.2 Sol at $2 / $10 roughly halves them.
 
-**Insight**: The judge bill is small next to the human-labeling bill; the expensive mistake is a cheap judge that disagrees with your annotators. Use a small model (GPT-6 Luna, Claude Haiku 5.5) for high-volume sampling only after it matches the frontier judge on the calibration set, and reserve Claude Opus 5.5 or GPT-6 Sol for CI and deep audits. Nightly and weekly jobs can wait, so run them through a Batch API at 50% off.
+**Insight**: The judge bill is small next to the human-labeling bill; the expensive mistake is a cheap judge that disagrees with your annotators. Use a small model (GPT-6 Luna, Claude Haiku 5.5) for high-volume sampling only after it matches the frontier judge on the calibration set, and reserve Claude Opus 5.5 or GPT-6.2 Sol for CI and deep audits. Nightly and weekly jobs can wait, so run them through a Batch API at 50% off.
 
 ---
 
@@ -514,15 +522,15 @@ Frontier rows use Claude Opus 5.5 prices; GPT-6 Sol at $2 / $10 roughly halves t
 
 | Tool | Best For | Open Source | Key Strength | Key Weakness |
 |------|----------|------------|--------------|--------------|
-| **RAGAS** | Quick RAG evaluation, synthetic data | Yes | Reference-free metrics, widely adopted | Metric results lack explanations; no commits since February 2026 (v0.4.3 is latest), so pin it |
+| **RAGAS** | Quick RAG evaluation, synthetic data | Yes | Reference-free metrics, widely adopted | Metric results lack explanations; slow cadence (v0.4.4 in November 2026 was the first release since January), so pin it |
 | **DeepEval** | CI/CD integration, TDD for LLMs | Yes | pytest-compatible, self-explaining scores | Heavier setup |
 | **TruLens** | RAG Triad evaluation, observability | Yes | Coined the RAG Triad, good tracing | Less active development |
 | **UpTrain** | Production monitoring, drift detection | Yes | Hybrid eval (LLM + heuristic), drift alerts | Lower ranking accuracy |
 | **Braintrust** | Team collaboration, experiment tracking | Commercial | Best UI/UX, experiment comparison | Paid for advanced features |
 | **LangSmith** | Tracing, evals, trace-to-fine-tune loop | Commercial | Deepest LangChain/LangGraph integration; SDK and OTel ingestion for other stacks | Usage-based LSU pricing since Oct 1, 2026 (1 LSU = $1); SaaS extended-retention traces capped at 180 days (from Sep 14, 2026): not an audit log |
-| **Langfuse** | Self-hosted tracing + evals | Yes | OTel-native, exportable; Python SDK v5 (October 14, 2026; `pip install langfuse` now resolves to 5.x on Python 3.11+, needs server v4.59.0 or newer, and removes `api.scores_v3`, `set_current_trace_io()` and other v4 calls, so pin `langfuse<5` or port v4 samples) | Self-hosting means operating ClickHouse, Redis and object storage alongside Postgres |
-| **Arize Phoenix** | Self-hosted tracing + RAG evals | Source-available (Elastic-2.0) | OTel-native, strong retrieval views | Part of Dynatrace since October 1, 2026: watch the roadmap and license |
-| **Promptfoo** | CI assertions, red-teaming | Yes (MIT) | Declarative test suites; OpenAI's migration target for OpenAI Evals (shuts down Nov 30, 2026) | Now part of OpenAI (still MIT): weigh vendor neutrality |
+| **Langfuse** | Self-hosted tracing + evals | Yes | OTel-native, exportable; Python SDK v5 (since October 2026; needs server v4.59.0 or newer and removes `api.scores_v3`, `set_current_trace_io()` and other v4 calls, so pin `langfuse<5` or port v4 samples) | Self-hosting means operating ClickHouse, Redis and object storage alongside Postgres |
+| **Arize Phoenix** | Self-hosted tracing + RAG evals | Source-available (Elastic-2.0) | OTel-native, strong retrieval views | Part of Dynatrace since October 1, 2026: watch the roadmap and license. Self-hosters need 23.0.0 or later (December 11, 2026), which stops non-admin members sending provider keys to their own host |
+| **Promptfoo** | CI assertions, red-teaming | Yes (MIT) | Declarative test suites; OpenAI's named replacement for OpenAI Evals (shut down Nov 30, 2026) | Now part of OpenAI (still MIT): weigh vendor neutrality |
 
 ### When to Use What
 
@@ -540,8 +548,8 @@ Frontier rows use Claude Opus 5.5 prices; GPT-6 Sol at $2 / $10 roughly halves t
     --> LangSmith or Braintrust (SaaS), Langfuse or Phoenix (self-hosted, OTel)
 
   Still on OpenAI Evals?
-    --> It shuts down November 30, 2026: export datasets, graders and
-        results now, then move to Promptfoo or your own harness
+    --> The shutdown date was November 30, 2026: rebuild the suites in
+        Promptfoo (OpenAI's named replacement) or your own harness
 
   Building custom eval pipeline?
     --> Roll your own with LLM-as-judge + the RAG Triad structure
@@ -585,7 +593,7 @@ I would use the RAG Triad to isolate the failure mode:
 
 2. **Run the triad**:
    - **Context Relevance low?** --> Retrieval problem. The system is fetching wrong documents. Fix: inspect embedding similarity scores, check if the query language matches document language, try hybrid search (BM25 + dense), add a reranker.
-   - **Groundedness low?** --> Hallucination problem. The LLM is making things up despite having good context. Fix: strengthen the system prompt ("Only answer from the provided context"), require citations to chunk IDs and verify them, or switch to a more instruction-following model. Lowering temperature is no longer a universal lever: GPT-6 Astra rejects `temperature`, and the newest Claude models reject non-default sampling parameters.
+   - **Groundedness low?** --> Hallucination problem. The LLM is making things up despite having good context. Fix: strengthen the system prompt ("Only answer from the provided context"), require citations to chunk IDs and verify them, or switch to a more instruction-following model. Lowering temperature is no longer a universal lever: GPT-6.2 and 6.3 take no sampling parameters, and the newest Claude models reject non-default ones.
    - **Answer Relevance low?** --> The system retrieves related content and faithfully summarizes it, but misses the actual question. Fix: improve query understanding (query rewriting, HyDE), add query classification to route to the correct index.
 
 3. **Build a regression test**: Take the 50 failing queries, annotate the expected answers, and add them to the golden test set. Every future pipeline change must pass these cases.
@@ -614,7 +622,7 @@ The trade-off is accuracy vs. speed. Layer 1 gives you signal in hours but is ap
 
 Five strategies, in order of impact:
 
-1. **Tiered judge models**: Use a small judge such as GPT-6 Luna (~$0.001/query for the full triad) for production sampling (90% of volume), after checking it agrees with the frontier judge on the calibration set. Reserve Claude Opus 5.5 (~$0.04/query) or GPT-6 Sol (~$0.02/query) for CI regression tests and weekly deep audits. With a 20-40x price gap, this alone cuts costs by well over 80%.
+1. **Tiered judge models**: Use a small judge such as GPT-6 Luna (~$0.001/query for the full triad) for production sampling (90% of volume), after checking it agrees with the frontier judge on the calibration set. Reserve Claude Opus 5.5 (~$0.04/query) or GPT-6.2 Sol (~$0.02/query) for CI regression tests and weekly deep audits. With a 20-40x price gap, this alone cuts costs by well over 80%.
 
 2. **Smart sampling**: Do not evaluate every query. Sample 5% of production traffic, stratified by query type and user segment. For CI, only run the golden set (500 queries), not the full synthetic set.
 
@@ -622,7 +630,7 @@ Five strategies, in order of impact:
 
 4. **Heuristic pre-filters**: Before calling the LLM judge, run cheap heuristic checks. If the answer contains "I don't know" or has zero overlap with the context (ROUGE-L < 0.1), skip the expensive faithfulness evaluation and assign a score directly.
 
-5. **Batch and decision models**: Move nightly and weekly runs to a Batch API (50% off), and move binary claim verification to a typed decision-model judge such as Jev or OpenAI's Decisions API. I would not expect the decision model to add accuracy: research in September 2026 found its confident errors are mostly shared by LLM judges, so cascading saves money but a human-labeled slice is still the real check.
+5. **Batch and decision models**: Move nightly and weekly runs to a Batch API (50% off), and move binary claim verification to a typed decision-model judge such as OpenAI's Decisions API, Gemini Decision 2 or Jev. I would keep it to checks against a source passage, because these models are lenient when they have to judge correctness unaided. I would not expect the decision model to add accuracy: research in September 2026 found its confident errors are mostly shared by LLM judges, so cascading saves money but a human-labeled slice is still the real check.
 
 The goal is to spend evaluation budget where it provides the most signal: on ambiguous, borderline cases where the LLM judge's nuanced reasoning matters, and on the human labels that keep every judge honest.
 
@@ -636,7 +644,9 @@ The goal is to spend evaluation budget where it provides the most signal: on amb
 - Confident AI. "RAG Evaluation Metrics" (2025)
 - Microsoft. "The Path to a Golden Dataset" (2025)
 - Prem AI. "RAG Evaluation: Metrics, Frameworks & Testing" (2026)
-- Rao and Callison-Burch. "JEV vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769, 2026)
+- Rao and Callison-Burch. "Decision Models vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769, v3, October 2026)
+- ["Decision Models Are Fast but Lenient Judges" (arXiv 2612.12159, December 2026)](https://arxiv.org/abs/2612.12159)
+- [AltRA-Test (arXiv 2611.26073, November 2026)](https://arxiv.org/abs/2611.26073)
 - MTEB team. "RTEB: Retrieval Embedding Benchmark" (October 2025)
 - Qdrant. "Qdrant-FineWeb-10B" (September 2026)
 - RAGAS documentation. "Testset Generation for RAG" (docs.ragas.io)

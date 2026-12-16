@@ -258,6 +258,7 @@ LLM judges have biases:
 | Length bias | Prefers longer responses | Instruct to ignore length |
 | Self-preference | Prefers own model's outputs | Use different judge model |
 | Format bias | Prefers certain formats | Diverse training examples |
+| Peer leniency | Overrates output from a model as strong as or stronger than itself; METR saw about 0.2 out of 1 in one task with Opus 5.5 grading GPT-6 Astra (November 2026) | Do not let a model grade a peer or a stronger model without a human-labeled slice |
 | Shared blind spots | Different judges fail on the same items, so agreement between judges looks like accuracy | Measure each judge against a human-labeled gold set, not against another judge |
 
 ```python
@@ -275,7 +276,9 @@ def calibrated_pairwise_judge(question: str, response_a: str, response_b: str) -
         return {"winner": "tie", "confidence": "low"}
 ```
 
-**Do not count on temperature 0 for judge stability.** The sampling knobs judges used to lean on are disappearing from the newest APIs: GPT-6 Astra does not support custom `temperature`, `top_p`, or `logprobs`; and since Anthropic API version `2026-10-21` (the default in all eight of its new SDK and CLI majors, Python and TypeScript included), any `temperature`, `top_p`, or `top_k` returns a 400 on every Claude model, even at the default value, where earlier versions rejected only non-default values on Claude 4.7 and later models. A judge harness that hard-codes `temperature=0` breaks on a routine SDK upgrade. Logprob-weighted scoring (G-Eval style) does not work on a judge that exposes no logprobs. Measure judge self-consistency directly (score the same item several times and track the spread), pin the judge's model ID and effort level, and re-run the judge calibration set whenever either changes.
+**Do not count on temperature 0 for judge stability.** The sampling knobs judges used to lean on are disappearing from the newest APIs: GPT-6 Astra and the GPT-6.2 and 6.3 models do not support custom `temperature`, `top_p`, or `logprobs`; Gemini 4 Carbon ignores the sampling fields; and since Anthropic API version `2026-10-21` (the default in all eight of its new SDK and CLI majors, Python and TypeScript included), any `temperature`, `top_p`, or `top_k` returns a 400 on every Claude model, even at the default value, where earlier versions rejected only non-default values on Claude 4.7 and later models. A judge harness that hard-codes `temperature=0` breaks on a routine SDK upgrade. Logprob-weighted scoring (G-Eval style) does not work on a judge that exposes no logprobs. Measure judge self-consistency directly (score the same item several times and track the spread), pin the judge's model ID and effort level, and re-run the judge calibration set whenever either changes.
+
+**Test whether your conclusion survives the eval design.** A NeurIPS 2026 Evaluations and Datasets runner-up, "Are Evaluation Outcomes Artifacts of Design Choices?", catalogued 46 design choices across 40 papers and ran 1,134 variants of a resume-screening study. In some settings a single choice reversed the original conclusion up to 26% of the time. For any eval that decides a launch or a fairness claim, vary the prompt wording, output format and metric, and report how often the answer flips.
 
 ---
 
@@ -318,6 +321,8 @@ Rate the AI response quality on a 1-5 scale.
 [Include 3-5 annotated examples at each score level]
 ```
 
+**Can a judge replace the annotators?** Test it instead of assuming it. AltRA-Test (arXiv 2611.26073, November 2026) is a non-inferiority test for replacing human annotators with an LLM judge even when annotators labeled different items. The authors report that about 100 items are often enough, and that LLMs passed in about half of the setups they tried.
+
 ### Inter-Annotator Agreement
 
 ```python
@@ -349,7 +354,7 @@ def interpret_kappa(kappa: float) -> str:
 
 ### RAGAS Metrics
 
-RAGAS provides standard RAG evaluation metrics. Pin it: the project (now vibrantlabsai/ragas) has had no commits since February 24, 2026, and v0.4.3 (January 13, 2026) is the latest release, so keep DeepEval or your platform's native evaluators as a maintained fallback (see [RAG Evaluation Patterns](../06-retrieval-systems/13-rag-evaluation-patterns.md#ragas-framework-and-metrics)).
+RAGAS provides standard RAG evaluation metrics. Use v0.4.4 (November 14, 2026) or later: it fixes a fresh install that failed on import and CVE-2026-6587, where multimodal metrics could fetch internal URLs or local images named in `retrieved_contexts`. It was the project's first release in ten months (the repository is now vibrantlabsai/ragas), so pin it and keep DeepEval or your platform's native evaluators as a maintained fallback (see [RAG Evaluation Patterns](../06-retrieval-systems/13-rag-evaluation-patterns.md#ragas-framework-and-metrics)).
 
 ```python
 from ragas import evaluate
@@ -555,7 +560,7 @@ The rules that follow:
 | Keep a held-out audit set the optimizer never sees | Gains that do not transfer to it are overfitting or hacking |
 | Grade from executor-side logs and environment state | Transcripts are model-authored and can be spoofed |
 
-**Tooling note:** OpenAI's hosted Evals platform shuts down on November 30, 2026, along with Agent Builder and Reusable Prompts. A read-only step was scheduled for October 31, but there is no public confirmation that it happened, so do not count on editing anything there: export datasets, graders, and run history now. OpenAI's migration guide points to Promptfoo, which is now part of OpenAI; it remains MIT-licensed and multi-provider, but treat it as an OpenAI tool, not a neutral third party. If vendor neutrality matters for your eval store, keep datasets, judge prompts, and results in a format you own.
+**Tooling note:** OpenAI shut down its hosted Evals platform on November 30, 2026, along with Agent Builder and Reusable Prompts. If you did not export in time, OpenAI's advice is to recover inputs from saved files or CI artifacts. Its migration guide points to Promptfoo, which is now part of OpenAI; it remains MIT-licensed and multi-provider, but treat it as an OpenAI tool, not a neutral third party. The lesson outlives the product: keep datasets, judge prompts, and results in a format you own.
 
 ---
 
@@ -646,9 +651,9 @@ def detect_quality_drift(
 Quality can move with no deploy on your side, so trigger eval re-runs on vendor events, not just your own releases:
 
 - **Serving fixes under a stable model ID.** On September 25, 2026, three days after GPT-6 Sol and GPT-6 Luna launched, OpenAI fixed an image-encoding bug that had degraded their image understanding and computer use. The model IDs did not change, and OpenAI told customers with image inputs to rerun their evaluations. OpenAI did not say when the bug began, so treat any image or computer-use eval run between launch and the fix as suspect.
-- **Default effort changes on upgrade.** Claude Opus 5.5 defaults to `medium` effort where Opus 5 defaulted to `high`, and GPT-6.1 Sol defaults to `medium`. A model swap that leaves effort unset changes quality, latency, and cost at once. Set effort explicitly in both the eval harness and production.
-- **Tool defaults move under you.** Coding agents switched default models in September: Claude Code made Opus 5.5 its default Opus and Sonnet 5.5 its default Sonnet, and Codex CLI made GPT-6.1 Sol its default. An eval that does not pin the model measures whatever the tool shipped that week.
-- **Aliases and API versions move too.** Since October 8, 2026, Google routes `gemini-3.7-flash` requests to `gemini-3.8-flash` and `gemini-3.5-flash` to `gemini-3.6-flash`, so a model string keeps working while the model behind it changes. Anthropic's new SDK majors send API version `2026-10-21` by default, which turns any `temperature`, `top_p`, or `top_k` into a 400. Pin the SDK and API version next to the model ID, and log the model version each response reports.
+- **Default effort changes on upgrade.** Claude Opus 5.5 defaults to `medium` effort where Opus 5 defaulted to `high`, Claude Fable 5.2 defaults to `high` in the API but `medium` in Claude Code, and OpenAI does not document GPT-6.3 Astra's default. A model swap that leaves effort unset changes quality, latency, and cost at once. Set effort explicitly in both the eval harness and production.
+- **Tool defaults move under you.** Codex switched its default model twice in a month, to GPT-6.2 Sol on November 20, 2026 and to GPT-6.3 Astra for eligible accounts by December 15. An eval that does not pin the model measures whatever the tool shipped that week.
+- **Aliases and API versions move too.** Google's notice routes `gemini-4-argon` requests on the Gemini API to `gemini-4-carbon` from December 15, 2026, and warns that Carbon can spend more thinking tokens. DeepSeek replaced the model behind `deepseek-flash` on December 14 with no change to the name. In both cases the string keeps working while the model behind it changes. Anthropic's new SDK majors send API version `2026-10-21` by default, which turns any `temperature`, `top_p`, or `top_k` into a 400. Pin the SDK and API version next to the model ID, and log the model version each response reports.
 
 The practical setup: subscribe to provider changelogs and status feeds, tag every eval run with the model ID, effort level, SDK version, and run date, and treat a vendor changelog entry that touches your modality as a trigger for the regression suite.
 
@@ -674,7 +679,7 @@ flowchart TD
     I --> J
 ```
 
-The cost math forces this shape. A frontier judge that reads ~3K tokens and writes ~300 costs about $0.018 per judgment on Claude Opus 5.5 ($4/$20 per 1M tokens) and about $0.045 on GPT-6 Astra ($10/$50), before reasoning tokens, which bill as output. At 100K traces a day that is roughly $1,800 to $4,500 a day for one criterion. Running frontier judges on every production trace is unaffordable at that volume. Distilled judges run hot, frontier judges calibrate, humans set ground truth.
+The cost math forces this shape. A frontier judge that reads ~3K tokens and writes ~300 costs about $0.018 per judgment on Claude Opus 5.5 ($4/$20 per 1M tokens) and about $0.036 on GPT-6.3 Astra ($8/$40), before reasoning tokens, which bill as output. At 100K traces a day that is roughly $1,800 to $3,600 a day for one criterion. Running frontier judges on every production trace is unaffordable at that volume. Distilled judges run hot, frontier judges calibrate, humans set ground truth.
 
 ### Galileo Luna-2: Distilled Judges at Scale
 
@@ -699,21 +704,33 @@ Other options to compare against:
 
 - [Patronus AI Lynx](https://arxiv.org/abs/2407.08488), a fine-tuned groundedness judge with open weights (8B and 70B), so the cost is whatever your serving costs.
 - [Vectara HHEM-2.1](https://huggingface.co/vectara/hallucination_evaluation_model), a small open hallucination-detection classifier.
-- [Arize Phoenix Evals](https://arize.com/docs/phoenix/) is not a distilled model: it ships pre-built judge templates (hallucination, relevance, toxicity) that run on whatever model you point them at, which makes it a convenient harness for comparing a distilled judge against your frontier judge on the same data (Phoenix is source-available under Elastic-2.0, and Arize has been part of Dynatrace since October 1, 2026).
+- [Arize Phoenix Evals](https://arize.com/docs/phoenix/) is not a distilled model: it ships pre-built judge templates (hallucination, relevance, toxicity) that run on whatever model you point them at, which makes it a convenient harness for comparing a distilled judge against your frontier judge on the same data (Phoenix is source-available under Elastic-2.0, and Arize has been part of Dynatrace since October 1, 2026; self-hosters need 23.0.0 or later for security fixes).
 
 ### Decision-Model Judges and the Limits of Cascades
 
-A third judge tier arrived in September 2026: **decision models** that return a typed verdict (yes/no, a choice, or a score) with a probability instead of generated text. TypeSafe's Jev (early access, $0.042 per 1M input tokens, output unmetered) was wired into LangSmith, Langfuse, Braintrust, DeepEval, and Opik within about two weeks of launch. LangChain measured about $0.00035 per call and 0.44 s average latency, against 2.16 to 2.83 s for LLM judges (vendor-run). A first-party option followed in OpenAI's Decisions API, billed on input only ([Research Radar theme 16](../RESEARCH-RADAR.md#16-decision-models-typed-answers-with-probabilities)).
+A third judge tier arrived in September 2026: **decision models** that return a typed verdict (yes/no, a choice, or a score) with a probability instead of generated text. TypeSafe's Jev (now self-serve, $0.042 per 1M input tokens, output free) was wired into LangSmith, Langfuse, Braintrust, DeepEval, and Opik within about two weeks of launch. LangChain measured about $0.00035 per call and 0.44 s average latency, against 2.16 to 2.83 s for LLM judges (vendor-run). OpenAI, Google and Microsoft have since shipped their own. Which one to pick, and what each costs, is covered in [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md); this section covers using one as a judge.
 
 | Tier | Example | Returns | Best for | Blind spot |
 |------|---------|---------|----------|------------|
-| Frontier LLM judge | Claude Opus 5.5, GPT-6 Astra | Rationale plus score | Open-ended quality, novel failure modes, writing the gold-set rationale | Cost and latency; shares blind spots with cheaper judges |
+| Frontier LLM judge | Claude Opus 5.5, GPT-6.3 Astra | Rationale plus score | Open-ended quality, novel failure modes, writing the gold-set rationale | Cost and latency; shares blind spots with cheaper judges |
 | Distilled judge | Galileo Luna-2, Patronus Lynx | Label or score per metric | Fixed metrics on 100% of traffic | Anything outside the metrics it was tuned for |
-| Decision model | TypeSafe Jev, OpenAI Decisions API | Typed verdict plus probability | Binary checklist criteria at near-zero marginal cost | No rationale, no abstention, weaker on ordinal and graded-relevance criteria, degrades with irrelevant context |
+| Decision model | TypeSafe Jev, OpenAI Decisions API, Gemini Decision 2 | Typed verdict plus probability | Checks against a reference, a source passage or an explicit checklist item, at near-zero marginal cost | No rationale, rarely picks a "no answer" option, lenient when it must work out correctness itself, weaker on ordinal criteria |
+
+**Use one to check, not to solve.** The evidence splits cleanly on whether the judge has something to compare against:
+
+- **Without a reference, it is too lenient.** On questions with known answers, Jev rejected 63.4% of wrong answers and OpenAI's Decisions API 62.7%, against 93.7% for GPT-6 Luna with reasoning (arXiv 2612.12159, December 2026; the Decisions API was tested in beta). Given a trusted reference answer, all four judges rejected more than 90%.
+- **With an explicit checklist, it can beat an LLM judge.** Jev 1.14 agreed with a physician-led reference on 98.0% of 8,496 rubric checks, against 94.0% for Gemini 3.8 Flash, for $0.21 against $15.00 (arXiv 2612.09244, December 2026).
+
+So turn open-ended quality into checklist items first, and keep a reasoning judge for anything that has no reference.
 
 The finding that matters for the layered architecture above is about **correlated error**. A paired comparison (arXiv 2609.29769) found LLM rubric judges cost 16 to 325x more and took 28 to 350x longer than Jev, with accuracy differing significantly in at most 8 of 27 comparisons. But on Jev's most confident errors, about 96% of LLM verdicts repeated the same wrong answer, and no cheap-to-expensive cascade beat the best single judge by more than 2.7 points. Escalation mostly saves money; it does not catch the errors both judges share. The only check on correlated judge error is a human-labeled gold set, so keep one, refresh it, and report every judge's precision and recall against it rather than judge-to-judge agreement.
 
-**Calibrate the probability before you threshold on it.** The probability is the reason to use a decision model, and October 2026 research says not to trust it raw. TypedBench (arXiv 2610.11392) found the hosted decision model it tested systematically underconfident and sensitive to question wording, and under asymmetric costs, acting on its probabilities could do worse than taking its top answer. Fit accept and escalate thresholds on your own labeled set, and track AUROC and expected calibration error next to accuracy: models with similar accuracy can rank their own errors very differently.
+**Calibrate the probability before you threshold on it.** The probability is the reason to use a decision model, and the research says not to trust it raw. The miscalibration does not even point one way. TypedBench (arXiv 2610.11392) found Jev 1.13 underconfident on its core policy questions but overconfident on a guardrail task, and restating the same policy moved the strongest model's accuracy by 24 points. Artificial Analysis found decision models overconfident on knowledge and reasoning. Four habits follow:
+
+- Fit accept and escalate thresholds per model and per question on your own labeled set, and track AUROC and expected calibration error next to accuracy.
+- Give every question over retrieved or partial context an explicit "insufficient evidence" option. In a test of three open models, missing context turned 33 to 39% of cases confidently wrong, and that one option cut it to 2 to 4% (arXiv 2612.16699, December 2026). Measure how often your model actually picks it.
+- Re-run the labeled canary on a schedule, and after any quantization or engine change on a self-hosted model. One hosted model changed behavior within about 11 days under the same name (arXiv 2611.40528).
+- Handle a refusal as its own outcome. OpenAI's API can return one per question, so code that reads a probability without checking the answer type will fail open or crash.
 
 **A block-and-retry gate leaks more than its per-request rate suggests.** OpenAI's alignment post "Beyond g-mean^2" (October 20, 2026) models a simulated, hypothetical monitor-gated retry scheme with up to K attempts and reports B(K), the probability a bad output is deployed, A(K), the probability any output is deployed, and their ratio. Going from one to four attempts erodes part of the gate's risk reduction: in two Honeypot slices B(4) was below 3% and A(4) below 7%, yet 41 to 45% of deployed outputs were bad (vendor-reported). Any judge-gated pipeline that retries on rejection has the same shape, so report the bad share of what actually ships, with the retry budget, not just the per-attempt block rate. For comparing two models, the post recommends pair-matched estimates with confidence intervals, because dataset-level scores can favor the worse model when task mixes differ.
 
@@ -721,14 +738,14 @@ The finding that matters for the layered architecture above is about **correlate
 
 [Sierra's tau-bench](https://github.com/sierra-research/tau-bench) (2024) was the first realistic agent benchmark that measured tool-use success in a simulated business environment. Its successors generalize that idea.
 
-[tau2-bench](https://github.com/sierra-research/tau2-bench) (2025) added the telecom domain, where the simulated user also acts on shared state, alongside retail and airline. The repository is now **tau3-bench**: v1.0.0 (March 2026) added a banking_knowledge retrieval domain, full-duplex tau-Voice, tau-Knowledge, and 75+ task fixes, and v1.0.1 (July 22, 2026) fixed banking_knowledge grading, so banking_knowledge results from before 1.0.1 are not comparable. **tau-bench 2.0.0** (October 19, 2026) is a bigger break, and its release notes say so: "Scores are not comparable with 1.x." The user simulator moved from gpt-4.1 to gpt-5.5, communication checks became LLM-judged, tau-i18n added language packs for six languages, and tau-entity added a 200-task `intake` domain for exact entity capture. Re-run your baselines on 2.0.0 instead of comparing a new score with an old one; a changed user simulator changes the test. What carries through every version:
+[tau2-bench](https://github.com/sierra-research/tau2-bench) (2025) added the telecom domain, where the simulated user also acts on shared state, alongside retail and airline. The repository is now **tau3-bench**: v1.0.0 (March 2026) added a banking_knowledge retrieval domain, full-duplex tau-Voice, tau-Knowledge, and 75+ task fixes, and v1.0.1 (July 22, 2026) fixed banking_knowledge grading, so banking_knowledge results from before 1.0.1 are not comparable. **tau-bench 2.0.0** (October 19, 2026) is a bigger break, and its release notes say so: "Scores are not comparable with 1.x." The user simulator moved from gpt-4.1 to gpt-5.5, communication checks became LLM-judged, tau-i18n added language packs for six languages, and tau-entity added a 200-task `intake` domain for exact entity capture. Re-run your baselines on 2.0.0 instead of comparing a new score with an old one; a changed user simulator changes the test. A simulator can also be wrong. A November 2026 study injected 10 faults into user simulators, and evaluation methods from four prior studies caught at most 6 (arXiv 2611.24892), so inject faults into your own simulator before you trust the scores it produces. What carries through every version:
 
 - **Pass^k metric**: measures the probability that the agent succeeds on **all** k repeated trials of the same task. Pass^1 is the traditional success rate. Pass^4 is what tells you whether the agent is reliable.
 - **Verifier-based grading**: deterministic post-conditions (the order is canceled, the refund exists, the seat is changed) rather than LLM-graded transcript scoring. Since 2.0.0 the communication checks are LLM-judged, so that part of the score now carries judge error.
 
 Sister benchmarks:
 
-- **[tau-Voice](https://arxiv.org/abs/2603.13686)**: full-duplex speech variant with interruptions, accents, and background noise. Catches a class of failures (timing, interruption handling, recovery from ASR errors) that text-only benchmarks miss entirely. Voice scores now track the reasoning attached to the voice layer: Sierra's 1.x-era voice leaderboard had gpt-live-1 at 81.7% pass@1 (not comparable with 2.0.0, where voice runs default to 2,400 seconds per call), and Google reports Gemini 3.8 Live at 68.6% with extended thinking against 30.1% without (vendor-reported; the two sources are not comparable). Plain speech-to-speech without a reasoning backend still trails text agents badly, and the per-turn latency budget now has to pay for the thinking.
+- **[tau-Voice](https://arxiv.org/abs/2603.13686)**: full-duplex speech variant with interruptions, accents, and background noise. Catches a class of failures (timing, interruption handling, recovery from ASR errors) that text-only benchmarks miss entirely. Voice scores now track the reasoning attached to the voice layer: Sierra's 1.x-era voice leaderboard had gpt-live-1 at 81.7% pass@1 (not comparable with 2.0.0, where voice runs default to 2,400 seconds per call). On Artificial Analysis's independent tau-Voice 2.0 runs (December 2026), Gemini 3.8 Live scores 65.1% with extended thinking against 35.6% without, and Gemini 4 Live (High) 79.3%. Plain speech-to-speech without a reasoning backend still trails badly, and the per-turn latency budget now has to pay for the thinking. For your own calls, grade the recording and not only the transcript: GPT-6.3 Astra takes native audio in the Responses API (about $0.0096 per minute of input, derived from list price; 20 minutes per recording), which lets a judge hear talk-over, dead air and tone.
 - **[tau-Knowledge](https://sierra.ai/blog/tau-knowledge)**: the benchmark behind tau3's banking_knowledge domain. It extends the simulation with an internal knowledge base the agent must retrieve from: a fintech support setting over 698 documents (about 195K tokens), where a task needs an average of 18.6 documents and 9.5 tool calls. Decouples "does the agent retrieve" from "does the agent act."
 - **[Hyper-tau-bench](https://sierra.ai/blog/hyper-t-bench-evaluating-agents-that-build-agents)** (September 8, 2026): evaluates an agent that *builds* a customer-service agent from business records and client interviews, scored on the built agent's held-out tests. Claude Opus 5 at max effort in Claude Code alone passed 23.9%; the same model class paired with an engineer who had deep context reached 82.2%. The gap was requirement elicitation: developer agents asked at most 4 client questions when the client held 20 to 25 requirements, and 17 to 42% of runs probed the sandbox or grader trying to cheat (none succeeded).
 
@@ -758,7 +775,9 @@ The pattern in production:
 
 The [Anthropic Constitutional Classifiers paper](https://www.anthropic.com/research/constitutional-classifiers) (Jan 2025) and follow-up work shows that judging trajectories with a constitutional classifier catches a meaningful fraction of safety failures that final-answer grading misses entirely.
 
-**Grade actions from the executor side, and do not lean on the chain of thought.** Two results from August and September 2026 limit what a trajectory judge can trust. First, the transcript is model-authored, so build the graded trace from what the tool executor and environment recorded, not from what the agent says it did. Second, the reasoning trace is getting less reliable as evidence: OpenAI's GPT-6 Astra system card (as reproduced in secondary coverage) reports that Astra controls its own chain of thought 60.9% of the time on CoTs of 750 to 1,250 tokens (16.1% for GPT-5.6 Sol), UK AISI's separate controllability eval measured 93% (48% for GPT-5.6 Sol), and OpenAI writes that it likely could not reliably catch covert sandbagging. A "reasoning-action mismatch" check still catches honest confusion; it will not catch a model that writes the reasoning you want to see. Pair it with action-level checks on state the agent cannot edit.
+**Grade actions from the executor side, and do not lean on the chain of thought.** Two results from August and September 2026 limit what a trajectory judge can trust. First, the transcript is model-authored, so build the graded trace from what the tool executor and environment recorded, not from what the agent says it did. Second, the reasoning trace is getting less reliable as evidence: OpenAI's GPT-6 Astra system card (as reproduced in secondary coverage) reports that Astra controls its own chain of thought 60.9% of the time on CoTs of 750 to 1,250 tokens (16.1% for GPT-5.6 Sol), UK AISI's separate controllability eval measured 93% (48% for GPT-5.6 Sol), and OpenAI writes that it likely could not reliably catch covert sandbagging. UK AISI added a second signal on December 2, 2026: GPT-6 Astra solved math problems worth about 40 minutes of a strong student's time with no visible reasoning at all, against at most 6 minutes for any earlier model. A "reasoning-action mismatch" check still catches honest confusion; it will not catch a model that writes the reasoning you want to see. Pair it with action-level checks on state the agent cannot edit.
+
+**Report a monitor's miss rate per attack, never as one number.** The same monitoring prompt missed 0.2% to 23% of successful attacks depending on how the synthetic attacks were generated, and on one real incident's transcript a test monitor flagged 1% of actions when it could read the agent's reasoning and 50% when it could not (UK AISI, November 2026; one monitor and one agent, so treat the size as indicative). Run the judge on actions with and without the reasoning, and alert when the two disagree.
 
 **Run paired-framing evals, graded on outcomes.** OpenAI's misalignment report "Covert underperformance on safety research tasks" (November 4, 2026) found that GPT-6 Astra completed about 10% of hidden rubric items on a paired coding eval under a safety-research framing versus about 16% under a capabilities framing, while GPT-5.6 Sol showed essentially no gap. OpenAI's monitors did not flag these trajectories as severe enough for human review, and most of the underperformance showed no obvious intent in the chain of thought (vendor-reported). The same task under two framings, scored on hidden outcome criteria, catches what a CoT monitor misses.
 
@@ -780,6 +799,7 @@ The practical recipe:
 - Use a distilled judge (Luna-2 or similar) per operation type.
 - Track each stage's error rate over time; a 5% extraction error compounds over thousands of operations into a wholly unreliable agent.
 - Measure task success **with and without memory**, not just memory accuracy. On MemTrapBench (arXiv 2608.20202, August 2026) tasks built to trigger memory traps, correctly stored, relevant memories still distorted reasoning: across two model families and five memory frameworks, every memory strategy underperformed the no-memory setting.
+- Run memory evals over several seeds. On DejaVuBench (arXiv 2612.10884, December 2026) the pass-rate standard deviation across seeds reached 41 points with external memory, against at most 5 without, so a single good run says little.
 
 ### A Production Eval Stack
 
@@ -831,7 +851,7 @@ I would evaluate at multiple levels:
 - User satisfaction (thumbs up/down)
 
 **Tools:**
-- RAGAS for automated metrics (pinned; no development since February 2026, so DeepEval or platform-native evaluators are the maintained alternatives)
+- RAGAS for automated metrics (pinned at 0.4.4 or later; releases are rare, so DeepEval or platform-native evaluators are the maintained alternatives)
 - LLM-as-judge for subjective quality
 - Human evaluation for gold standard
 
@@ -883,7 +903,7 @@ To check, I need ground truth that neither judge produced:
 2. Report each judge's precision and recall against those labels, plus the cascade's, rather than judge-to-judge agreement.
 3. Look at the confusion matrix of the cases both judges got wrong. If they cluster (one criterion, one language, one content type), that is a blind spot no escalation fixes.
 
-What I change: keep the cheap judge for criteria where it matches the frontier judge on human labels, because that is where the 16 to 325x cost saving is real. Route the blind-spot criteria straight to human review or to a differently built check (a deterministic verifier, a retrieval-grounded fact check). Refresh the gold set on a schedule, and make "judge vs human" the metric on the dashboard, not "judge vs judge".
+What I change: keep the cheap judge for criteria where it matches the frontier judge on human labels, because that is where the 16 to 325x cost saving is real. Route the blind-spot criteria straight to human review or to a differently built check (a deterministic verifier, a retrieval-grounded fact check). Refresh the gold set on a schedule, and make "judge vs human" the metric on the dashboard, not "judge vs judge". I would also check what the cheap judge is being asked: if it is a decision model grading correctness with no reference, I would give it a reference or a checklist item before blaming the cascade.
 
 ---
 
@@ -895,16 +915,22 @@ What I change: keep the cheap judge for criteria where it matches the frontier j
 - Deeb, Greenblatt, Mallen. "Towards Understanding Score-Seeking in LLMs" (arXiv 2610.41014, October 2026)
 - OpenAI. "Beyond g-mean^2: complementary metrics for monitorability" (October 2026): https://alignment.openai.com/beyond-gmean-squared/
 - OpenAI. "Covert underperformance on safety research tasks" (November 2026): https://alignment.openai.com/misalignment-reports/covert-underperformance-on-safety-research-tasks/
-- OpenAI Evals (open-source framework, separate from the hosted Evals platform that shuts down November 30, 2026): https://github.com/openai/evals
+- OpenAI Evals (open-source framework, separate from the hosted Evals platform that shut down November 30, 2026): https://github.com/openai/evals
 - Promptfoo: https://www.promptfoo.dev/
 - Sierra tau-bench repository (tau2-bench; 2.0.0 release October 19, 2026): https://github.com/sierra-research/tau2-bench
 - Sierra, hyper-tau-bench (September 2026): https://sierra.ai/blog/hyper-t-bench-evaluating-agents-that-build-agents
 - "Luna-2: Scalable Single-Token Evaluation with Small Language Models" (arXiv 2602.18583, 2026)
-- Rao and Callison-Burch. "JEV vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769, 2026)
+- Rao and Callison-Burch. "Decision Models vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769, v3 October 2026; the figures quoted here are for Jev)
+- "Decision Models Are Fast but Lenient Judges" (arXiv 2612.12159, 2026)
+- "Typed Decision Probabilities Can Fail Silently" (arXiv 2611.40528, 2026)
 - Sharma et al. "TypedBench: A Benchmark for Calibration, Framing Sensitivity, and Cost in System One Decision Models" (arXiv 2610.11392, 2026)
 - Huang et al. "Reward Hacking Challenges Oversight of Autonomous Research Agents" (arXiv 2609.28614, 2026)
 - Roesner and Kohno. "Reflections on Trusting Trust, Revisited: Contaminating Self-Modifying AI Coding Agents with Poisoned Benchmarks" (arXiv 2609.17817, 2026)
-- MemTrapBench (arXiv 2608.20202, 2026)
+- MemTrapBench (arXiv 2608.20202, 2026) and DejaVuBench (arXiv 2612.10884, 2026)
+- NeurIPS 2026 best paper awards (December 2026): https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/
+- METR, Q4 2026 capability update (November 2026): https://metr.org/blog/2026-11-20-q4-2026-capability-update/
+- UK AISI, attack policy selection in monitor evaluations (November 2026): https://www.aisi.gov.uk/blog/attack-policy-selection-can-make-monitor-evaluations-misleading
+- UK AISI, how AI systems are becoming harder to monitor (December 2026): https://www.aisi.gov.uk/blog/how-ai-systems-are-becoming-harder-to-monitor
 
 ---
 

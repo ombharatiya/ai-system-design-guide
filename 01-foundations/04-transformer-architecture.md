@@ -307,7 +307,8 @@ Same as Llama but adds:
 
 State-of-the-art open models mix dense and sparse blocks, and increasingly mix attention types too:
 - **Dense layers plus shared experts**: Some designs keep the first layers dense (DeepSeek-V3: first 3; Tencent Hy4: first 1), others alternate dense and MoE layers (Llama 4 Maverick). Many add a **shared expert** every token passes through, alongside the routed ones (DeepSeek V4.1-Flash: 384 routed plus 1 shared, 6 routed active per token; Hy4: 256 routed plus 1 shared, top-8).
-- **Hybrid attention**: Linear-attention or sliding-window layers carry most of the depth, with a minority of full or sparse attention layers for precise recall (Qwen3.8-Flash-Next: Gated DeltaNet in 3 of every 4 layers; MiMo-V2.6-Pro: 60 sliding-window and 10 global layers). See [Attention Mechanisms](03-attention-mechanisms.md#hybrid-and-sparse-attention-in-2026-open-models).
+- **Hybrid attention**: Linear-attention or sliding-window layers carry most of the depth, with a minority of full or sparse attention layers for precise recall (Qwen3.8-Flash-Next and Qwen4-35B-A3B: Gated DeltaNet in 3 of every 4 layers; MiMo-V2.6-Pro: 60 sliding-window and 10 global layers). See [Attention Mechanisms](03-attention-mechanisms.md#hybrid-and-sparse-attention-in-2026-open-models).
+- **Looped layers**: A few late-2026 models (GLM-5.4, Inkling 2 Mini) run some layers more than once per token, so effective compute exceeds what the active-parameter count suggests. See [LLM Internals](01-llm-internals.md#looped-transformers-reusing-layers).
 - **Expert Parallelism**: Distributing different experts across different GPUs. This makes **inter-node bandwidth** (NVLink/InfiniBand) and all-to-all communication a primary architecture bottleneck, and is why serving stacks now experiment with attention-FFN disaggregation (attention on one pool, experts on another).
 
 ### Multi-head Latent Attention (MLA) Integration
@@ -352,7 +353,7 @@ That assumes a two-matrix FFN at 4x. A SwiGLU FFN at d_ff = 8/3 * d_model gives 
 
 **Inference:** FLOPs per token ≈ 2 * parameters (forward only)
 
-For MoE models, use active parameters in both formulas; memory still scales with total parameters.
+For MoE models, use active parameters in both formulas; memory still scales with total parameters. For looped models, count each repeated layer once per pass.
 
 ### Scaling Laws
 
@@ -469,7 +470,7 @@ Key architecture improvements:
 
 | Component | GPT-2 | Llama 2 |
 |-----------|-------|---------|
-| Norm | Post-LayerNorm | Pre-RMSNorm |
+| Norm | Pre-LayerNorm (GPT-1 and BERT were post-norm) | Pre-RMSNorm |
 | Position | Learned absolute | RoPE (rotary) |
 | Activation | GELU | SwiGLU |
 | Attention | MHA | GQA (for 70B) |

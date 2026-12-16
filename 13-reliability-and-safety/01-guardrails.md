@@ -46,17 +46,18 @@ LLMs are probabilistic and can produce:
 
 ### Guardrails Are Becoming Legal Requirements
 
-Some guardrails are no longer a product choice. Each row below names a control a regulator can ask you to demonstrate (status as of November 6, 2026; see [AI Governance and Compliance](04-ai-governance-and-compliance.md) for the full picture):
+Some guardrails are no longer a product choice. Each row below names a control a regulator can ask you to demonstrate (status as of December 16, 2026; see [AI Governance and Compliance](04-ai-governance-and-compliance.md) for the full picture):
 
 | Requirement | Status | Guardrail it implies |
 |-------------|--------|----------------------|
 | EU AI Act Article 50 interaction disclosure | Applies since August 2, 2026 | Tell users they are talking to AI; per the Commission's guidelines, agents also say on whose behalf they act |
-| EU AI Act Article 5 ban on generating non-consensual intimate imagery and CSAM (Regulation (EU) 2026/1744) | Applies from December 2, 2026 | Output safeguards on image and video generators wherever such output is reasonably foreseeable, plus red-team evidence that they work |
+| EU AI Act Article 50 marking of synthetic output | Applies to every in-scope generative system since December 2, 2026, when the grace period for older systems ended | Machine-readable marking on generated text, image, audio and video; check which of your vendors' models and settings actually mark |
+| EU AI Act Article 5 ban on generating non-consensual intimate imagery and CSAM (Regulation (EU) 2026/1744) | In force since December 2, 2026; interpretive guidelines still a draft | Output safeguards on image and video generators wherever such output is reasonably foreseeable, plus red-team evidence that they work |
 | California SB 1119, companion chatbots used by children | Signed September 10, 2026 | Crisis protocols for suicidal ideation, parental controls, independent child-safety audits |
-| Companion-chatbot laws in nine more states (Colorado, Connecticut, Georgia, Hawaii, Idaho, Iowa, Nebraska, Oregon, Washington) | Hawaii in effect since July 2026; the rest in 2027 | AI disclosure and self-harm and sexual-content protections for minors; Oregon adds a private right of action |
+| Companion-chatbot laws in nine more states (Colorado, Connecticut, Georgia, Hawaii, Idaho, Iowa, Nebraska, Oregon, Washington) | Hawaii in effect since July 2026; the rest in 2027 | AI disclosure and self-harm and sexual-content protections for minors; Oregon adds a private right of action, and Colorado's adopted rules want the disclosure persistent or repeated at least every three hours |
 | New York S9051-B/A10379-C, AI companions and minors | Signed October 28, 2026; effective January 1, 2027 per the NY Senate bill page (scheduled) | Unsafe companion features off for any user not verified as an adult, at least one age-verification method that does not rely solely on government ID, and age data deleted after use |
 | California SB 947, workplace AI | Signed September 30, 2026 | No sole reliance on AI for discipline or termination: a human makes the final call |
-| FCC 26-67 consent-revocation rules, reaching AI voice calls through the FCC's 2024 "artificial voice" ruling | Effective November 25, 2026 | Outbound voice agents recognize a revocation of consent during the call and record it where the dialer checks before the next call |
+| FCC 26-67 consent-revocation rules, reaching AI voice calls through the FCC's 2024 "artificial voice" ruling | In effect since November 25, 2026 | Outbound voice agents recognize a revocation of consent during the call and record it where the dialer checks before the next call |
 
 The design consequence: a consumer chatbot needs one disclosure-and-crisis-protocol design that satisfies all of these at once, and the evidence that it fires (logged triggers, tested escalation paths) matters as much as the guardrail itself.
 
@@ -144,6 +145,8 @@ result = guardrail.check("How do I cook pasta?")
 # Result: passed=False, topic outside allowed scope
 ```
 
+For a yes/no or pick-one check like this, a **decision model** is now the cheaper tool: it returns a probability per typed question and no generated text, at $0.02 to $0.24 per 1M input tokens with free output. Set the threshold on your own labels, because the probabilities are miscalibrated in a direction that depends on the model and the question, and fail closed on a refusal. Options and prices are in [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
+
 ### PII Detection
 
 Detect and handle personally identifiable information:
@@ -181,6 +184,8 @@ class PIIGuardrail:
             redacted = re.sub(pattern, f"[{pii_type.upper()}_REDACTED]", redacted)
         return redacted
 ```
+
+**Check where in the pipeline redaction runs, not only that it runs.** Before LangChain 1.7.0 (December 15, 2026), `PIIMiddleware` with `apply_to_output` on let raw output reach streams and checkpoints before it was redacted. The fix redacts first, at the cost of token streaming, and tool-call arguments, `structured_response` and traces still hold raw text. Test for PII in the stream, the checkpoint store and the trace, not only in the final message.
 
 ### Input Length and Rate Limiting
 
@@ -272,6 +277,8 @@ def check_with_openai(text: str) -> GuardrailResult:
 
     return GuardrailResult(passed=True)
 ```
+
+For image generation and upload, OpenAI added a separate `omni-moderation-csam-latest` classifier on November 16, 2026 (free, approved organizations only). It scores potential and potentially AI-generated CSAM to prioritize human review, which covers new images that hash matching cannot; the general moderation model's `sexual/minors` category applies to text only.
 
 ### Relevance Check
 
@@ -440,6 +447,7 @@ Pattern lists and prompt wrappers are speed bumps. Treat them as cheap first lay
 - **Frontier models resist better, not perfectly.** Vendor-reported indirect-injection success on Gray Swan's benchmarks, with 15 attempts per scenario, is 1.0% for Claude Opus 5.5 and 8.5% for GPT-6 Astra (each vendor ran its own setup, so read these as levels, not a head-to-head; see [LLM Security](../12-security-and-access/01-llm-security.md#indirect-prompt-injection-ipi-defense-in-depth)). At 1%, an agent that reads thousands of attacker-reachable documents a day still lets attacks through every day, and small models on GUI surfaces do much worse: Claude Haiku 5.5 reports 7.1% overall but 24.4% on GUI computer use.
 - **User-pasted content is untrusted too.** Anthropic reported that early Claude Opus 5.5 snapshots regressed by treating text pasted into the user turn as unable to contain injections. A document the user pastes deserves the same suspicion as a retrieved web page.
 - **Exfiltration does not need a suspicious URL.** LLMLeak (arXiv 2610.01768) encodes secrets into ordinary-looking reference URLs that the model's normal web-fetch tool requests, reaching 79.7% attack success across 11 open-parameter models. An output filter looking for markdown images misses it; an egress allowlist on fetch tools does not.
+- **A quiet detector is not evidence of safety.** For text classifiers, a low-confidence alarm missed 36% to 73% of hijacks on three LLMs at a 5% false-alarm target, and 95% to 100% once the injected note claimed certainty (arXiv 2611.02522). Use a detector, or a decision model, as one gate in front of a deterministic policy on the action, and ask any vendor for its success rate against adaptive attacks.
 
 The controls that hold are structural: least-privilege tools, egress allowlists, sandboxed execution, and approvals bound to the exact action (see [Action Safety](#action-safety)).
 
@@ -786,7 +794,7 @@ class FallbackChain:
 # Usage: the backup is a different vendor, so one outage cannot take out both
 fallback = FallbackChain([
     PrimaryLLM(model="claude-sonnet-5-5"),
-    SecondaryLLM(model="gpt-6.1-sol"),
+    SecondaryLLM(model="gpt-6.2-sol"),
     CachedResponses(),
     HumanEscalation()
 ])
@@ -794,7 +802,7 @@ fallback = FallbackChain([
 
 ### Provider Safeguards and Refusals
 
-Your guardrail stack is no longer the only one in the request path. The newest Claude models (Fable 5.1 and 5, Opus 5.5 and 5, Sonnet 5.5) run provider safety classifiers, and a decline arrives as a successful HTTP 200 with `stop_reason: "refusal"`, empty content, and a `stop_details.category`. Design for it like any other guardrail outcome:
+Your guardrail stack is no longer the only one in the request path. The newest Claude models (the Fable 5 family through 5.2, Opus 5.5 and 5, Sonnet 5.5) run provider safety classifiers, and a decline arrives as a successful HTTP 200 with `stop_reason: "refusal"`, empty content, and a `stop_details.category`. Design for it like any other guardrail outcome:
 
 ```python
 def check_provider_refusal(response) -> GuardrailResult:
@@ -816,15 +824,15 @@ def check_provider_refusal(response) -> GuardrailResult:
 
 What to know about this layer:
 
-- **It has false positives you do not control.** Anthropic's docs say benign cybersecurity and life-sciences work can trigger the `cyber` and `bio` categories. Anthropic reports its newest cyber safeguards produce about 60% fewer false positives than before, and its latest biology safeguards fire about 85% less often on benign elementary biology and medical questions (vendor-reported).
+- **It has false positives you do not control.** Anthropic's docs say benign cybersecurity and life-sciences work can trigger the `cyber` and `bio` categories, and on Fable 5.2 and Opus 5.5 benign math can now trigger the cryptography checks. Handle both `cyber` and the separate `cryptanalysis` category. Anthropic reports about 55% fewer blocks overall on Fable 5.2 than on Fable 5.1 (vendor-reported, early testing in its own apps).
 - **It costs money.** Since September 24, 2026, pre-output refusals in `bio`, `frontier_llm`, and `reasoning_extraction` are billed on every platform, and all refusals count against rate limits. Break out refusal counts and spend by category on the guardrail dashboard, and budget for it when red-team suites probe those categories.
 - **Your own guardrail prompts can trigger it.** A judge or verifier prompt that asks for a `reasoning` field in JSON or a `<thinking>` section can be refused as `reasoning_extraction`. Ask for a short explanation or the evidence instead.
 - **Fallback is a configuration, not a hope.** Anthropic's server-side fallback (`fallbacks: "default"`, in beta on the Claude API) retries on the model it recommends for the category, or on up to three targets you name from the model's allowed list. It is not available on Bedrock, Google Cloud, or Foundry, where the Anthropic SDK's refusal-fallback middleware does the same retry client-side, and a Message Batches item that sets `fallbacks` comes back as an errored result. Run your own output guardrails on whatever model answered, since the response names it. See [Reliability Patterns](03-reliability-patterns.md#handling-safety-refusals).
-- **Some task classes are refused by design.** GPT-6 Astra's general release restricts scaled vulnerability research and exploit chaining, with looser access through OpenAI's Daybreak trusted-access program; Claude Fable 5.1 may find vulnerabilities but not develop exploits, while Mythos 5.1, the same model with looser safeguards, is available through the three tiers of Anthropic's Cyber Verification Program (expanded October 6, 2026, with data retention required). If your product lives in security or life sciences, plan for verified-access tiers, not prompt workarounds.
+- **Some task classes are refused by design.** OpenAI's Astra models (6, 6.2 and 6.3, all rated Critical for cybersecurity) restrict scaled vulnerability research and exploit chaining, with looser access through the Daybreak trusted-access program. On Claude Fable 5.2, blocked cyber requests are answered by Opus 4.8 and blocked biology requests by Opus 5, while Mythos 5.2, the same model with looser safeguards, is open only to organizations in Anthropic's verification programs. If your product lives in security or life sciences, plan for verified-access tiers, not prompt workarounds (see [LLM Security](../12-security-and-access/01-llm-security.md#what-followed-gated-capability-and-containment-august-to-december-2026)).
 
 ### Human Escalation
 
-The confidence score has to come from a signal you control. Token logprobs are not a dependable source: GPT-6 Astra does not return them at all. Vote share across samples, a judge score, or retrieval coverage (how many claims trace to a retrieved source) work across providers.
+The confidence score has to come from a signal you control. Token logprobs are not a dependable source: GPT-6 Astra and the GPT-6.2 models do not return them at all. Vote share across samples, a judge score, or retrieval coverage (how many claims trace to a retrieved source) work across providers.
 
 ```python
 class HumanEscalationGuardrail:
@@ -1011,8 +1019,10 @@ toxicity_guard.validate(response_text)  # raises on toxic sentences
 |-------|----------|------------|
 | In-process library | Guardrails AI validators, NeMo Guardrails rails | Schema, topic, and format checks with no extra network hop |
 | Self-hosted safety classifier | Llama Guard 4 12B (multimodal, derived from Llama 4); Mistral Shieldstral 1.0 3B (Apache 2.0, text and image, scores content against a natural-language policy you pass at inference time) | High-volume content safety on your own GPUs, with your own thresholds; a policy-adaptive classifier changes policy without retraining |
-| Hosted moderation endpoint | OpenAI `omni-moderation-latest` | Content safety without hosting a classifier, where sending content to the provider is acceptable |
-| Agent SDK hooks | openai-agents 0.22.1 (September 8, 2026) added MCP server-wide guardrails | Checks on tool calls and tool results inside an agent loop |
+| Decision model | LiteLLM's decision-model guardrail (fails closed by default, yes/no questions only, adds about one decision call of latency per message) | Typed policy questions at low cost. On agent-safety judging, Jev 1.14 reached 84.2% F1, over 16 points above three specialized guardrails, but frontier LLM judges still led on complex tool calls and external content (arXiv 2612.19660) |
+| Hosted moderation endpoint | OpenAI `omni-moderation-latest`; `omni-moderation-csam-latest` for approved organizations | Content safety without hosting a classifier, where sending content to the provider is acceptable |
+| Agent SDK hooks | openai-agents MCP server-wide guardrails (since 0.22.1; 0.27.0 is the current stable release) | Checks on tool calls and tool results inside an agent loop |
+| Policy outside the harness | AgentCore Policy (takes third-party guardrails and denies the request if a check returns nothing); AWS Greenlight (preview), which compiles rules into deterministic checks; Foundry hosted-agent egress controls (GA) | Tool and network rules the agent cannot argue with or configure away. A proof covers the compiled rule, not whether the rule says what you meant |
 | Provider safeguards | Claude safety classifiers, gated cyber tiers | Not yours to tune: monitor, budget, and route around them |
 
 ---
@@ -1032,7 +1042,7 @@ Multi-layer approach:
 **2. Prompt engineering:**
 - Explicit instruction: "Answer only from context"
 - Encourage abstention: "If not in context, say you don't know"
-- Low temperature (0.1-0.3) where the API still accepts it; the Claude API rejects sampling parameters at any value on every model from API version `2026-10-21` (and non-default values on Claude 4.7 and later models before it), Gemini deprecated them in July 2026, and GPT-6 Astra does not support them, so grounding has to come from retrieval, instructions, and verification
+- Low temperature (0.1-0.3) where the API still accepts it; the Claude API rejects sampling parameters at any value on every model from API version `2026-10-21` (and non-default values on Claude 4.7 and later models before it), Gemini deprecated them in July 2026, and OpenAI's GPT-6 Astra, GPT-6.2 and GPT-6.3 do not support them, so grounding has to come from retrieval, instructions, and verification
 
 **3. Output validation:**
 - Factuality checking: NLI model or LLM judge
@@ -1125,11 +1135,16 @@ The balance is: enough guardrails to be safe, not so many that the bot is useles
 - OpenAI Moderation: https://developers.openai.com/api/docs/guides/moderation
 - Llama Guard: https://ai.meta.com/research/publications/llama-guard/
 - Mistral Shieldstral 1.0 3B model card: https://huggingface.co/mistralai/Shieldstral-1.0-3B
-- OWASP LLM Top 10: https://genai.owasp.org/llm-top-10/
+- OWASP Top 10 for LLM Applications 2026: https://genai.owasp.org/top-10-for-llm-applications-2026/
 - Anthropic, content moderation guide: https://platform.claude.com/docs/en/about-claude/use-case-guides/content-moderation
 - Anthropic, refusals and fallback: https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
 - Approval laundering in coding-agent harnesses (arXiv 2609.38983): https://arxiv.org/abs/2609.38983
 - LLMLeak, "The Innocent Courier" (arXiv 2610.01768): https://arxiv.org/abs/2610.01768
+- Low-confidence alarms as an injection defense (arXiv 2611.02522): https://arxiv.org/abs/2611.02522
+- Decision models as agent safety judges (arXiv 2612.19660): https://arxiv.org/abs/2612.19660
+- OpenAI CSAM classifier guide: https://developers.openai.com/api/docs/guides/csam-classifier
+- LiteLLM decision-model guardrail: https://docs.litellm.ai/docs/proxy/guardrails/decision_model
+- AWS Greenlight: https://aws.amazon.com/greenlight/ and AgentCore release notes: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html
 - OpenAI Python SDK, httpx2 notes: https://github.com/openai/openai-python/blob/main/httpx2.md
 - Anthropic Python SDK v1.0.0 release notes: https://github.com/anthropics/anthropic-sdk-python/releases/tag/v1.0.0
 

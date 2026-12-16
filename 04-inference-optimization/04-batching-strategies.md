@@ -31,7 +31,7 @@ Continuous batching (pioneered by Orca and vLLM) allows new requests to join the
 | **Throughput** | 1x | **4x - 10x** |
 | **Latency** | Highest for shortest | Balanced |
 
-**Admission control matters as much as batching.** A continuous batcher will happily accept work until queueing delay destroys TTFT for everyone. vLLM v0.29.0 added `--max-num-queued-reqs` and `--max-num-queued-tokens` so the engine can reject excess load early, which the gateway can treat as a signal to send the request to another replica, instead of building an unbounded queue.
+**Admission control matters as much as batching.** A continuous batcher will happily accept work until queueing delay destroys TTFT for everyone. vLLM v0.29.0 added `--max-num-queued-reqs` and `--max-num-queued-tokens` so the engine can reject excess load early, which the gateway can treat as a signal to send the request to another replica, instead of building an unbounded queue. llm-d v1.1.0 (December 7, 2026) does the same a layer up, with per-flow queue bounds and a `Retry-After` response.
 
 ---
 
@@ -50,7 +50,7 @@ Previously, serving engines processed a batch of "Prefill" (heavy compute) OR a 
 Massive context prompts (1M+ tokens) can hang a batch for seconds during the Prefill phase, causing "stalls."
 
 **The fix: Chunked Prefill**
-Instead of prefilling 128k tokens at once, the engine breaks the prefill into smaller chunks and interleaves them with the ongoing Decode steps of other users. This maintains a steady **TPOT** even when heavy requests arrive. The per-step token budget is the tuning knob: vLLM raised the default `max_num_batched_tokens` from 8,192 to 16,384 in v0.28.0 (August 2026), trading slightly higher inter-token latency for better prefill throughput. Lower it if your SLO is ITL-bound.
+Instead of prefilling 128k tokens at once, the engine breaks the prefill into smaller chunks and interleaves them with the ongoing Decode steps of other users. This maintains a steady **TPOT** even when heavy requests arrive. The per-step token budget is the tuning knob: vLLM raised its default `max_num_batched_tokens` from 8,192 to 16,384 in v0.28.0 (August 2026), trading slightly higher inter-token latency for better prefill throughput. Lower it if your SLO is ITL-bound.
 
 ---
 
@@ -70,7 +70,7 @@ flowchart LR
 - **Frame the win as goodput**, the request rate that meets both TTFT and ITL SLOs, not peak throughput. Prefill bursts no longer stall decode, and each pool scales independently.
 - **Price the KV transfer.** Llama-3.1-70B in BF16 stores 320 KiB per token, so a 10k-token prompt hands decode about 3 GB, roughly 65 ms at 400 Gb/s, added to TTFT. For short prompts the transfer costs more than it saves, which is why NVIDIA Dynamo v1.5 sends short requests straight to decode (conditional disaggregation bypass).
 - **The plumbing is upstream now.** vLLM ships more than a dozen KV connectors (NIXL, LMCache, Mooncake, FlexKV, AMD MoRI-IO, plus a chaining MultiConnector), and tokenization can move to a CPU-only frontend so GPUs see tokens in and tokens out.
-- **It goes beyond P/D.** Encoder disaggregation splits multimodal encoders out; an experimental vLLM plugin (July 2026) splits attention and FFN/expert layers into separately scaled services for MoE. Hardware vendors pitch cross-chip versions: GPU prefill with SRAM or wafer-scale decode (NVIDIA Rubin plus Groq 3 LPX, AMD Helios plus Cerebras), covered in [Serving Infrastructure](06-serving-infrastructure.md).
+- **It goes beyond P/D.** Encoder disaggregation splits multimodal encoders out; an experimental vLLM plugin (July 2026) splits attention and FFN/expert layers into separately scaled services for MoE. Hardware vendors pitch cross-chip versions: GPU prefill with SRAM or wafer-scale decode (NVIDIA Rubin plus Groq 3 LPX, AMD Helios plus Cerebras, and AWS Trainium3SR, in limited preview since December 1, 2026), covered in [Serving Infrastructure](06-serving-infrastructure.md).
 
 ---
 

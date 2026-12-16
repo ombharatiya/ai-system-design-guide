@@ -251,12 +251,12 @@ QUERY:  query token vectors ──► FDE ──► ANN top-k candidates
 
 The shape is the same as PLAID (cheap approximate candidates, full MaxSim on a few hundred), but the candidate stage runs on infrastructure you already operate. FDEs are long (thousands of dimensions), so they are usually quantized.
 
-**Engine support, October 2026:**
+**Engine support, December 2026:**
 
 | Engine | Multi-vector support | Status |
 |--------|----------------------|--------|
-| **Milvus 3.0** | On-disk EmbList + DiskANN index for embedding lists, with MUVERA and LEMUR acceleration | GA July 29, 2026 (3.0.2 on Sep 20) |
-| **Weaviate** | Native multi-vector embeddings (1.29+), with optional MUVERA encoding on HNSW since 1.31 (2025); MUVERA for the disk-backed HFresh index is new in 1.40 | Multi-vector and MUVERA on HNSW shipping; the HFresh MUVERA path shipped in 1.40.0 (October 7, 2026) with no GA or preview label in the notes, so check its status |
+| **Milvus 3.0** | On-disk EmbList + DiskANN index for embedding lists, with MUVERA and LEMUR acceleration | GA July 29, 2026; run 3.0.7 plus the [admin setting](04-vector-databases.md#patching) |
+| **Weaviate** | Native multi-vector embeddings (1.29+), with optional MUVERA encoding on HNSW since 1.31 (2025); MUVERA for the disk-backed HFresh index since 1.40 (October 2026) | Multi-vector and MUVERA on HNSW shipping; the 1.40 notes gave the HFresh path no GA or preview label, and 1.41 (November 23, 2026) improved HFresh further, so check its status |
 | **Qdrant** | Native multivector fields scored with MaxSim | Shipping; Qdrant's open PubMed-Multi-Vector dataset (8.37B BGE-M3 token vectors) benchmarks dense vs sparse vs ColBERT |
 | **Vespa** | Native ColBERT tensor ranking | Shipping |
 
@@ -359,7 +359,7 @@ template = """Answer based on the following context:
 Question: {question}"""
 
 prompt = ChatPromptTemplate.from_template(template)
-llm = ChatOpenAI(model="gpt-4o")
+llm = ChatOpenAI(model="gpt-6-luna")
 
 chain = (
     {"context": retriever, "question": RunnablePassthrough()}
@@ -441,7 +441,7 @@ Best for: maximum accuracy at medium scale. Expensive but covers all retrieval m
 | 10M docs | ~30 GB | ~60-120 GB | 1-2 GPUs required |
 | 100M docs | ~300 GB | ~600 GB - 1.2 TB | Multi-GPU / distributed |
 
-**Reality check**: ColBERT's storage is 2-4x that of bi-encoders. For most RAG use cases (under 10M docs), this is manageable. For web-scale search (billions of pages), bi-encoders or learned sparse methods remain more practical for the first retrieval stage. MUVERA-style candidate generation on a disk-resident index (Milvus 3.0 DiskANN today, Weaviate HFresh once 1.40 is GA) moves the RAM ceiling up, because only the single-vector FDE index needs to be hot.
+**Reality check**: ColBERT's storage is 2-4x that of bi-encoders. For most RAG use cases (under 10M docs), this is manageable. For web-scale search (billions of pages), bi-encoders or learned sparse methods remain more practical for the first retrieval stage. MUVERA-style candidate generation on a disk-resident index (Milvus 3.0 DiskANN, or Weaviate HFresh on 1.40 and later once you have confirmed its support status) moves the RAM ceiling up, because only the single-vector FDE index needs to be hot.
 
 ---
 

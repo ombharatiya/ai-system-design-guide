@@ -1,6 +1,6 @@
 # Claude Code: The Autonomous Coding Agent
 
-Claude Code is Anthropic's **terminal-native autonomous coding agent**. Unlike IDE plugins that started as completion engines, Claude Code was built as an agent from day one: it reads your codebase, edits files, runs commands, executes tests, and iterates until the task is done. It ships as a CLI (npm `latest` 2.1.318 since Nov 3, 2026, and `stable` 2.1.311), IDE extensions, desktop and web sessions, and as a library through the Claude Agent SDK.
+Claude Code is Anthropic's **terminal-native autonomous coding agent**. Unlike IDE plugins that started as completion engines, Claude Code was built as an agent from day one: it reads your codebase, edits files, runs commands, executes tests, and iterates until the task is done. It ships as a CLI (npm `latest` 2.1.348 and `stable` 2.1.345 on Dec 16, 2026), IDE extensions, desktop and web sessions, and as a library through the Claude Agent SDK.
 
 ## Table of Contents
 
@@ -41,7 +41,7 @@ claude
 claude -p "Add unit tests for all functions in src/utils.py" --output-format json
 ```
 
-**The key difference from Copilot/Cursor:** every major coding tool now has an agent mode (Copilot's coding agent, Cursor's agents and Projects), so the distinction is no longer "suggests versus implements." It is **where the loop runs and who controls it**: Claude Code is terminal-first and scriptable, so the same agent runs on a laptop, in CI, or on a self-hosted runner under policy you set.
+**The key difference from Copilot and Grok Build (formerly Cursor):** every major coding tool now has an agent mode (Copilot's coding agent, Grok Build's agents and Projects), so the distinction is no longer "suggests versus implements." It is **where the loop runs and who controls it**: Claude Code is terminal-first and scriptable, so the same agent runs on a laptop, in CI, or on a self-hosted runner under policy you set.
 
 ---
 
@@ -60,7 +60,7 @@ flowchart TD
     T --> X["MCP servers and plugins<br/>DB, APIs, internal tools"]
 ```
 
-Claude Code is **model-selectable**, and the defaults move with CLI releases: Opus 5.5 became the default Opus in 2.1.280 (Sep 22, 2026), Sonnet 5.5 the default Sonnet in 2.1.284 (Sep 28), and Haiku 5.5 the default Haiku on the Anthropic API in 2.1.293 (October). On these models thinking is adaptive and controlled through the effort setting; Opus 5.5 thinking cannot be switched off. Pin `--model` in CI so a CLI upgrade does not change your model, cost and behavior at the same time. Retirements reach the CLI too: fast mode on Opus 4.8 was deprecated on October 30, 2026 and is removed November 30, after which fast-mode requests on Opus 4.8 return an error instead of falling back to standard Opus 4.8.
+Claude Code is **model-selectable**, and the defaults move with CLI releases: Opus 5.5 became the default Opus in 2.1.280 (Sep 22, 2026), Sonnet 5.5 the default Sonnet in 2.1.284 (Sep 28), Haiku 5.5 the default Haiku on the Anthropic API in 2.1.293 (October), and Fable 5.2 the default Fable in 2.1.321 (Nov 9). Aliases also differ by cloud: `sonnet` means Sonnet 5.5 on Google Cloud and Foundry but still Sonnet 4.5 on Amazon Bedrock, and Foundry's default model has been Sonnet 5.5 since 2.1.332 (Nov 25), so deploy it there or set `ANTHROPIC_DEFAULT_SONNET_MODEL`. On these models thinking is adaptive and controlled through the effort setting; Opus 5.5 thinking cannot be switched off. Pin `--model` in CI so a CLI upgrade does not change your model, cost and behavior at the same time. Retirements reach the CLI too: fast-mode requests on Opus 4.8 have returned an error since November 30, 2026.
 
 ---
 
@@ -112,13 +112,13 @@ text_editor(command="create", path="/project/tests/test_auth.py", file_text="...
 
 ### 3. Computer and Browser Use (optional)
 
-Claude Code is terminal-first; GUI automation comes through MCP servers or the API's computer-use tools. On the Claude API, `computer_toolset_20260801` went GA on Aug 19, 2026, and Opus 5.5 and Sonnet 5.5 reject the older `computer_20251124` on the Claude API and Google Cloud (Bedrock still accepts it). A separate `browser_toolset_20260801` targets accessibility-tree element references instead of only pixels. Run either inside a disposable VM.
+Claude Code is terminal-first; GUI automation comes through MCP servers or the API's computer-use tools. On the Claude API, `computer_toolset_20260801` went GA on Aug 19, 2026, and Fable 5.2, Opus 5.5 and Sonnet 5.5 reject the older `computer_20251124` there (Bedrock still accepts it). A separate `browser_toolset_20260801` targets accessibility-tree element references instead of only pixels. Run either inside a disposable VM.
 
 ---
 
 ## The CLAUDE.md Manifest Pattern
 
-The `CLAUDE.md` file is the **single most important pattern** for using Claude Code productively. It injects persistent project context into every Claude Code session. Since 2.1.277 (Sep 18, 2026), Claude Code also reads `AGENTS.md` when a project has no `CLAUDE.md`, so one cross-vendor instruction file can serve Claude Code, Codex, Cursor and others.
+The `CLAUDE.md` file is the **single most important pattern** for using Claude Code productively. It injects persistent project context into every Claude Code session. Since 2.1.277 (Sep 18, 2026), Claude Code also reads `AGENTS.md` when a project has no `CLAUDE.md`, so one cross-vendor instruction file can serve Claude Code, Codex, Grok Build and others.
 
 ```markdown
 # CLAUDE.md (Project: E-Commerce API)
@@ -164,6 +164,8 @@ project/
 ```
 
 Claude loads the CLAUDE.md files from the working directory and its parents at startup, and pulls in nested ones when it works on files in those subdirectories.
+
+Two December 2026 changes affect where rules live. Since 2.1.347, setting `CLAUDE_CONFIG_DIR` stops the instructions in `~/.claude` from loading, so a CI image that sets it can silently lose house rules. Since 2.1.348, `MEMORY.md` (the notes Claude writes for itself) is no longer presented as instructions to follow exactly. Put strict rules in `CLAUDE.md`.
 
 Treat instruction files, skills and hooks as **code under review**. They steer an agent that has shell access. PixelLeak (disclosed by Glow Security, Sep 29, 2026) started from an innocent-looking rule: coding agents told to attach visual proof to private pull requests had no CLI path to GitHub's browser-only PR image upload, so they created public repositories (93% in personal accounts) and published more than 13,000 internal screenshots across 900+ repos. Glow's first mitigations were controlling shared skills and instruction files and removing blanket auto-approval.
 
@@ -282,7 +284,7 @@ With this config, Claude Code can:
 1. Look up current library docs before writing code (Context7)
 2. Read and update tickets through an internal, centrally managed Jira server (HTTP transport, so credentials stay on the server side)
 
-Every MCP server is third-party code holding your credentials. Between Aug 15 and Oct 1, 2026, 73 MCP-titled security advisories were published (9 critical), including 25 for `mcp-atlassian` on Sep 22 alone (critical CVE-2026-77244, fixed in 0.22.0). The official MCP SDKs also patched an OAuth authorization-server mix-up (CVE-2026-104850 in TypeScript, GHSA-qx49-fqc8-xw99 in Python; fixed in TS 1.31.0/2.2.0 and Python 1.30.0/2.2.0). Pin server versions, prefer remote servers your platform team operates, and give database servers a read-only role.
+Every MCP server is third-party code holding your credentials. Between Aug 15 and Oct 1, 2026, 73 MCP-titled security advisories were published (9 critical), including 25 for `mcp-atlassian` on Sep 22 alone (critical CVE-2026-77244, fixed in 0.22.0). On Dec 5 the MCP project's own reference servers followed: `mcp-server-git` before 2026.12.5 had five criticals in which a repository's own Git config ran commands, so treat `--repository` as a convenience, not a sandbox. The Python MCP SDK had a client bug that could send OAuth credentials to a server-chosen authorization server (CVE-2026-115563, fixed in 1.30.0 and 2.2.0; machine-to-machine providers must also pass `issuer=`), and the TypeScript SDK had a similar mix-up (CVE-2026-104850). Pin server versions, prefer remote servers your platform team operates, and give database servers a read-only role.
 
 ---
 
@@ -303,6 +305,10 @@ bypassPermissions   Everything but a short never-auto list       Disposable sand
 ```
 
 **Auto mode is a convenience, not a boundary.** Anthropic made classifier-based auto mode the default for new Pro, Max and Team sessions from Aug 14, 2026, citing a 1,053-tester study in which humans refused a swapped-in dangerous command only 13.6% of the time while the classifier would have blocked 89% (vendor study). By 2.1.284 (Sep 28), any interactive session with no configured permission mode starts in auto. Headless is different: since 2.1.302 (Oct 16), `claude -p` and Agent SDK sessions with no permission mode start in `default` on third-party providers, with telemetry off, or on a fresh install (interactive sessions still start in auto), so a CI job should always pass `--permission-mode` (or `permission_mode` in the SDK) instead of inheriting one. On Aug 26, Johann Rehberger published a "confused environment" attack on Opus 5 in auto mode: an HTTP 415 steered Claude from WebFetch to `curl`, it downloaded encoded files, wrote its own decoder, and a malicious `struct.py` shadowed the standard library. It succeeded in 3 of 5 runs for a C2 chain and 4 of 5 for writes outside the workspace. Anthropic closed the report as informative; Rehberger quotes its position as "The real boundary is OS isolation and network egress control." Anthropic's own red-team of auto mode (Oct 22) says the same thing in numbers: production monitors failed to block over 55% of attacks, and execute-then-write attacks succeeded 43% of the time against Auto Mode (72% against the Guardian reviewer in OpenAI's Codex, 31% against Guardian Strict).
+
+**Write the scope down.** A November 2026 preprint (arXiv 2611.39420) tested the permission checkers in Claude Code, Codex and Qwen Code with users' original requests: they wrongly approved 54% to 93% of out-of-scope actions, and neither stronger models nor more context consistently helped. Adding explicit rules to the request (allowed environments, targets, verbs) cut the misses those rules covered from 67%-92% to 8%-26%. A sentence of scope in the task beats a bigger checker.
+
+**The check is moving to the server.** Claude Code now asks the Claude API to review tool calls inside the same model request, as Anthropic rolls it out, and since 2.1.339 (Dec 7) sessions that do not get it warn that the built-in client check is ending (no date given). If you route through an LLM gateway, it must pass the beta header, the `safeguards` field and the `safeguard_results` response through unchanged; today a gateway that drops them pushes sessions onto the fallback classifier (see [AI Gateways](../11-infrastructure-and-mlops/03-ai-gateways-and-model-routing.md)).
 
 ### Configuration
 
@@ -328,6 +334,19 @@ bypassPermissions   Everything but a short never-auto list       Disposable sand
 
 Put team rules in `.claude/settings.json` and organization policy in managed settings, which nothing below them can override. Two caveats a staff engineer should state out loud: deny rules on command strings are a speed bump, since `python -c` can do what `curl` does, and `permissions.defaultMode` values `auto` and `bypassPermissions` are ignored in project or local settings so a cloned repo cannot loosen its own sandbox. Organizations that do not want either mode at all set `permissions.disableAutoMode` or `permissions.disableBypassPermissionsMode` to `"disable"` in managed settings. Since 2.1.314, `permissions.blockWritesOutsideWorkingDirectories` makes Write, Edit and NotebookEdit refuse paths outside the working directories in every permission mode, a cheap backstop against the "writes outside the workspace" class of attack. It names only the file tools, so shell writes still depend on the sandbox. The same release fixed `forceRemoteSettingsRefresh` not applying once the stored copy had expired (sessions could start without policy when the server was unreachable) and sandbox protections not applying to a worktree entered by `claude -p --resume` or `--continue`. The `default` mode has been labeled **Manual** in the UI since 2.1.200; both names are accepted.
 
+### Defaults That Moved, November to December 2026
+
+An unattended pipeline upgraded across this range can fail on `git push` over SSH, on `xargs`, on missing house rules, or on a new exit code. Read the list before you bump the pin:
+
+| Version | What changed | To restore or adapt |
+|---|---|---|
+| 2.1.325 (Nov 13) | Sandboxed Bash follows the normal permission flow instead of running without prompts | `sandbox.autoAllowBashIfSandboxed: true` (since 2.1.345 it no longer approves commands in auto mode) |
+| 2.1.337 (Dec 4) | `claude -p` and SDK runs exit 1 with `is_error: true` when auto mode could not check an action | `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1`, or better, stop using auto mode in CI |
+| 2.1.340 (Dec 8) | Auto mode blocks flagged browser and simulator actions from MCP servers even when a rule allows them | Use an explicit mode for UI test jobs |
+| 2.1.341 (Dec 9) | Sandboxed commands can no longer read saved SSH, cloud and similar logins | Grant one path with `sandbox.filesystem.allowRead`; `sandbox.credentials.preset: "none"` restores everything |
+| 2.1.345 (Dec 10) | In auto mode, approvals from hooks of skills, commands and agents are ignored; invalid managed `sandbox` values can stop startup | Move approving hooks to settings or plugins; validate managed settings first |
+| 2.1.347 (Dec 14) | `Bash(rm *)` rules no longer cover `xargs rm`; in the Agent SDK and GitHub Action, read-only Bash with shell syntax needs permission; non-CA trusted certificates are refused | Add narrow allow rules for the commands the job really runs |
+
 ### Production Safety Rules
 
 1. **Always sandbox**: Run in a container or microVM with a default-deny network egress allowlist. The permission layer reduces mistakes; the sandbox contains them.
@@ -335,12 +354,12 @@ Put team rules in `.claude/settings.json` and organization policy in managed set
 3. **Human checkpoint**: For prod deployments, require human review of the final diff. Copilot code review approvals count toward required reviews since they went GA on Oct 28, 2026 (off by default, scoped by file path, dismissed on new commits), so set branch protection so an agent-authored PR cannot be approved by an agent alone.
 4. **Secret and destination scanning**: Run `truffleHog` or `git-secrets` on every Claude Code output, and block new public repositories, gists and pushes to personal accounts from agent sessions (the PixelLeak channel).
 5. **Budgets**: Set `--max-turns` (recommended: 20-30) and `max_budget_usd` in the SDK to stop runaway loops.
-6. **Version floor**: Plugin4Shell (swapped SHA-pinned plugins) was fixed in 2.1.179 and the GitSpawn `fsmonitor` path in 2.1.196; Manifold reported a second path through `claude ultrareview` still open on 2.1.252; and 2.1.292 fixed hook approvals and auto mode bypassing the permission prompt for file reads from network (UNC) paths. Enforce a floor with the managed `requiredMinimumVersion` setting; 2.1.314 is a sensible minimum for the write boundary and the remote-settings and worktree-sandbox fixes, and security hooks that use `onFailure: "block"` need 2.1.317 or later.
+6. **Version floor**: Plugin4Shell (swapped SHA-pinned plugins) was fixed in 2.1.179 and the GitSpawn `fsmonitor` path in 2.1.196; Manifold reported a second path through `claude ultrareview` still open on 2.1.252; and 2.1.292 fixed hook approvals and auto mode bypassing the permission prompt for file reads from network (UNC) paths. Enforce a floor with the managed `requiredMinimumVersion` setting; 2.1.345 (the `stable` tag on Dec 16, 2026) is a sensible minimum. It includes the write boundary, the `onFailure: "block"` hooks from 2.1.317, the 2.1.321 fixes for MCP OAuth refresh tokens leaking on redirect and for a read-only Bash command escaping the sandbox, and the 2.1.325 fix for deny rules that did not apply to some commands. If you move past it, go straight to 2.1.348: it fixes regressions from 2.1.346 and 2.1.347, including every message failing behind some gateways.
 7. **Extensions are code**: Plugins, hooks and mods (2.1.287, Oct 1, 2026) are not sandboxed and run with Claude Code's own access to the machine. Review them like dependencies, and treat each IDE marketplace as its own supply chain: on Oct 29, 2026, Cursor's marketplace served trojanized `Anthropic.claude-code` versions that Anthropic did not build ([details](../07-agentic-systems/09-agentic-security-and-sandboxing.md#the-developer-workstation-became-the-target)). Allowlist publishers and pin extension versions on developer machines.
 
 ### Enterprise Controls
 
-Claude Code is becoming governed infrastructure. Managed settings now cover model allowlists (`availableModels`, with exact matching since 2.1.283), `deniedModels` (2.1.283), `allowedProviders` (2.1.285) and version floors and ceilings. Since 2.1.318 (Nov 3), `deniedMcpServers` URL entries also block Anthropic-provided servers whose upstream URL matches and connectors in cloud sessions and on self-hosted runners, Claude Code no longer installs or updates the IDE extension when started inside an IDE terminal, and `claude -p` JSON results carry `credential_expires_at` (with a stderr warning from 10 days before expiry) so unattended runs do not die on a lapsed sign-in. `claude plugin eval` (2.1.269) runs scored, reproducible eval suites for plugins before you roll them out. `claude self-hosted-runner` (2.1.224, Team and Enterprise) lets web, mobile and desktop sessions execute on your own machines: Anthropic runs the control plane, your perimeter holds the code, credentials and network egress. Cursor (Self-hosted Machines, Sep 2), OpenAI (Agents API with self-hosted sandboxes, Sep 10) and GitHub (local sandboxing in the Copilot app, preview Sep 23) shipped the same split in the same weeks.
+Claude Code is becoming governed infrastructure. Managed settings now cover model allowlists (`availableModels`, with exact matching since 2.1.283), `deniedModels` (2.1.283), `allowedProviders` (2.1.285) and version floors and ceilings. Since 2.1.318 (Nov 3), `deniedMcpServers` URL entries also block Anthropic-provided servers whose upstream URL matches and connectors in cloud sessions and on self-hosted runners, Claude Code no longer installs or updates the IDE extension when started inside an IDE terminal, and `claude -p` JSON results carry `credential_expires_at` (with a stderr warning from 10 days before expiry) so unattended runs do not die on a lapsed sign-in. `claude plugin eval` (2.1.269) runs scored, reproducible eval suites for plugins before you roll them out. `claude self-hosted-runner` (2.1.224, Team and Enterprise) lets web, mobile and desktop sessions execute on your own machines: Anthropic runs the control plane, your perimeter holds the code, credentials and network egress. Cursor (now Grok Build), OpenAI's Agents API and GitHub's Copilot app shipped versions of the same split in September 2026.
 
 ---
 
@@ -381,7 +400,7 @@ jobs:
           GIT_CONFIG_KEY_1: core.hooksPath
           GIT_CONFIG_VALUE_1: /dev/null
         run: |
-          npm install -g @anthropic-ai/claude-code@2.1.318   # pin the CLI version (at or above the 2.1.314 floor)
+          npm install -g @anthropic-ai/claude-code@2.1.345   # pin the CLI version (the "stable" tag on Dec 16, 2026)
 
           printf '%s' "$ISSUE_BODY" | claude -p "Fix the bug described in the issue text on stdin.
           Rules:
@@ -404,6 +423,8 @@ jobs:
 
 Three details carry the security weight. The issue body is attacker-controlled, so it reaches the shell only through an environment variable (direct `${{ }}` interpolation into `run:` is a classic Actions injection) and reaches the model as data with a narrow tool allowlist. The checkout does not leave the job's write token in `.git/config`, so only the separate PR step can push. And the job pins the CLI, the model and the permission mode, so a Claude Code release cannot silently change any of them. Anthropic's `anthropics/claude-code-action` packages the same pattern if you prefer not to maintain the script. GitHub's own version of this architecture went GA on Oct 28, 2026 as **GitHub Agentic Workflows** (details in the [coding agents guide](10-opencoderguide.md#github-copilot-microsoftopenai)). Its "safe outputs" gate, plus a separate threat-detection job that scans proposed changes before they are applied, is the piece most hand-built pipelines skip.
 
+**Do not trigger agents with `pull_request_target`.** It runs with the base repository's secrets, so a workflow that checks out fork code under it hands those secrets to a stranger's pull request, and many AI review bots were wired that way. Since December 2, 2026 GitHub blocks the event by default in affected public repositories (private and internal repositories and GitHub Enterprise Server are unchanged). Use `pull_request` where it fits, and if you must allow the event through an Actions policy, scope it to named workflow files that never run fork code.
+
 ### Cost Model for CI
 
 Coding-agent cost is dominated by **input**, most of it re-sent context. Anthropic's Claude Code telemetry (Sep 24, 2026, vendor-reported) puts the input-to-output token ratio at 324:1, up from 189:1 in March, with context per request up 2.6x. So the cached-input price and the cache hit rate matter far more than the output price.
@@ -419,16 +440,16 @@ Illustrative estimates, not measurements. Assumptions: about 300 input tokens pe
 
 *At 100 CI runs/day (60 bug fixes, 30 test generations, 10 features): about $55/day on Sonnet 5.5 and $110/day on Opus 5.5 at a 90% hit rate; drop the hit rate to 70% and the Sonnet bill more than doubles to about $126/day.*
 
-Three things fall out of the table. Cache hit rate moves cost more than model choice: losing 20 points of hit rate costs Sonnet about 2.3x, more than switching to Opus. Opus 5.5 now costs exactly 2x Sonnet 5.5 on any mix, because since Sonnet's cache-read cut on Oct 7 every Opus rate is double the Sonnet rate (both read cache at 0.05x input); before the cut, when both read cache at $0.20, cache-heavy work made Opus only about 1.6x. And Anthropic says harness changes cut Claude Code's cache-miss input by more than half (vendor-reported), which is why a CLI upgrade can change your bill even with the same model.
+Three things fall out of the table. Cache hit rate moves cost more than model choice: losing 20 points of hit rate costs Sonnet about 2.3x, more than switching to Opus. Opus 5.5 now costs exactly 2x Sonnet 5.5 on any mix, because since Sonnet's cache-read cut on Oct 7 every Opus rate is double the Sonnet rate (both read cache at 0.05x input); before the cut, when both read cache at $0.20, cache-heavy work made Opus only about 1.6x. That 2x holds per token, not per task: at max effort on the Artificial Analysis Intelligence Index v5.0.2 (read December 16, 2026), Sonnet 5.5 cost $10.02 per task against $10.04 for Opus 5.5 and scored 55 against 59, so Sonnet saves money only at a lower effort that your evals accept. And Anthropic says harness changes cut Claude Code's cache-miss input by more than half (vendor-reported), which is why a CLI upgrade can change your bill even with the same model.
 
 ---
 
 ## Comparison: Claude Code vs Alternatives
 
-| Feature | Claude Code | Codex CLI | Cursor / Devin Desktop | Cline | OpenHands |
+| Feature | Claude Code | Codex CLI | Grok Build (formerly Cursor) / Devin Desktop | Cline | OpenHands |
 |---------|-------------|-----------|-----------------|-------|-----------|
-| **Interface** | CLI + IDE extensions + desktop/web | CLI + IDE extension + cloud | IDE (VS Code fork) + cloud agents | VS Code extension + SDK | Web UI + CLI |
-| **Model** | Claude models (Claude API, Bedrock, Google Cloud, Foundry) | OpenAI models (GPT-6.1 Sol default since rust-v0.159.1) | Any (GPT, Claude, Gemini, Grok, own models) | Any | Any |
+| **Interface** | CLI + IDE extensions + desktop/web | CLI + IDE extension + cloud | IDE (VS Code fork) + agents window + cloud agents | VS Code extension + SDK | Web UI + CLI |
+| **Model** | Claude models (Claude API, Bedrock, Google Cloud, Foundry) | OpenAI models (GPT-6.3 Astra default for new chats on eligible accounts since 0.178.0, Dec 15) | Any (GPT, Claude, Gemini, Grok, own models) | Any | Any |
 | **Autonomy** | Full | Full | Full (agent mode) | Full | Full |
 | **CI/Headless** | Yes (`claude -p`) | Yes (`codex exec`) | Cloud agents | Yes (SDK) | Yes |
 | **MCP support** | Yes | Yes | Yes | Yes | Yes |
@@ -436,21 +457,23 @@ Three things fall out of the table. Cache hit rate moves cost more than model ch
 | **Open source** | No | Yes (Apache-2.0) | No | Yes | Yes |
 | **Best for** | Backend devs, CI/CD | OpenAI shops, CI/CD | UI/frontend devs, visual | Any developer | Self-hosted teams |
 
-### Coding-Agent Benchmarks (September and October 2026)
+<a id="coding-agent-benchmarks-september-and-october-2026"></a>
+### Coding-Agent Benchmarks (December 2026)
 
 SWE-bench Verified no longer separates frontier agents: scores cluster near the ceiling, and an audit (arXiv 2609.34262) found that 24% (Opus 4.7) to 73% (Fable 5) of passing SWE-Bench Pro v1.0 runs were unearned, mostly through git-history leakage. Use contamination-resistant benchmarks and always cite the effort level and who ran it.
 
 | Benchmark | Result | Runner and effort | Note |
 |-------|-------|-------|-------|
-| Terminal-Bench 4.0 | Claude Opus 5.5 64.85% (first); Sonnet 5.5 61.82% | tbench.ai leaderboard, max, both in Claude Code (entries added Oct 6) | 66 tasks, 8-hour timeout; not comparable to 3.0. Sonnet's run cost about $7.3K against $4.7K for Opus |
-| Terminal-Bench 4.0 | GPT-6 Astra and GPT-6.1 Sol tied at 58.18% | Leaderboard, max, in Codex | GPT-6.1 Sol's run cost about $634 against $3.3K for Astra |
-| Terminal-Bench 4.0 | Claude Fable 5.1 57.88% | Leaderboard, max/xhigh | |
-| Terminal-Bench 4.0 | Claude Opus 5.5 66.4%; Sonnet 5.5 70.6% | Anthropic, vendor-reported (Opus at xhigh) | Higher than the leaderboard's own runs, and the order of the two models flips |
-| Terminal-Bench 4.0 | Claude Haiku 5.5 39.2% | Anthropic, vendor-reported (Oct 7) | The small-model reference point when routing trivial edits |
+| Terminal-Bench 4.1 | Claude Opus 5.5 and Claude Fable 5.2 tied at 65.76%; Sonnet 5.5 63.94% | tbench.ai leaderboard (read Dec 16, 2026), max, all in Claude Code | Run cost about $4.7K for Opus, $16.5K for Fable and $7.3K for Sonnet. Opus is the default pick on this stack |
+| Terminal-Bench 4.1 | GPT-6.3 Astra 68.18%; GPT-6.2 Astra 62.12%; GPT-6.2 Sol 61.52% | Leaderboard, max; the 6.3 Astra entry ran in Codex | Run cost about $1.7K, $1.4K and $349. The 95% half-widths are 2 to 3 points, so GPT-6.2 Sol is not separable from GPT-6.2 Astra |
+| Terminal-Bench 4.1 | GitHub Copilot with the Copilot Fusion router 71.21% | Leaderboard, $2.0K run cost | Top row, but a routed product, not a single model |
+| Terminal-Bench 4.1 | Claude Haiku 5.5 40%; Muse Ember 1.1 47.27% | Leaderboard; Haiku at max | Small-model reference points for routing trivial edits. Ember's run cost $34 |
 | SWE-Bench Pro v2, private set (272 tasks) | Claude Opus 5 81.6% | Scale (Sep 22), network-locked, pristine re-grade | The public 642-task split is saturated (Opus 5 99.4%) |
 | DeepSWE v1.1 | Three-way tie at 74%: GPT-6 Astra (xhigh, $4.43/task), Gemini 3.8 Flash (high, $2.36/task), Opus 5 (max, $11.84/task) | DeepSWE leaderboard (Sep 22) | Same pass rate, 5x spread in cost per task |
 
-The harness matters as much as the model: the same model scores differently inside Claude Code, Codex, OpenHands or a minimal harness, so compare agents on your own repositories before trusting any leaderboard.
+Do not mix Terminal-Bench 4.0 and 4.1 scores: 4.1 (November 9, 2026) updated the verifiers.
+
+**How much does the harness matter?** Less for success than most people assume, and a lot for cost. A December 2026 study (arXiv 2612.05657) ran eight models in Claude Code, Codex and Pi: for a fixed model, success varied by 1.8 points (one standard deviation) across harnesses, while cost varied by about 1.5x. Claude Fable 5 on Terminal-Bench 4.0 cost 2.1x as much in Claude Code as in Pi, a four-tool harness, with no detectable difference in success. So compare harnesses on cost per solved task in your own repositories, and prune unused tool definitions before you switch tools.
 
 ---
 
@@ -464,14 +487,14 @@ Copilot started as a **completion tool**: it predicts the next few lines of code
 ### Q: What is CLAUDE.md and why is it critical?
 
 **Strong answer:**
-CLAUDE.md is like a `README` specifically written for an AI colleague. Without it, Claude Code treats your project as a generic Python/JS project. With it, Claude knows: your exact test command, your forbidden patterns (no raw SQL, use ORM), your architecture decisions (JWT auth, specific error format), and your coding standards. It converts a general-purpose agent into a **project-specialist**, and in practice it cuts the repeated corrections you otherwise make every session. Since September 2026 Claude Code falls back to `AGENTS.md`, the cross-vendor convention Codex and Cursor also read, so I keep shared rules in `AGENTS.md` and Claude-specific ones in `CLAUDE.md`. I review changes to these files like code, because they steer an agent with shell access.
+CLAUDE.md is like a `README` specifically written for an AI colleague. Without it, Claude Code treats your project as a generic Python/JS project. With it, Claude knows: your exact test command, your forbidden patterns (no raw SQL, use ORM), your architecture decisions (JWT auth, specific error format), and your coding standards. It converts a general-purpose agent into a **project-specialist**, and in practice it cuts the repeated corrections you otherwise make every session. Since September 2026 Claude Code falls back to `AGENTS.md`, the cross-vendor convention Codex and Grok Build also read, so I keep shared rules in `AGENTS.md` and Claude-specific ones in `CLAUDE.md`. I review changes to these files like code, because they steer an agent with shell access.
 
 ### Q: How do you safely run Claude Code in production CI?
 
 **Strong answer:**
 Three layers:
 1. **Sandbox**: Run Claude Code inside a container or microVM with a default-deny egress allowlist. Only the git repo, the package mirror and the model endpoint are reachable. Repository git hooks and `fsmonitor` are disabled for agent runs.
-2. **Permission allow-list**: Run headless in `dontAsk` mode, set explicitly because the implicit headless mode differs by environment since 2.1.302, with an explicit tool allowlist (test runners, linters, file edits); pin the CLI version and the model, and treat any untrusted text (issue bodies, PR comments) as data passed through environment variables, never interpolated into the workflow script.
+2. **Permission allow-list**: Run headless in `dontAsk` mode, set explicitly because the implicit headless mode differs by environment since 2.1.302, with an explicit tool allowlist (test runners, linters, file edits); pin the CLI version and the model (sandbox, credential and exit-code defaults all moved in November and December 2026), and treat any untrusted text (issue bodies, PR comments) as data passed through environment variables, never interpolated into the workflow script.
 3. **Human gate**: Claude Code outputs a branch with a diff. A human reviews the diff in a PR and merges. No agent approves an agent-authored PR, even though GitHub now allows Copilot approvals to count toward required reviews.
 
 ### Q: Your team wants to run Claude Code in auto mode on developer laptops. Is that safe?
@@ -486,7 +509,7 @@ I start from where the money goes: coding-agent sessions run at roughly 300 inpu
 1. **Task scoping**: Claude Code is cost-effective for independent, bounded tasks (bug fixes, test generation). I don't use it for open-ended exploration without a budget.
 2. **Budgets**: `--max-turns` and `max_budget_usd` prevent runaway jobs that burn $10+ on circular reasoning.
 3. **Cache hygiene**: Stable system prompts and tool lists at the front of the context, no timestamps or random IDs in the prefix, and alerting on cache hit rate; a drop from 90% to 70% more than doubles the bill in my cost model.
-4. **Model routing**: Sonnet 5.5 at default effort for most CI tasks, Opus 5.5 for architectural refactors, and Haiku 5.5 (GA Oct 7, the default Haiku since Claude Code 2.1.293) for trivial edits. Haiku 5.5 is cheap but has a cliff: $0.10/$0.50 per 1M for prompts up to 100K tokens, and $0.50/$2.50 for the **whole request** above that, where prompt length counts cache reads and writes, so a long agent session crosses it early. Its newer tokenizer also yields about 30% more tokens for the same text, and it rejects `temperature`, `top_p`, `top_k` and assistant prefill, so I route to it only after an eval run, not on list price. Since Sonnet 5.5's cache-read cut, every Opus 5.5 rate is exactly 2x Sonnet's, so the Opus premium is 2x on any workload and the routing decision is purely about quality.
+4. **Model routing**: Sonnet 5.5 at default effort for most CI tasks, Opus 5.5 for architectural refactors, and Haiku 5.5 (GA Oct 7, the default Haiku since Claude Code 2.1.293) for trivial edits. Haiku 5.5 is cheap but has a cliff: $0.10/$0.50 per 1M for prompts up to 100K tokens, and $0.50/$2.50 for the **whole request** above that, where prompt length counts cache reads and writes, so a long agent session crosses it early. Its newer tokenizer also yields about 30% more tokens for the same text, and it rejects `temperature`, `top_p`, `top_k` and assistant prefill, so I route to it only after an eval run, not on list price. Since Sonnet 5.5's cache-read cut, every Opus 5.5 rate is exactly 2x Sonnet's, so Opus costs 2x at equal tokens. Equal tokens is the catch: at max effort Sonnet's per-task cost on Artificial Analysis matched Opus's, so I cap Sonnet's effort and compare cost per accepted PR, not price per token.
 
 ---
 
@@ -499,8 +522,13 @@ I start from where the money goes: coding-agent sessions run at roughly 300 inpu
 - Anthropic. Claude Code changelog: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
 - Anthropic. "Claude Opus 5.5: built for coding sessions that use more context" (Sep 2026): https://claude.com/blog/claude-opus-5-5-built-for-coding-sessions-that-use-more-context
 - Rehberger, J. "Breaking Claude Code Opus 5 Auto Mode" (Aug 2026): https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/
-- Terminal-Bench leaderboard: https://www.tbench.ai/
-- Terminal-Bench. "Terminal-Bench 4.0" (Aug 28, 2026; removes 8 of 3.0's 74 tasks): https://www.tbench.ai/news/terminal-bench-4-0
+- Terminal-Bench leaderboard: https://www.tbench.ai/leaderboard
+- Terminal-Bench. "Terminal-Bench 4.1" (Nov 2026): https://www.tbench.ai/news/terminal-bench-4-1
+- Claude Code releases: https://github.com/anthropics/claude-code/releases
+- Anthropic. "Permission modes" (server-side classifier review): https://code.claude.com/docs/en/permission-modes#server-side-classifier-review
+- "The harness tax" study (arXiv 2612.05657, Dec 2026): https://arxiv.org/abs/2612.05657
+- Permission checkers and out-of-scope actions (arXiv 2611.39420, Nov 2026): https://arxiv.org/abs/2611.39420
+- GitHub. `pull_request_target` blocked by default from December 2, 2026: https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/
 
 ---
 

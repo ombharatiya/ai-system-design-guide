@@ -233,6 +233,8 @@ class IntentClassifier:
         return json.loads(result.output_text)
 ```
 
+The `confidence` field here is a number the model wrote, not a measured probability. If routing depends on it, split the call: keep structured outputs for the entities, and ask for the intent through a decision endpoint, which returns a probability per option (OpenAI's Decisions API runs on the same GPT-6 Luna at $0.10 per 1M input tokens with no output charge). Add an explicit "none of these" option and measure its recall on your own tickets. In a November 2026 preprint on contact-center tasks (arXiv 2611.22949), eight of nine decision models caught only 6% to 27% of the requests that had no valid intent. See [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
+
 ### Knowledge Base (Hybrid Retrieval Plus Rerank)
 
 ```python
@@ -273,7 +275,7 @@ class ResponseGenerator:
 Budget latency per path, not per system. Thinking tokens arrive before the first visible token, and ~1K of them take seconds at typical output speeds, so the complex path cannot meet the 1-second TTFT target. Give complex billing turns their own latency target and stream a status line while the model works, or send `thinking: {type: "between_tools"}` on routes that do not need up-front reasoning and measure whether quality holds.
 
 > [!NOTE]
-> **Production wisdom: budget for forced migrations.** Support teams spend months tuning guardrails around one model's tone and refusal patterns, and that tuning does not transfer for free. Sonnet 4.5 retires November 30, 2026 on the Claude API and Foundry (Bedrock moved it to Legacy on October 8, with end of life April 8, 2027). Haiku 4.5 is still Active with no deprecation notice, so under Anthropic's 60-day minimum it cannot retire on the Claude API before about January 2027. Moving this design's routine path to Haiku 5.5 (list price about 90% below Haiku 4.5) took that line from about $0.014 to under $0.002 per conversation, but it is not a model-string swap: `temperature`, `top_p`, `top_k`, `budget_tokens`, and assistant prefill return 400, the newer tokenizer counts about 30% more tokens for the same text, and tone and refusal behavior can shift with the generation. Keep a regression set of real conversations with expected tone, escalation and refusal behavior, and run it on every model change.
+> **Production wisdom: budget for forced migrations.** Support teams spend months tuning guardrails around one model's tone and refusal patterns, and that tuning does not transfer for free. Sonnet 4.5 retired on the Claude API on November 30, 2026, and Bedrock ends it on April 8, 2027. Haiku 4.5 has no deprecation notice on the Claude API as of December 16, 2026, so under Anthropic's 60-day minimum it cannot retire there before mid-February 2027; Microsoft lists February 22, 2027 on Foundry. Moving this design's routine path to Haiku 5.5 (list price about 90% below Haiku 4.5) took that line from about $0.014 to under $0.002 per conversation, but it is not a model-string swap: `temperature`, `top_p`, `top_k`, `budget_tokens`, and assistant prefill return 400, the newer tokenizer counts about 30% more tokens for the same text, and tone and refusal behavior can shift with the generation. Keep a regression set of real conversations with expected tone, escalation and refusal behavior, and run it on every model change.
 
 ---
 
@@ -429,7 +431,8 @@ class QualityMonitor:
 
 ## Cost Analysis
 
-### Per-Conversation Cost Breakdown (November 2026 List Prices)
+<a id="per-conversation-cost-breakdown-november-2026-list-prices"></a>
+### Per-Conversation Cost Breakdown (December 2026 List Prices)
 
 Assumes 4 turns per conversation and about 3K input tokens per turn (system prompt, retrieved chunks, account context, history).
 
@@ -442,7 +445,7 @@ Assumes 4 turns per conversation and about 3K input tokens per turn (system prom
 | Quality sampling | $0.0013 | 5% of conversations scored by a mid-tier judge |
 | **Total** | **~$0.022** | **Per conversation, before prompt caching** |
 
-The complex path is 20% of traffic and about two-thirds of the model spend, mostly thinking tokens billed at the output rate. Prompt caching the static system prompt and tool definitions trims the input share (cache reads bill at 0.1x on Haiku 5.5 and 0.05x on Sonnet 5.5). Every routine turn stays far below Haiku 5.5's 100K-token price threshold; a design that stuffed whole account histories into the prompt would cross it and pay 5x on the entire request.
+The complex path is 20% of traffic and about two-thirds of the total, mostly thinking tokens billed at the output rate. Prompt caching the static system prompt and tool definitions trims the input share (cache reads bill at 0.1x on Haiku 5.5 and 0.05x on Sonnet 5.5). Every routine turn stays far below Haiku 5.5's 100K-token price threshold; a design that stuffed whole account histories into the prompt would cross it and pay 5x on the entire request.
 
 ### Monthly Cost Projection
 
@@ -465,7 +468,7 @@ Model spend is under 2% of the total. The lever that matters is the escalation r
 1. **Intent-based routing** reduced latency by focusing retrieval on relevant sources
 2. **Confidence-based escalation** maintained quality while reducing human load
 3. **Account context** made responses more personalized and accurate
-4. **Structured outputs and pinned prompt versions** improved consistency more than sampling settings did. Temperature is no longer a dependable knob: under API version `2026-10-21` every Claude model returns 400 on any `temperature`, even the default, and GPT-6 Astra does not accept the parameter
+4. **Structured outputs and pinned prompt versions** improved consistency more than sampling settings did. Temperature is no longer a dependable knob: under API version `2026-10-21` every Claude model returns 400 on any `temperature`, even the default, and GPT-6.2 and later accept no sampling parameters at all
 
 ### What Did Not Work Initially
 

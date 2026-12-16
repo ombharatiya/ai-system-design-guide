@@ -63,11 +63,11 @@ flowchart TB
 
 | Option | Examples | HIPAA posture | Cost | Watch for |
 |--------|----------|---------------|------|-----------|
-| Cloud streaming STT under a BAA | OpenAI `gpt-live-transcribe` ($0.017/min); AssemblyAI Universal-3.6 Pro Realtime ($0.45/hr, September 2026; it replaced Universal-3.5 Pro Realtime); ElevenLabs Scribe v2 Realtime ($0.39/hr) | BAA plus zero retention. OpenAI's file-transcription endpoint retains no data, but streaming runs on a separate Realtime endpoint, so confirm its retention; ElevenLabs signs a BAA only on Enterprise and requires zero retention | Per minute, no GPUs | Confirm the exact endpoint is in BAA scope; streaming redaction gaps (AssemblyAI redacts final turns only, and no audio) |
-| Medical-tuned cloud STT | ElevenLabs Scribe v2 Medical (GA September 11, 2026); Deepgram `nova-3-medical` (clinical), with `nova-3-pharma` (September 17, 2026) for medication-name-heavy workflows; AssemblyAI Medical Mode (`"domain": "medical-v1"`, +$0.15/hr on Universal-3.6 Pro Realtime, about 20% fewer missed clinical entities, vendor-reported) | Same BAA requirement | Per minute | Better clinical vocabulary; validate on your own ward recordings |
-| On-prem streaming model | NVIDIA `nemotron-3.5-asr-streaming-0.6b` (OpenMDW license, commercial use allowed; chunk size selectable from 80 to 1,120 ms) | No audio leaves the network | GPU fleet plus operations; cheap only at high utilization | You own updates, scaling, failover, and the accuracy eval |
+| Cloud streaming STT under a BAA | OpenAI `gpt-live-transcribe` ($0.017/min); AssemblyAI `assemblyai-stt-3-7-realtime` ($0.30/hr, November 18, 2026; built for meetings, calls, and captions, where the `-agent` variant at $0.45/hr is tuned for turn-taking); ElevenLabs Scribe v3 Live ($0.22/hr self-serve) | BAA plus zero retention. OpenAI's file-transcription endpoint retains no data, but streaming runs on a separate Realtime endpoint, so confirm its retention; ElevenLabs signs a BAA only on Enterprise, where the self-serve price does not apply, and requires zero retention | Per minute, no GPUs | Confirm the exact endpoint is in BAA scope; streaming redaction gaps (AssemblyAI redacts final turns only, and no audio). Migrate off AssemblyAI Universal-3.5 Pro Realtime before it retires February 1, 2027 |
+| Medical-tuned cloud STT | ElevenLabs `scribe_v3_live_medical` (realtime, November 23, 2026, inside ElevenAgents and tied to its `turn_v3` turn model) or Scribe v2 Medical (batch); Deepgram `nova-3-medical` (clinical), with `nova-3-pharma` (September 17, 2026) for medication-name-heavy workflows; AssemblyAI Medical Mode (`"domain": "medical-v1"`, +$0.15/hr on Universal-3.6 Pro Realtime, about 20% fewer missed clinical entities, vendor-reported; confirm availability on the 3.7 models) | Same BAA requirement | Per minute | Better clinical vocabulary; validate on your own ward recordings |
+| On-prem streaming model | NVIDIA `nemotron-3.5-asr-streaming-0.6b` (OpenMDW license, commercial use allowed; chunk size selectable from 80 to 1,120 ms) | No audio leaves the network | GPU fleet plus operations; cheap only at high utilization | You own updates, scaling, failover, and the accuracy eval. For a second pass over the finished recording, Cohere Transcribe 2 (Apache 2.0, December 7, 2026) is an open whole-file option |
 
-**Our choice:** medical cloud STT under a BAA with zero retention by default, and the on-prem streaming model for sites whose security policy forbids audio egress or whose ward connectivity is unreliable. Both sit behind one interface, so a site can switch without touching the rest of the pipeline. The on-prem model's chunk size is the latency dial: smaller chunks cut delay and cost accuracy.
+**Our choice:** medical cloud STT under a BAA with zero retention by default, and the on-prem streaming model for sites whose security policy forbids audio egress or whose ward connectivity is unreliable. Both sit behind one interface, so a site can switch without touching the rest of the pipeline. The on-prem model's chunk size is the latency dial: smaller chunks cut delay and cost accuracy. Patient audio stays sensitive for decades, so put post-quantum TLS support on the vendor checklist next to the BAA; see [Patching the AI Stack and Secure Defaults](../12-security-and-access/03-patching-and-secure-defaults.md).
 
 **Why not Whisper Large v3 on local GPUs**, the default for this design a couple of years ago:
 
@@ -120,7 +120,7 @@ Hospitals are loud, and the dangerous failure is not a garbled word but a confid
 2. **VAD gating**: silence and non-speech never reach the ASR, which keeps long pauses, where hallucinated phrases concentrate, away from the model
 3. **Speaker isolation**: suppress background voices so the next bed's conversation does not enter the note (AssemblyAI's Voice Focus, for example, adds $0.10/hr)
 4. **Confidence thresholds**: if ASR confidence is <0.7, we flag the span for nurse review rather than guessing
-5. **Vocabulary biasing**: medical terms and the unit's formulary go to the ASR as keyterms (Gemini 3.5 Transcribe, for example, accepts up to 1,000 biasing terms)
+5. **Vocabulary biasing**: medical terms and the unit's formulary go to the ASR as keyterms (Google's `gemini-transcribe-1`, for example, accepts a 1,000-term vocabulary)
 
 ---
 
@@ -148,7 +148,7 @@ P (Plan): Next steps, orders
 """
 ```
 
-Generate into a JSON schema with the provider's structured outputs rather than parsing prose, and run a **grounding check** before review: every clinical statement in the draft must point to a transcript span, and unsupported statements are highlighted on the review screen. The note model runs under the same BAA and zero-retention terms as the ASR; keep the model name in configuration, because hosted model lines turn over several times a year.
+Generate into a JSON schema with the provider's structured outputs rather than parsing prose, and run a **grounding check** before review: every clinical statement in the draft must point to a transcript span, and unsupported statements are highlighted on the review screen. The note model runs under the same BAA and zero-retention terms as the ASR. That rules out Claude Fable 5.2 here: it requires 30-day retention, and the Enterprise Frontier Safeguards route around that is not HIPAA eligible. An Opus- or Sonnet-class model is enough for note structuring anyway; keep the model name in configuration, because hosted model lines turn over several times a year.
 
 ---
 
@@ -185,7 +185,7 @@ The constraint says "real-time," but only one path needs to be real time. Splitt
 
 | Path | Budget | What sets it |
 |------|--------|--------------|
-| Live transcript on the nurse's screen | Partials under 500 ms | Streaming STT partials. Measure p95, not median: for Universal-3.6 Pro Realtime (September 2026), AssemblyAI reports streaming latency of about 150 ms P50 and 240 ms P90 after VAD, but a median end-of-turn latency of 537 ms across 12,460 English voice-agent conversations (vendor-reported), so a 500 ms requirement has to apply to partial transcripts, not finalized text |
+| Live transcript on the nurse's screen | Partials under 500 ms | Streaming STT partials. Measure p95 on ward audio, and separate partials from finalized text. Vendor figures rarely share a definition: AssemblyAI reported a median end-of-turn latency of 537 ms for Universal-3.6 Pro Realtime, and reports its 3.7 agent model's final transcript 86 ms after speech ends (both vendor-reported, on voice-agent calls). A nurse who pauses mid-sentence has not ended a turn, so write the 500 ms requirement against partial transcripts |
 | Draft note ready after the encounter ends | Under 60 seconds | Diarization, NER, LLM structuring, and grounding checks run once on the full transcript |
 | Nurse review and sign | Human time | The review screen, not the model, is the bottleneck |
 
@@ -217,7 +217,7 @@ A: We have a "completeness check" that verifies the note includes all extracted 
 
 **Q: Six months after launch, how do you prove the system is safe and worth paying for?**
 
-A: Safety: the grounding check's unsupported-statement rate, the draft-to-signed edit distance by section, and a monthly human audit of a sample of signed notes against audio, with extra scrutiny on encounters with long silences, where ASR hallucination concentrates. Value: documentation minutes per shift and after-hours charting per nurse, segmented by how often each nurse actually uses the tool, because published savings are concentrated in heavy users. If adoption is low, the fix is workflow and training, not a better model.
+A: Safety: the grounding check's unsupported-statement rate, the draft-to-signed edit distance by section, and a monthly human audit of a sample of signed notes against audio, with extra scrutiny on encounters with long silences, where ASR hallucination concentrates. A model that takes audio directly can pre-screen for that audit: GPT-6.3 Astra accepts recordings of up to 20 minutes at about $0.58 per hour of audio input, but confirm that audio input is inside your BAA scope first. Value: documentation minutes per shift and after-hours charting per nurse, segmented by how often each nurse actually uses the tool, because published savings are concentrated in heavy users. If adoption is low, the fix is workflow and training, not a better model.
 
 ---
 

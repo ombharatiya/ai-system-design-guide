@@ -1,6 +1,6 @@
 # Multi-Modal RAG
 
-Multi-modal RAG extends retrieval-augmented generation beyond plain text to handle images, tables, charts, audio, and mixed-layout documents. Production systems now routinely ingest PDFs with diagrams, slide decks, scanned invoices, and research papers where the visual layout *is* the meaning. Three architectures dominate: caption-and-index, unified vision-text embeddings (Cohere Embed 5, Voyage-Multimodal-3.5, Gemini Embedding 2), and page-as-image with late interaction (ColPali, ColQwen2.5, ColNomic). Video is the newest modality to get its own cost model, now that models can choose which segments to watch instead of sampling every frame.
+Multi-modal RAG extends retrieval-augmented generation beyond plain text to handle images, tables, charts, audio, and mixed-layout documents. Production systems now routinely ingest PDFs with diagrams, slide decks, scanned invoices, and research papers where the visual layout *is* the meaning. Three architectures dominate: caption-and-index, unified vision-text embeddings (Cohere Embed 5, Voyage-Multimodal-3.5, Gemini Embedding 2, Nemotron 3.5 Embed), and page-as-image with late interaction (ColPali, ColQwen2.5, ColNomic). Video is the newest modality to get its own cost model, now that Gemini and GPT-6.3 Astra can both choose which segments to watch instead of sampling every frame.
 
 ## Table of Contents
 
@@ -118,13 +118,16 @@ Replaces CLIP's softmax cross-entropy with a sigmoid loss, allowing each image-t
 | Cohere embed-v5.0-pro / -fast | Visually rich enterprise docs; text, image, or fused text+image input | 256-2048 (Matryoshka) | High: ViDoRe V3 85.8 / 84.5 (vendor-reported) | Not reported |
 | Gemini Embedding 2 | One space for text, images, video, audio and PDFs | 128-3072 (768/1536/3072 recommended) | High: ViDoRe V3 83.2 (Cohere's vendor-run table) | Not reported |
 | EmbeddingGemma 2 (open weights, Apache 2.0) | Self-hosted single space for text, code, images, video and audio; 740M parameters, 8K context | 128-768 (Matryoshka) | Not reported on ViDoRe | Not reported |
+| Nemotron 3.5 Embed 8B / 1B (open weights, OpenMDW-1.1) | Self-hosted page images, text, or both | Check model card | ViDoRe V3 NDCG@10 60.39 / 58.02 on images (NVIDIA's runs; not comparable with Cohere's table) | Not reported |
+| Mistral Multimodal Embed (open weights, Apache 2.0) | Small self-hosted image, video and text space; 1.2B parameters | Check model card | No score cited here; run your own eval | Same |
 
-**What changed in 2026**: two hosted multimodal embedders now cover the "unified space" pattern without a separate image model, and in October an open-weight one joined them.
+**What changed in 2026**: two hosted multimodal embedders now cover the "unified space" pattern without a separate image model, and from October open-weight ones joined them.
 - **Gemini Embedding 2** (`gemini-embedding-2`, announced March 10, stable since April 2026) is Google's multimodal model: text up to 8,192 tokens, up to 6 images, video up to 120 seconds, native audio, and PDFs up to 6 pages per input, including interleaved inputs. `gemini-embedding-001` is text-only and shuts down May 14, 2028; Google names Gemini Embedding 2 as its replacement.
 - **Cohere Embed 5** (September 30, 2026): `embed-v5.0-pro` at $0.12 and `embed-v5.0-fast` at $0.08 per 1M text tokens, $0.40 per 1M image tokens, 128K context. Pro and Fast share one embedding space, so you can index with Pro and query with Fast without re-indexing.
 - **EmbeddingGemma 2** (October 2026, Apache 2.0): 740M parameters split across a 270M text model, a 170M vision encoder and a 300M audio encoder, mapping text, images, video and audio into one 768-dim space. It is the self-hosted answer when audio or video cannot leave your network, but Google publishes MTEB text and code scores (vendor-reported), not ViDoRe, so run your own page-level eval before choosing it for documents.
+- **Nemotron 3.5 Embed** (October 20, 2026, 8B and 1B) is the open-weight option aimed at documents. Its text vectors stay compatible with the matching Nemotron 3 Embed size, so a team already running that model can add page images without re-embedding its text. Nemotron 3.5 Rerank (8B and 1B) covers the second stage.
 
-Cohere's own ViDoRe V3 table puts Embed 5 Pro at 85.8, Fast 84.5, voyage-4-large 83.7, Gemini Embedding 2 83.2 and OpenAI text-embedding-3-large 75.5. The spread among the top four is under three points and vendor-run, so it does not settle a choice; your own page-level eval set does.
+Vendors' ViDoRe V3 numbers sit on different scales, so compare only within one vendor's table: NVIDIA's has Nemotron 3.5 Embed 8B at 60.39 and Qwen3-VL-Embedding-8B at 58.29. Cohere's own table puts Embed 5 Pro at 85.8, Fast 84.5, voyage-4-large 83.7, Gemini Embedding 2 83.2 and OpenAI text-embedding-3-large 75.5. The spread among the top four is under three points and vendor-run, so it does not settle a choice; your own page-level eval set does.
 
 ### Embedding Strategy Decision
 
@@ -148,7 +151,8 @@ Is it a mix of text, images, and structured data?
 
 Does it include audio or video clips?
   YES --> Gemini Embedding 2 for retrieval (clips up to 120 s per input),
-          or EmbeddingGemma 2 if the media must stay self-hosted,
+          or EmbeddingGemma 2 if the media must stay self-hosted
+          (Mistral Multimodal Embed covers video but not audio),
           plus transcripts in the text index for exact-term search
 ```
 
@@ -162,14 +166,16 @@ VLMs serve two roles in multi-modal RAG: (1) as the **generator** that synthesiz
 
 At the frontier, chart reading, table extraction and diagram understanding are close enough that the ranking on *your* documents depends on your page mix. The differences that drive design are price, long-context billing and API behavior:
 
-| | Claude Opus 5.5 / Sonnet 5.5 | GPT-6 Astra / GPT-6 Sol | Gemini 3.8 Flash |
+| | Claude Opus 5.5 / Sonnet 5.5 | GPT-6.3 Astra / GPT-6.2 Sol | Gemini 4 Hydrogen / Gemini 3.8 Flash |
 |---|---|---|---|
-| **Price per 1M (in / out)** | $4 / $20; $2 / $10 | $10 / $50; $2 / $10 | $0.75 / $3.75 intro, $1.50 / $7.50 from January 1, 2027 |
-| **Context** | 1M, flat price to 1M | 1.05M; above 272K input the whole request bills at long-context rates | 1,048,576 in / 65,536 out |
+| **Price per 1M (in / out)** | $4 / $20; $2 / $10 | $8 / $40; $2 / $10 | $1.50 / $7.50; $0.75 / $3.75 until December 31, 2026, then $1.50 / $7.50 |
+| **Context** | 1M, flat price to 1M | 1.05M; above 272K input the whole request bills at long-context rates | 1M shared by input and output; 1,048,576 in / 65,536 out |
 | **Structured output** | Native (`output_config.format`) | Native | Native |
-| **Watch-outs** | Thinking is always on (Opus 5.5) or on by default (Sonnet 5.5); parse the text block, not `content[0]` | OpenAI fixed an image-encoding bug that degraded image understanding in GPT-6 Sol and Luna on September 25, 2026, under the same model IDs: rerun image evals run before the fix | Intro price ends December 31; budget on the 2027 list price |
+| **Watch-outs** | Thinking is always on (Opus 5.5) or on by default (Sonnet 5.5); parse the text block, not `content[0]` | 6.2 and 6.3 take no sampling parameters and have no `none` effort; set effort explicitly | From January 1 the two cost the same, so evaluate Hydrogen first. Its cache writes bill 1.25x from January 12, 2027 (scheduled, on by default): opt out for single-use pages |
 
-Specialist document parsers (Cohere Parse, MinerU, jina-ocr-v1, Nemotron 3.5 Parse) now return Markdown with tables, bounding boxes and reading order at a fraction of frontier-VLM cost per page. For the extraction pass at volume, compare them first; see [OCR and Layout Analysis](../10-document-processing/01-ocr-and-layout.md).
+Re-run image evals after a vendor fix, not only after a model change: on September 25, 2026 OpenAI fixed an image-encoding bug in GPT-6 Sol and GPT-6 Luna under the same model IDs.
+
+Specialist document parsers (Cohere Parse, MinerU, PaddleOCR-VL-1.8, jina-ocr-v1, Nemotron 3.5 Parse) now return Markdown with tables, bounding boxes and reading order at a fraction of frontier-VLM cost per page. For the extraction pass at volume, compare them first; see [OCR and Layout Analysis](../10-document-processing/01-ocr-and-layout.md).
 
 ### VLM-Augmented Ingestion Pipeline
 
@@ -286,7 +292,7 @@ def extract_tables_from_page(page_image: bytes) -> list[dict]:
 - **Tabula / Camelot**: Rule-based PDF table extraction. Fast but brittle on complex layouts.
 - **Table Transformer (DETR-based)**: Detects table boundaries and cell structure from images.
 - **Unstructured.io**: Combines heuristics with ML models for layout-aware parsing.
-- **Document-parsing VLMs** (Cohere Parse, MinerU 4.0, Docling with pluggable VLM backends): emit tables inline as HTML or Markdown together with bounding boxes and reading order, which keeps table-to-page citations intact. See [OCR and Layout Analysis](../10-document-processing/01-ocr-and-layout.md).
+- **Document-parsing VLMs** (Cohere Parse, MinerU 4.x, Docling with pluggable VLM backends): emit tables inline as HTML or Markdown together with bounding boxes and reading order, which keeps table-to-page citations intact. See [OCR and Layout Analysis](../10-document-processing/01-ocr-and-layout.md).
 
 ### Strategy 3: Table-Aware Chunking
 
@@ -344,9 +350,11 @@ This ensures the chart is retrievable by both text queries ("what was APAC reven
 
 ## Video: Fixed Sampling vs Agentic Processing
 
-Video RAG cost models used to be simple arithmetic: duration x frame rate x tokens per frame. Gemini's default static processing samples at 1 FPS and uses roughly 100 tokens per second of video at default (low) media resolution, so an hour is about 360K tokens, or about $0.27 of input on Gemini 3.8 Flash at its intro price ($0.54 at the 2027 list price). A 1M-context model takes up to about 3 hours at low resolution, or 1 hour at high resolution.
+Video RAG cost models used to be simple arithmetic: duration x frame rate x tokens per frame. Gemini's default static processing samples at 1 FPS and uses roughly 100 tokens per second of video at default (low) media resolution, so an hour is about 360K tokens, or about $0.54 of input at $1.50 per 1M (Gemini 4 Hydrogen, and Gemini 3.8 Flash from January 1, 2027; 3.8 Flash costs half that until December 31, 2026). A 1M-context model takes up to about 3 hours at low resolution, or 1 hour at high resolution.
 
-On September 1, 2026 Google added **agentic video processing** to Gemini 3.7 Flash, 3.6 Flash and 3.5 Flash-Lite, and the docs now list Gemini 3.8 Flash as well: set `"processing": "agentic"` on the video input and the model uses internal video tools to decide which segments to inspect, at what speed, and through which modality (frames, audio or transcript). It is opt-in (static 1 FPS stays the default), works for uploads and YouTube URLs, and bills at standard token prices with no feature fee. Google reports up to 88% fewer tokens, up to 66% lower cost and up to 7% higher accuracy on standard video benchmarks, with the largest gains on long-form video (vendor-reported).
+Google's **agentic video processing** (September 1, 2026) covers Gemini 3.8, 3.7 and 3.6 Flash and 3.5 Flash-Lite: set `"processing": "agentic"` on the video input and the model uses internal video tools to decide which segments to inspect, at what speed, and through which modality (frames, audio or transcript). It is opt-in (static 1 FPS stays the default), works for uploads and YouTube URLs, and bills at standard token prices with no feature fee. Google reports up to 88% fewer tokens, up to 66% lower cost and up to 7% higher accuracy on standard video benchmarks, with the largest gains on long-form video (vendor-reported).
+
+OpenAI shipped the same idea on December 11, 2026 for **GPT-6.3 Astra only**: a `video_read` tool with which the model picks the segment, frame rate, resolution and audio, and can re-read. There is no per-call fee, but frames and audio bill as input at $8 per 1M and repeated reads count again. Limits shape the design: 20 minutes per recording, and 100 MiB uploaded or 50 MiB inline, so long videos must be split. With `execution: "client"` your app returns the requested frames, so the source video can stay on your systems. It is not available for this model on Google Cloud or Amazon Bedrock, which take text and images only.
 
 ```
 STATIC (default):   video ──► every frame at 1 FPS + audio ──► context ──► answer
@@ -359,8 +367,8 @@ AGENTIC (opt-in):   video + question ──► model picks segments, speed, moda
 
 Design implications:
 - **Budget per question type, not per hour.** "What happens at the end?" touches far less video than "list every safety violation". Meter actual tokens per query class before setting quotas, and expect the up-to-88% saving mostly on long videos.
-- **Retrieval moved inside the model for single-video QA.** Agentic processing replaces your own scene detection, keyframe sampling and transcript chunking when the question targets one video. Searching a library still needs an index: transcripts and scene captions in the text index, short clips (up to 120 seconds per input) embedded with Gemini Embedding 2, then the top videos handed to the model.
-- **Evaluate coverage, not just accuracy.** Because the model chooses what to watch, ask for timestamped citations and spot-check them against the source on a sample of queries; a confident answer built from the wrong segment is the video version of a retrieval miss.
+- **Retrieval moved inside the model for single-video QA.** Agentic processing replaces your own scene detection, keyframe sampling and transcript chunking when the question targets one video. Searching a library still needs an index: transcripts and scene captions in the text index, short clips (up to 120 seconds per input) embedded with Gemini Embedding 2, then the top videos handed to Gemini or GPT-6.3 Astra.
+- **Evaluate coverage, not just accuracy.** Because the model chooses what to watch, ask for timestamped citations and spot-check them against the source on a sample of queries; a confident answer built from the wrong segment is the video version of a retrieval miss. Treat "no frames returned" as unknown coverage, not as proof that something is absent.
 
 ---
 
@@ -390,10 +398,10 @@ Design implications:
 
 | Concern | Solution |
 |---------|----------|
-| **Index Size** | ColPali stores ~1024 vectors/page. For 1M pages = ~1B vectors. Use quantization (binary, PQ), MUVERA-style single-vector encodings for candidate generation (Milvus 3.0; Weaviate 1.31+, with the disk-backed HFresh path added in 1.40), or fewer vectors per page (see [Late Interaction & ColBERT](11-late-interaction-colbert.md#compressing-the-vectors-themselves)). |
+| **Index Size** | ColPali stores ~1024 vectors/page. For 1M pages = ~1B vectors. Use quantization (binary, PQ), MUVERA-style single-vector encodings for candidate generation (Milvus 3.0; Weaviate 1.31+), or fewer vectors per page (see [Late Interaction & ColBERT](11-late-interaction-colbert.md#compressing-the-vectors-themselves)). |
 | **Ingestion Latency** | Frontier VLM extraction is slow (~2-5s/page). Specialist parsers are faster: jina-ocr-v1 runs 2.57 pages/s on one A100 at concurrency 32; Cohere reports 4.5 pages/s per GPU for Parse (both vendor-reported). Use async workers. |
 | **Query Latency** | Multi-index fan-out adds latency. Use parallel retrieval + aggressive top-k pruning. |
-| **Cost** | Ingestion is one-time; amortize over query volume. At October 2026 list prices, assuming ~1.7K input and ~800 output tokens per page: ~$0.004/page on Gemini 3.8 Flash (intro price), ~$0.011/page on Claude Sonnet 5.5 or GPT-6 Sol, before reasoning tokens; Batch APIs halve both. Cohere Parse lists $1.50 per 1,000 pages. |
+| **Cost** | Ingestion is one-time; amortize over query volume. At December 2026 list prices, assuming ~1.7K input and ~800 output tokens per page: ~$0.0006/page on GPT-6 Luna, ~$0.0086/page on Gemini 4 Hydrogen (Gemini 3.8 Flash is half that until December 31, then the same), ~$0.011/page on Claude Sonnet 5.5 or GPT-6.2 Sol, before reasoning tokens; Batch APIs halve them. Cohere Parse lists $1.50 per 1,000 pages. |
 | **Storage** | Store page images in object storage (S3). Store embeddings in vector DB. Store text in search index. |
 
 ---
@@ -555,13 +563,13 @@ The core challenge is that 60%+ of the information in earnings reports lives in 
 
 2. **Storage**: Three indices: (a) text chunks with dense embeddings (financial text), (b) table markdown with dense embeddings plus metadata filters for table type, (c) ColPali multi-vector index for page-level visual retrieval.
 
-3. **Retrieval**: Query analyzer classifies the query type. "What was Q3 revenue?" triggers text + table search. "Show me the revenue trend" triggers visual (ColPali) search. Results are fused via RRF and reranked by a multimodal reranker (Qwen3-VL-Reranker-2B/8B is the open-weight option: Apache 2.0, 32K context) so page images and table text compete on one scale.
+3. **Retrieval**: Query analyzer classifies the query type. "What was Q3 revenue?" triggers text + table search. "Show me the revenue trend" triggers visual (ColPali) search. Results are fused via RRF and reranked by a multimodal reranker (open-weight options: Qwen3-VL-Reranker-2B/8B, Apache 2.0 with 32K context, or Nemotron 3.5 Rerank) so page images and table text compete on one scale.
 
 4. **Generation**: A VLM (Claude or Gemini) receives the fused context (text chunks, table markdown, and relevant page images). It generates a grounded answer with citations to specific pages and tables.
 
 **Key trade-offs**: ColPali gives excellent recall on visual content but stores ~1024 vectors per page, so for 100k documents (500k pages), that is ~500M vectors. I would use binary quantization to reduce storage by 32x, accepting a small recall hit, or MUVERA-style candidate generation if the vector DB supports it. Before committing to multi-vector at all, I would A/B a single-vector multimodal embedder (Cohere Embed 5 or Gemini Embedding 2) plus the reranker on my eval set: 500k vectors instead of 500M. For the text path, BM25 + dense hybrid search handles financial terminology well.
 
-**Ingestion cost** (October 2026 list prices, ~1.7K tokens in and ~800 out per page): about $2,000 for 500k pages on Gemini 3.8 Flash at its intro price, about $5,700 on Claude Sonnet 5.5 or GPT-6 Sol before reasoning tokens, or $750 through Cohere Parse at $1.50 per 1,000 pages. Batch APIs halve the VLM numbers. I would route pages: a specialist parser for text-and-table pages, a frontier VLM only for chart-heavy pages where descriptions matter.
+**Ingestion cost** (December 2026 list prices, ~1.7K tokens in and ~800 out per page): about $4,300 for 500k pages on Gemini 4 Hydrogen, about $5,700 on Claude Sonnet 5.5 or GPT-6.2 Sol before reasoning tokens, or $750 through Cohere Parse at $1.50 per 1,000 pages. Batch APIs halve the VLM numbers. I would route pages: a specialist parser for text-and-table pages, a frontier VLM only for chart-heavy pages where descriptions matter.
 
 ### Q: How would you handle a query that requires information from BOTH a chart and a table on different pages?
 
@@ -583,8 +591,8 @@ The key insight is that cross-modal questions are inherently multi-hop. The syst
 
 Separate library search from single-video understanding, because only the second one can use the model's own video tools.
 
-1. **Index once.** Processing every video per question is out: at roughly 100 tokens per second, the library is about 3.6B tokens per full pass. Instead, transcribe once (about $2,700 for 600,000 minutes at `gpt-transcribe`'s $0.0045 per minute), put transcripts and scene captions into a hybrid BM25 + dense index, and embed short clips (up to 120 seconds per input) with Gemini Embedding 2 for visual queries.
-2. **Retrieve, then watch.** Retrieval returns the top videos with timestamps. Only those go to Gemini 3.8 Flash. A full hour at static 1 FPS is about 360K tokens (~$0.27 of input at the intro price); with `"processing": "agentic"` the model decides which segments to inspect, and Google reports up to 88% fewer tokens on long-form video (vendor-reported).
+1. **Index once.** Processing every video per question is out: at roughly 100 tokens per second, the library is about 3.6B tokens per full pass. Instead, transcribe once (for 600,000 minutes, about $1,900 at `gemini-transcribe-1`'s roughly $0.0032 per minute or $2,700 at `gpt-transcribe`'s $0.0045), put transcripts and scene captions into a hybrid BM25 + dense index, and embed short clips (up to 120 seconds per input) with Gemini Embedding 2 for visual queries.
+2. **Retrieve, then watch.** Retrieval returns the top videos with timestamps. Only those go to a video model such as Gemini 3.8 Flash. A full hour at static 1 FPS is about 360K tokens (~$0.54 of input at the $1.50 list price that applies from January 1, 2027); with `"processing": "agentic"` the model decides which segments to inspect, and Google reports up to 88% fewer tokens on long-form video (vendor-reported).
 3. **Cost by query class.** Agentic token use depends on the question, so I would meter it per query type during a pilot and set quotas from the measured distribution, not from duration.
 4. **Evaluate grounding.** Require timestamped citations and spot-check them, because the failure mode is a fluent answer from the wrong segment.
 
@@ -599,6 +607,8 @@ Separate library search from single-video understanding, because only the second
 - Vespa Blog. "PDF Retrieval with Vision Language Models" (2024)
 - Google. "Gemini Embedding 2" (March 2026) and "Introducing agentic video in Gemini" (September 2026)
 - Google. Gemini API video understanding documentation (accessed October 2026)
+- [OpenAI. Video understanding guide (`video_read`, December 2026)](https://developers.openai.com/api/docs/guides/tools-video-understanding)
+- [NVIDIA. Nemotron 3.5 Embed and Rerank technical report (arXiv 2612.02850, December 2026)](https://arxiv.org/abs/2612.02850)
 - Cohere. "Embed 5" (September 2026)
 
 ---

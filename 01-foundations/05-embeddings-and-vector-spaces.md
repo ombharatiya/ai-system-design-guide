@@ -102,7 +102,7 @@ Alternative that processes query and document together:
 - Cannot pre-compute: O(n) inference for n documents
 - Used for reranking, not retrieval
 
-Current rerankers take 32K-token inputs, so a candidate can be a long section or a short document instead of a 512-token passage: Cohere Rerank 5 (Pro $0.05, Fast $0.02 per 1M tokens), Voyage rerank-3 and rerank-3-lite (same $0.05 and $0.02), and open-weight options such as Qwen3-Reranker-8B and Qwen3-VL-Reranker (Apache 2.0, multimodal). See [Reranking Strategies](../06-retrieval-systems/06-reranking-strategies.md).
+Current rerankers take 32K-token inputs, so a candidate can be a long section or a short document instead of a 512-token passage: Cohere Rerank 5 (Pro $0.05, Fast $0.02 per 1M tokens), Voyage rerank-3 and rerank-3-lite (same $0.05 and $0.02), and open-weight options such as Qwen3-Reranker-8B, Qwen3-VL-Reranker (Apache 2.0, multimodal) and NVIDIA's multimodal Nemotron 3.5 Rerank (8B and 1B, OpenMDW-1.1). See [Reranking Strategies](../06-retrieval-systems/06-reranking-strategies.md).
 
 ---
 
@@ -217,14 +217,16 @@ def euclidean_distance(a, b):
 |-------|------------|-----------|------------|------------------|-------|
 | OpenAI text-embedding-3-large | 3072 (Matryoshka) | 8,192 | Text | $0.13 | OpenAI has shipped no newer embedding model |
 | OpenAI text-embedding-3-small | 1536 (Matryoshka) | 8,192 | Text | $0.02 | Cheap baseline |
-| Google gemini-embedding-2 | 128-3,072 (768 / 1,536 / 3,072 recommended) | 8,192 text tokens; up to 6 images, 120 s video, audio, 6-page PDFs | Multimodal, interleaved | $0.20 text (Google pricing page) | Stable since April 2026; replaces text-embedding-004 (shut down) and text-only gemini-embedding-001 (shuts down May 14, 2028) |
+| Google gemini-embedding-2 | 128-3,072 (768 / 1,536 / 3,072 recommended) | 8,192 text tokens; up to 6 images, 120 s video, audio, 6-page PDFs | Multimodal, interleaved | $0.20 text (Google pricing page) | Stable since April 2026; replaces text-embedding-004 (shut down on the Gemini API) and text-only gemini-embedding-001 (shuts down May 14, 2028) |
 | Cohere embed-v5.0-pro / -fast | 256-2,048 (Matryoshka) | 128K | Text, image, fused text+image | $0.12 / $0.08 text; $0.40 image | September 30, 2026; Pro and Fast share one embedding space |
 | Voyage voyage-4-large / voyage-4 / voyage-4-lite | 1024 default (256-2,048) | 32K | Text | $0.12 / $0.06 / $0.02 | January 2026; the family shares one embedding space |
 | Voyage voyage-code-4 | 1024 default (256-2,048) | 32K | Code | $0.12 | August 13, 2026; trained on natural-language queries mined from pull requests, for agent-style code search |
 | Voyage voyage-context-4 | - | 32K window; longer documents handled | Text, contextualized chunks | $0.12 | One vector per chunk that encodes full-document context |
 
+**Google Cloud deadline:** `text-embedding-005`, `text-embedding-004`, `text-multilingual-embedding-002` and `multimodalembedding@001` retire there on April 1, 2027 (scheduled), and Google's lifecycle page names no replacement. An embedding retirement is a full re-index, not a model-string change, so start the parallel index now.
+
 **Reading benchmark claims:**
-- **Prefer RTEB** (from the MTEB team, October 2025) over MTEB-only rankings. RTEB mixes open datasets with private held-out sets that the maintainers evaluate, so models cannot be tuned toward all of it. NVIDIA reports Nemotron 3 Embed 8B at #1 on RTEB Multilingual with 78.5 (as of July 15, 2026).
+- **Prefer RTEB** (from the MTEB team, October 2025) over MTEB-only rankings. RTEB mixes open datasets with private held-out sets that the maintainers evaluate, so models cannot be tuned toward all of it. NVIDIA reported Nemotron 3 Embed 8B at #1 on RTEB Multilingual with 78.5 (as of July 15, 2026), and claims state of the art on RTEB and single-vector ViDoRe V3 for the 3.5 generation (as of November 30, 2026).
 - **MTEB leadership is contested.** Qwen3-Embedding-8B (70.58 Multilingual mean) has since been passed in claimed rankings by llama-embed-nemotron-8b and KaLM-Embedding-Gemma3-12B-2511 (72.32). Check the live leaderboard.
 - **Vendor numbers are marketing until reproduced.** For visually rich documents, Cohere reports ViDoRe V3 scores of 85.8 (embed-v5.0-pro), 84.5 (fast), 83.7 (voyage-4-large), 83.2 (gemini-embedding-2) and 75.5 (text-embedding-3-large). On its own agentic code-retrieval suite, Voyage reports voyage-code-4 27.54% ahead of voyage-code-3, with independent verification pending. Both are vendor-reported.
 
@@ -232,7 +234,8 @@ def euclidean_distance(a, b):
 
 | Model | Dimensions | Max Tokens | License | Notes |
 |-------|------------|------------|---------|-------|
-| Nemotron 3 Embed 8B | 4096 (sliceable) | 32,768 | OpenMDW-1.1 | July 16, 2026; RTEB Multilingual #1 at 78.5 (NVIDIA-reported); `query:` / `passage:` prefixes |
+| Nemotron 3.5 Embed 8B / 1B | - | - | OpenMDW-1.1 | October 20, 2026; embeds page images, text, or both. ViDoRe V3 NDCG@10 on images 60.39 / 58.02, against 58.29 for Qwen3-VL-Embedding-8B (NVIDIA's own runs). Text vectors match the same-size Nemotron 3 Embed (the 1B card confirms it), so a text index can be kept when you add images |
+| Nemotron 3 Embed 8B | 4096 (sliceable) | 32,768 | OpenMDW-1.1 | July 16, 2026; 78.5 RTEB Multilingual (NVIDIA-reported, #1 at the time); `query:` / `passage:` prefixes |
 | Nemotron 3 Embed 1B | 2048 | - | OpenMDW-1.1 | 72.4 RTEB Multilingual (NVIDIA-reported); NVFP4 variant for cheap serving |
 | Qwen3-Embedding-8B | Up to 4096 (Matryoshka) | 32K | Apache 2.0 | 70.58 MTEB Multilingual mean |
 | BGE-large-en-v1.5 | 1024 | 512 | MIT | Older strong English baseline |
@@ -488,7 +491,7 @@ Query -> Both indexes -> Merge or switch
 - Alert on quality degradation
 
 **5. Use shared embedding spaces where they exist:**
-The Voyage 4 family (large, base, lite) shares one space, and Cohere Embed 5 Pro and Fast share one, so you can index with the large model and query with the small one, or swap the query model later, without re-indexing. Qdrant's Constella research preview (September 29, 2026) pushes this further: a fixed Stella document index with swappable tiny query encoders, where Qdrant reports Constella Nano (34.5M parameters) keeping about 91% of Stella's BEIR nDCG@10 at 12x faster CPU query encoding. A shared space only helps within the family; moving to another vendor is still a full rebuild.
+The Voyage 4 family (large, base, lite) shares one space, and Cohere Embed 5 Pro and Fast share one, so you can index with the large model and query with the small one, or swap the query model later, without re-indexing. Qdrant's Constella research preview (September 29, 2026) pushes this further: a fixed Stella document index with swappable tiny query encoders, where Qdrant reports Constella Nano (34.5M parameters) keeping about 91% of Stella's BEIR nDCG@10 at 12x faster CPU query encoding. NVIDIA carried the space across a generation: Nemotron 3.5 Embed adds images while preserving Nemotron 3 Embed's text vectors. A shared space only helps within the family; moving to another vendor is still a full rebuild.
 
 **6. Know who owns the embedder:**
 In-database embedding (MongoDB Atlas Automated Embedding, GA August 13, 2026; turbopuffer native embedding, GA September 29, 2026; Elasticsearch `semantic_text`) removes the sync pipeline but couples your index to a vendor-chosen model version. Pin the model, and find out how the vendor handles model upgrades and who pays for re-embedding.

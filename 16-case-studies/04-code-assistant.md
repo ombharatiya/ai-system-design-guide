@@ -222,7 +222,7 @@ Reasoning models are the wrong tool for keystroke-level completions: thinking to
 class InlineCompletion:
     """
     Sub-200ms FIM completions from a small self-hosted model inside the
-    customer VPC. Served by vLLM (pin >= 0.32.0) with speculative decoding
+    customer VPC. Served by vLLM (pin >= 0.35.0) with speculative decoding
     set at server start, e.g.
     vllm serve <checkpoint> --speculative-config '{"method": "eagle3", ...}'
     """
@@ -241,19 +241,20 @@ class InlineCompletion:
         return resp.choices[0].text
 ```
 
-**Base model and license.** Candidates are small permissively licensed models such as IBM Granite 4.2 (3B and 8B dense, Apache 2.0), or Qwen3.8-27B (Apache 2.0) if the latency budget allows. Read the license before the benchmark: Qwen3.8-Flash-Next ships under Qwen Community License 1.0, which requires a separate license for any coding-assistant business regardless of revenue, and that is exactly this product. On the serving side, speculative decoding has moved past Medusa (vLLM removed Medusa and the MLP speculator outright in v0.33.0, November 2026, so an old `medusa` config fails on upgrade): vLLM supports EAGLE-3, MTP, draft-model and DFlash methods, and Inco AI reports 2.7x to 3.4x speedups for DFlash 2 on Qwen3.8-27B (vendor-reported).
+**Base model and license.** Candidates are small permissively licensed models such as IBM Granite 4.2 (3B and 8B dense, Apache 2.0), or Qwen4-35B-A3B (December 2026, Apache 2.0, about 3B active parameters plus a 20B n-gram table that needs 20.5 GB of host RAM in FP8; its vLLM recipe calls for a 0.36 nightly or a dedicated image). Neither card promises fill-in-the-middle quality, so budget for FIM tuning. Hosted FIM is getting scarcer: Mistral retires Codestral 25.08 on December 31, 2026 on one month's notice and names no replacement, although Google Cloud still lists `codestral-2`. Read the license before the benchmark: Qwen3.8-Flash-Next ships under Qwen Community License 1.0, which requires a separate license for any coding-assistant business regardless of revenue, and that is exactly this product. On the serving side, speculative decoding has moved past Medusa (vLLM removed Medusa and the MLP speculator outright in v0.33.0, November 2026, so an old `medusa` config fails on upgrade): vLLM supports EAGLE-3, MTP, draft-model and DFlash methods, and Inco AI reports 2.7x to 3.4x speedups for DFlash 2 on Qwen3.8-27B (vendor-reported). The 0.35.0 pin is the current security floor, and even that release still installs `orjson`, which has critical vulnerabilities and no fixed upstream version; see [Patching the AI Stack](../12-security-and-access/03-patching-and-secure-defaults.md) before you ship an image to a customer VPC.
 
 ### Generation Service (Agentic Refactors)
 
 ```python
 class AgenticGeneration:
     """
-    Claude Sonnet 5.5 for multi-file refactors, run as a tool-using agent.
+    GPT-6.2 Sol for multi-file refactors, run as a tool-using agent
+    (Responses API: the GPT-6.2 models do not call tools on Chat Completions).
     """
     async def refactor_module(self, folder_path: str):
         agent = CodingAgent(
-            model="claude-sonnet-5-5",
-            effort="medium",  # start here and sweep; thinking: disabled returns 400
+            model="gpt-6.2-sol",
+            effort="medium",  # start here and sweep; there is no "none" setting
             tools=["ls", "read_file", "write_file", "test_runner"],
         )
         
@@ -262,15 +263,15 @@ class AgenticGeneration:
 ```
 
 > [!TIP]
-> **Production choice (November 2026).** Claude Sonnet 5.5 ($2 / $10) is the default for in-IDE agentic work. On the tbench.ai Terminal-Bench 4.0 leaderboard (entries added October 6, 2026), Opus 5.5 leads at 64.85% and Sonnet 5.5 follows at 61.82%, both at max effort, ahead of GPT-6 Astra and GPT-6.1 Sol tied at 58.18%. Anthropic's own runs report 70.6% for Sonnet 5.5 and 66.4% for Opus 5.5 at xhigh (vendor-reported), the reverse order, so bake both off on your repository. The 2025 "toggle thinking" pattern does not carry over: `thinking: {type: "disabled"}` returns 400 on Sonnet 5.5, so effort is the dial, with `between_tools` as the lowest thinking setting. Price capability per task, not per token: on DeepSWE v1.1, GPT-6 Astra (xhigh), Gemini 3.8 Flash (high) and Claude Opus 5 (max) tie at 74% pass@1, at $4.43, $2.36 and $11.84 per task.
+> **Production choice (December 2026).** GPT-6.2 Sol ($2 / $10) is the default for in-IDE agentic refactors because it finishes tasks cheaply. On the tbench.ai Terminal-Bench 4.1 leaderboard (read December 16, 2026, all at max effort, 330 trials), it scores 61.52% for a $349 run, against 63.94% and $7,334 for Claude Sonnet 5.5, 65.76% and $4,719 for Claude Opus 5.5, and 68.18% and $1,653 for GPT-6.3 Astra. The 95% half-widths are 2 to 3 points, so the score gaps at the top are small and the cost gaps are not. Escalate hard tasks to GPT-6.3 Astra with effort set explicitly. If you build on the Claude stack, start at Opus 5.5: at max effort Sonnet 5.5 costs more per run for a slightly lower score, so use it only at a lower effort that passes your own evals.
 
 ### Model Provider Strategy
 
-Enterprise buyers now ask who owns the model behind the assistant, and model suppliers ask who owns the assistant. Cursor announced it had become part of SpaceX on August 14, 2026 (a deal reported at about $60 billion in stock), and Grok model launches now appear on Cursor's blog. Two weeks later, on August 28, OpenAI told SpaceX it would wind down its contract supplying OpenAI models to Cursor, with a proposed shutoff of November 12, 2026, and that it would not provide future models to Cursor before then, which rules out GPT-6 Astra (shipped September 3; OpenAI named Astra in the notice). A change of ownership is set to take a frontier model family out of a leading coding product on about 11 weeks' notice. That makes **model neutrality a product requirement** in both directions:
+Enterprise buyers now ask who owns the model behind the assistant, and model suppliers ask who owns the assistant. Cursor (renamed Grok Build on November 30, 2026) became part of SpaceX on August 14, 2026. Two weeks later OpenAI said it would stop supplying models to it, with a proposed shutoff of November 12. The cutoff did not happen: OpenAI extended access on the deadline day, and an agreement on December 2 keeps OpenAI models in the product and will expand access to the Astra models. For three months, though, a leading coding product could not tell customers whether a frontier model family would still be there next quarter. That makes **model neutrality a product requirement** in both directions:
 
 - Route every model call through a gateway with per-tenant model allowlists, so an enterprise can exclude a provider without a code change, and losing a provider is a routing change rather than a rewrite. Keep the eval suite runnable against at least two model families so a forced swap starts from measured quality. The same gateway serves the code-stays-in-VPC tenants: it sends their generation and refactor traffic to models in the tenant's own Bedrock, Google Cloud or Foundry account, or to a self-hosted open-weight model, never to a vendor's public endpoint.
-- Track each provider's data-use and retention terms per tenant. Discounted endpoints that let the vendor use your traffic (Meta's Muse Spark 1.3 contributor tier at $0.10 / $0.20, for example) must be opt-in.
-- Expect assurance questions beyond SOC 2. AIUC-1 is one emerging answer: an agent-specific security, safety and reliability certification, audited with adversarial testing and kept only through at least quarterly testing plus an annual audit (Cursor announced its certification on August 13, 2026).
+- Track each provider's data-use and retention terms per tenant. Discounts that let the vendor use your traffic must be opt-in, and must not become load-bearing: Meta removed its Muse Spark `-contributor` IDs from pay-as-you-go on December 16, 2026, which moves that traffic from $0.10 / $0.20 to $1.25 / $4.25 per 1M tokens. Google runs an invite-only Contributor Tier at 50% off Gemini 4 Carbon and Neon.
+- Expect assurance questions beyond SOC 2. AIUC-1 is one emerging answer: an agent-specific security, safety and reliability certification, audited with adversarial testing and kept only through at least quarterly testing plus an annual audit (Cursor, as it was then named, announced its certification on August 13, 2026).
 
 ---
 
@@ -480,16 +481,17 @@ class CompletionCache:
 | Security (0 high severity) | 100% | 99.8% |
 | Acceptance rate | > 30% | 34% |
 
-### Cost Analysis (November 2026)
+<a id="cost-analysis-november-2026"></a>
+### Cost Analysis (December 2026)
 
 | Request type | Assumption | Cost per 1M requests | Notes |
 |--------------|------------|----------------------|-------|
-| **Inline completion, self-hosted 8B model** | ~2K in / 30 out; ~15 completions/s per H100 within the 200ms SLO | ~$55 | H100 at $2.93 per GPU-hour (Silicon Data index, November 1, 2026). Measure your own throughput; prefix caching across keystrokes raises it |
+| **Inline completion, self-hosted 8B model** | ~2K in / 30 out; ~15 completions/s per H100 within the 200ms SLO | ~$60 | H100 at $3.20 per GPU-hour (Silicon Data index, December 15, 2026). Measure your own throughput; prefix caching across keystrokes raises it |
 | **Inline completion via API (GPT-6 Luna)** | Same tokens at $0.10 / $0.50 per 1M | ~$215 | Overflow path when the self-hosted pool saturates; not available to code-stays-in-VPC tenants |
 | **Multi-line generation (Claude Sonnet 5.5)** | 8K in / 500 out, up-front thinking off (`between_tools`) to hold the 3s budget | ~$21,000 | $0.021 per request; letting it think ~1K tokens adds about $0.01 and seconds of latency |
-| **Agentic refactor (Claude Sonnet 5.5)** | ~750K in at 90% cache hits, ~6K out | ~$330,000 | $0.33 per task; derivation in the [Autonomous Coding Agent cost breakdown](07-autonomous-coding-agent.md#cost-breakdown) |
+| **Agentic refactor (GPT-6.2 Sol)** | ~750K in at 90% cache hits, ~6K out | ~$330,000 | $0.33 per task; derivation in the [Autonomous Coding Agent cost breakdown](07-autonomous-coding-agent.md#cost-breakdown) |
 
-*Blended (98% completions, 2% agentic refactors): about $6,650 per 1M requests, and over 99% of it is the agentic tasks. The completion fleet is a rounding error; the agent's prompt-cache hit rate is the budget. At a 50% hit rate the same refactor costs about $1.05, more than three times as much.*
+*Blended (98% completions, 2% agentic refactors): about $6,660 per 1M requests, and over 99% of it is the agentic tasks. The completion fleet is a rounding error; the agent's prompt-cache hit rate is the budget. At a 50% hit rate the same refactor costs about $1.05, more than three times as much.*
 
 ---
 
@@ -533,9 +535,9 @@ class CompletionCache:
 ## References
 
 - GitHub Copilot Architecture: https://github.blog/
-- Codestral: https://mistral.ai/news/codestral/
+- Codestral (25.08 retires December 31, 2026): https://mistral.ai/news/codestral/
 - CodeLlama: https://ai.meta.com/blog/code-llama-large-language-model-coding/
-- OpenAI, "Our decision on Cursor following its acquisition by SpaceX" (August 28, 2026): https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex
+- OpenAI, "Our decision on Cursor following its acquisition by SpaceX" (August 28, 2026; updated November 12 and December 2): https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex
 - Cursor, "Cursor is now a part of SpaceX" (August 14, 2026): https://cursor.com/blog/joining-spacex
 
 ---

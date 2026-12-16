@@ -5,7 +5,7 @@ This chapter covers how to evaluate and compare model capabilities for your spec
 ## Table of Contents
 
 - [Why Benchmarks Are Not Enough](#why-benchmarks-are-not-enough)
-- [Reading a Vendor Benchmark Table](#reading-a-vendor-benchmark-table-november-2026)
+- [Reading a Vendor Benchmark Table](#reading-a-vendor-benchmark-table-december-2026)
 - [Evaluation Dimensions](#evaluation-dimensions)
 - [Reasoning Calibration & Efficiency](#reasoning-calibration)
 - [Internal Elo-based Evaluation](#internal-elo-based-evaluation)
@@ -22,15 +22,15 @@ This chapter covers how to evaluate and compare model capabilities for your spec
 
 ### The Benchmark Problem
 
-Public benchmarks, from the saturated (MMLU, HumanEval, GPQA Diamond) to the current agentic suites (SWE-Bench Pro, Terminal-Bench 4.0, OSWorld 2.0), have limitations:
+Public benchmarks, from the saturated (MMLU, HumanEval, GPQA Diamond) to the current agentic suites (SWE-Bench Pro, Terminal-Bench 4.1, OSWorld 2.1), have limitations:
 
 | Issue | Impact |
 |-------|--------|
 | Training data contamination | Models may have seen test questions. SWE-Bench Pro v2's public split is at 99.4% (Claude Opus 5) while its private 272-task set is at 81.6%; Scale attributes most of the gap to training exposure |
 | Unearned passes | Agents find answers instead of solving tasks. An audit of SWE-Bench Pro v1.0 found 24% (Opus 4.7) to 73% (Fable 5) of passes unearned, mostly via reference solutions in git history (arXiv 2609.34262) |
-| Harness dependence | Same model, same test set: GPT-6 Astra scored 62.7% on ARC-AGI-3 with ARC Prize's provider-neutral harness and 99.9% with OpenAI's adapter that preserves reasoning state between requests |
-| Metric choice | OSWorld 2.0's primary metric is binary task completion, but launch posts quote partial credit. On the official leaderboard's v2.1 full set, Opus 5 (max) scores 44.33% binary and 77.67% partial on the same run |
-| Safety fallback | Claude Opus 5.5 was benchmarked with safeguards on; when they intervened, Opus 4.8 or Opus 5 completed the task. Artificial Analysis labels these entries "with fallback" |
+| Harness dependence | Same model, same test set: GPT-6.2 Astra scores 70.3% on ARC-AGI-3 with ARC Prize's provider-neutral Standard harness and 100.0% with the provider adapter that preserves reasoning state between requests (arcprize.org board, December 16, 2026). Among mature coding harnesses the effect is small: success varied 1.8 points (standard deviation) across Claude Code, Codex and Pi, while cost varied about 1.5x (arXiv 2612.05657) |
+| Metric choice | OSWorld 2.x's primary metric is binary task completion, but launch posts quote partial credit. On the official leaderboard's v2.1 full set (updated December 1), Claude Opus 5 at max effort is the best single model at 44.33% binary and 77.67% partial on the same run |
+| Safety fallback | Claude Fable 5.2 and Opus 5.5 are benchmarked with safeguards on; when a safeguard blocks a request, an older Opus model answers it. Artificial Analysis labels these entries "Default Fallback" |
 | Task mismatch | Benchmarks may not reflect your use case |
 | Weak construct validity | Benchmarks assigned the same concept correlate about as strongly with each other as with unrelated ones (56 benchmarks across 53 models, arXiv 2609.08812) |
 | Aggregate scores hide variance | Model A may beat B overall but lose on your domain |
@@ -40,7 +40,7 @@ Public benchmarks, from the saturated (MMLU, HumanEval, GPQA Diamond) to the cur
 ### What Benchmarks Tell You
 
 ```
-Benchmark results tell you: "Model X scored 58% on Terminal-Bench 4.0"
+Benchmark results tell you: "Model X scored 66% on Terminal-Bench 4.1"
 
 What you need to know: "Will Model X, at the effort level I can afford,
 in my harness, finish my team's real tasks without supervision?"
@@ -48,21 +48,24 @@ in my harness, finish my team's real tasks without supervision?"
 
 **Rule of thumb:** Use benchmarks for initial filtering, then conduct your own evaluation.
 
-### Reading a Vendor Benchmark Table (November 2026)
+<a id="reading-a-vendor-benchmark-table-november-2026"></a>
+### Reading a Vendor Benchmark Table (December 2026)
 
-Every score needs six labels before it means anything: **benchmark version, harness, effort level, who ran it (leaderboard or vendor), fallback state, and metric**. Add **cost per task** whenever two scores are close. September and October 2026 launches show why:
+Every score needs six labels before it means anything: **benchmark version, harness, effort level, who ran it (leaderboard or vendor), fallback state, and metric**. Add **cost per task** whenever two scores are close. AA below is the Artificial Analysis Intelligence Index; all readings are from December 16, 2026 unless dated otherwise:
 
 | Claim you will see | What was actually measured |
 |--------------------|----------------------------|
-| "Opus 5.5 scores 66.4% on Terminal-Bench 4.0" | Anthropic's own run at xhigh effort (vendor-reported, SE ±2.6). On the tbench.ai leaderboard (entries added October 6), Opus 5.5 is first at 64.85% (max) and Sonnet 5.5 second at 61.82% (max), ahead of GPT-6 Astra and GPT-6.1 Sol (tied at 58.18%). Anthropic's own runs reverse the Claude order (Sonnet 5.5 70.6%, Opus 5.5 66.4%) |
-| "Astra 57.9%" vs "Astra 58.2%" on Terminal-Bench 4.0 | OpenAI's figure is high effort; 58.18% is the leaderboard's max-effort run |
-| "Fable 5.1 55.8%" vs "Fable 5.1 57.9%" | Anthropic's own run vs the leaderboard max-effort entry (57.88%), which xAI quoted in its Grok 4.7 table |
-| "GPT-6 Astra 99.9% on ARC-AGI-3" | ARC Prize's Provider Adapter harness, high effort, $18,817. Its Standard harness at max effort scored 62.7% for $26,098 |
-| "Opus 5.5 81.8% on OSWorld 2.1" | Partial-credit metric, vendor run. On the official leaderboard's v2.1 full set (September 17), Opus 5 at max effort scores 44.33% binary and 77.67% partial; that update predates Opus 5.5 |
-| HLE with tools: Astra ahead, or Opus 5.5 ahead? | Both. HLE-Diamond (1,000 cleaned questions): Astra 82.9%, Opus 5.5 73.9%. Anthropic's full-HLE table: Opus 5.5 67.7%, Astra 57.2%. Dataset and runner flip the order |
-| "Three models tie at 74% on DeepSWE v1.1" | Same pass rate at $2.36 per task (Gemini 3.8 Flash, high), $4.43 (GPT-6 Astra, xhigh) and $11.84 (Claude Opus 5, max) |
-| "Opus 5.5 scores 58 on the AA Intelligence Index" vs "59" | 58 is Index v5.0 (announced October 27), max effort, with safeguard fallback; 59 is v5.0.1 (November 3), which regraded every model on CritPt v2 and put Gemini 4 Carbon, which developers cannot call, at 60. v4.x scores are on a different scale and cannot be compared, even when a number happens to match |
-| "Sonnet 5.5 scores 54" vs "Sonnet 5.5 scores 41" | Both AA v5.0: 54 at max effort, 41 at high. One effort setting moved it 13 points; GPT-6.1 Terra moves from 51 at max to 38 at its default `medium` |
+| "Opus 5.5 scores 66.4% on Terminal-Bench" vs "65.76%" | 66.4% is Anthropic's own run on version 4.0 at xhigh effort. 65.76% is the tbench.ai leaderboard on version 4.1 (Claude Code, max effort, 95% interval about ±3 points), which shipped updated verifiers on November 9. Different version, effort and runner, so the gap tells you nothing |
+| "GPT-6.3 Astra 67.3%" vs "68.18%" on Terminal-Bench 4.1 | OpenAI's launch table vs the tbench.ai leaderboard (Codex, max effort). Same model and version, two separate runs: cite the board |
+| "Fable 5.2 ties Opus 5.5 on Terminal-Bench 4.1" | True at 65.76% each (Claude Code, max). The runs cost $16,493 and $4,719 |
+| "Copilot Fusion leads Terminal-Bench 4.1 at 71.21%" | A GitHub product that routes between models, not a model you can call by ID |
+| "Amazon Ergo scores 46.2%", "49%" or "33.94%" on Terminal-Bench | Amazon's own run on 4.0, Artificial Analysis on 4.1, and the tbench.ai board on 4.1. The last two both name mini-swe-agent as the harness and still differ by 15 points, so runner configuration matters as much as the harness name |
+| "GPT-6.2 Astra 100% on ARC-AGI-3" | The provider-adapter row. The Standard row is 70.3%, and there Claude Fable 5.2 leads at 81.2% (97.7% with its adapter) |
+| "Opus 5.5 81.8%" vs "87.2%" on OSWorld 2.1 | Both are Anthropic's partial-credit numbers: the Opus 5.5 launch figure, and the offline task set in the November Fable 5.2 table. On the official v2.1 full set, NVIDIA's NOCA agent running Opus 5.5 scores 44.44% binary and 83.0% partial |
+| HLE: GPT-6 Astra ahead, or Opus 5.5 ahead? | Both. Scale's HLE-Diamond leaderboard (high effort): Astra 60.6%, Opus 5.5 53.2%. Anthropic's HLE-with-tools table: Opus 5.5 67.7%, Astra 57.2%. Dataset, tools and runner flip the order |
+| "Three models tie at 74% on DeepSWE v1.1" | Same pass rate at $2.36 per task (Gemini 3.8 Flash, high), $4.43 (GPT-6 Astra, xhigh) and $11.84 (Claude Opus 5, max), on a board last updated September 22 |
+| "Kimi K3.1 Pro scores 46 on AA" vs "47" | 46 is v5.0.1 and 47 is v5.0.2, the current version, which swaps Terminal-Bench 4.0 for 4.1 and regrades FrontierCode attempts. The index changed, not the model. Never mix v4.x, v5.0, v5.0.1 and v5.0.2 in one table |
+| "GPT-6.3 Astra scores 64" vs "43" | Both AA v5.0.2: 64 at max effort, 43 at low. At `medium` it scores 57 for $1.01 per task in 2.2 minutes, the same score and cost as GPT-6.2 Sol at max, which takes 10.0 minutes |
 | "Haiku 5.5 scores 72.4% on OSWorld 2.1" | Anthropic's offline subset with partial credit, vendor-reported. Not the leaderboard's binary metric, and not comparable with full-set scores |
 
 The rule that follows: **only same-harness, same-effort, same-runner numbers are comparable.** A vendor number is a claim about the vendor's best configuration, not a prediction for yours. The [benchmarks chapter](../14-evaluation-and-observability/03-benchmarks-and-leaderboards.md#harness-and-scaffold-variance) covers harness variance in more depth.
@@ -75,9 +78,9 @@ The rule that follows: **only same-harness, same-effort, same-runner numbers are
 
 | Task Type | Evaluation Approach | Key Metric |
 |-----------|---------------------|------------|
-| **Autonomous Coding** | SWE-Bench Pro v2 (private set), DeepSWE v1.1, Terminal-Bench 4.0, then your own repositories | % tasks resolved, cost per resolved task |
+| **Autonomous Coding** | SWE-Bench Pro v2 (private set), DeepSWE v1.1, Terminal-Bench 4.1, then your own repositories | % tasks resolved, cost per resolved task |
 | **Long-Horizon Planning** | Agentic loop testing (tau3-bench v1.0.1, Agents' Last Exam) | Success rate on 10+ step plans |
-| **Computer Use** | OSWorld 2.0 | Binary completion first, partial credit second |
+| **Computer Use** | OSWorld 2.1 | Binary completion first, partial credit second |
 | **Reasoning Depth** | Effort sweep (low to max) | Accuracy and tokens at each effort level |
 | **Long Context RAG** | Multi-needle and reasoning recall (MRCR, AA-LCR) at up to 1M tokens | Recall and cross-document reasoning at depth |
 | **Native Multimodal** | Interleaved Vision/Voice/Text | Sync accuracy across modalities |
@@ -110,7 +113,7 @@ Grade the final state with fresh, isolated checks, not the agent's own report, a
 
 ### Dimension 3: Reasoning Reliability
 
-Thinking is now a dial, not a switch. Claude Opus 5.5 cannot disable thinking, Sonnet 5.5's lowest setting is `between_tools`, and GPT-6 Astra has no `none` effort. The question is which **effort level** your task needs:
+Thinking is now a dial, not a switch. Claude Fable 5.2 and Opus 5.5 cannot disable thinking, Sonnet 5.5's lowest setting is `between_tools`, GPT-6.2 and GPT-6.3 reject effort `none`, and the Gemini 4 models start at `low`. The question is which **effort level** your task needs:
 
 | Effort (illustrative) | Accuracy (Math) | Accuracy (Code) | Avg Latency | Tokens / Output |
 |-----------------------|-----------------|-----------------|-------------|-----------------|
@@ -119,7 +122,7 @@ Thinking is now a dial, not a switch. Claude Opus 5.5 cannot disable thinking, S
 | **High** | 93% | 88% | 12.5s | 2,800 |
 | **Max** | 94% | 89% | 31s | 7,000 |
 
-Defaults move under you: Opus 5.5 and Haiku 5.5 default to `medium` where Opus 5 used `high`, GPT-6.1 Sol and GPT-6.1 Terra default to `medium`, and Sonnet 5.5 defaults to `high` on the API but medium in Claude Code. Pin effort explicitly in both evals and production. A max-effort eval does not predict a medium-effort deployment.
+Defaults move under you. Opus 5.5 and Haiku 5.5 default to `medium` where Opus 5 used `high`. Fable 5.2 and Sonnet 5.5 default to `high` on the API but `medium` in Claude Code. Gemini 4 Carbon defaults to `medium` while Neon and Hydrogen default to `high`, Muse Ember defaults to `max`, and OpenAI's docs do not state a default for GPT-6.3 Astra. Pin effort explicitly in both evals and production. A max-effort eval does not predict a medium-effort deployment.
 
 ### Reasoning Calibration
 
@@ -128,22 +131,22 @@ Models often spend 2000+ "thinking" tokens on a question that could be answered 
 
 **Principal-level Nuance:**
 Evaluate models based on **Logic Efficiency**: `Accuracy / (Inference Tokens)`.
-Production systems use **Model Arbitration**: a small, cheap model (GPT-6 Luna, Claude Haiku 5.5 on prompts under 100K tokens, Gemini 3.8 Flash at low thinking) classifies the query and picks the effort level, or the model, for the main call. On models where thinking cannot be turned off, the arbiter's job is choosing `low` versus `high`, which still avoids the 10x latency and cost penalty on simple queries.
+Production systems use **Model Arbitration**: a small, cheap model (GPT-6 Luna, Claude Haiku 5.5 on prompts under 100K tokens, Gemini 3.8 Flash at low thinking) or a [decision model](05-decision-models-and-decision-apis.md) classifies the query and picks the effort level, or the model, for the main call. On models where thinking cannot be turned off, the arbiter's job is choosing `low` versus `high`, which still avoids most of the latency and cost penalty on simple queries. Check your cache first: on Gemini 4, changing `thinking_level` invalidates the whole prompt cache.
 
-Measure **tokens per task**, not just accuracy. Models differ several-fold here: Artificial Analysis measured GPT-6 Astra using about a third of GPT-5.6 Sol's tokens per coding task, while Muse Spark 1.3 became more verbose than 1.2, so its cost per task rose even though its per-token price did not change.
+Measure **tokens per task**, not just accuracy, because models differ several-fold. Artificial Analysis (v5.0.2) measured DeepSeek V4.1-Flash-1214 at 208K output tokens per index task at max effort, against a median of 80K for large open-weight models. Effort is not free savings either: Qwen's model card for Qwen4-35B-A3B warns that in multi-turn agent tasks, lower effort can raise total time because failures and retries rise.
 
 ### Dimension 4: Context Recall
 
-With 1M-token windows now standard (Claude 4.6 and later, GPT-6 at 1.05M, Gemini 3.8 Flash and Gemini 4 Argon at 1,048,576), simple "needle-in-a-haystack" is no longer enough. We now measure **Contextual Reasoning** across the window.
+With 1M-token windows now standard (Claude 4.6 and later, GPT-6 at 1.05M, Gemini 3.8 Flash and Gemini 4 at 1,048,576), simple "needle-in-a-haystack" is no longer enough. We now measure **Contextual Reasoning** across the window.
 
 | Metric | Measurement | Target |
 |--------|-------------|--------|
 | **Window Recall** | Factual recall at 90% window depth | > 98% |
 | **Cross-Doc Reasoning** | Logic linking Doc A (pos 10k) to Doc B (pos 900k) | > 90% |
 | **Contextual Noise Resistance** | Accuracy when 90% of window is irrelevant "filler" | > 95% |
-| **Long-Output Coherence** | Consistency across 64K-128K generated tokens (current output caps are 128K on Claude 5.x and GPT-6 models and 65,536 on Gemini 3.8 Flash; Gemini 4 Argon defaults to 65,536 and reaches about 1M only through its long-decode continuation protocol) | Task-specific |
+| **Long-Output Coherence** | Consistency across 64K-128K generated tokens (current output caps are 128K on Claude 5.x and GPT-6 models and 65,536 on Gemini 3.8 Flash and on synchronous Gemini 4 calls; Gemini 4 goes further only through background execution or long-decode continuation) | Task-specific |
 
-Record cost alongside recall. On OpenAI models a prompt above 272K tokens bills the whole request at long-context rates, and on Claude Haiku 5.5 a prompt above 100K bills it at 5x, so a model that recalls well at 800K may still lose to RAG on price, and a cheap model can stop being cheap at 101K. The same applies to output: Argon's long decode lets one logical call replace a chunked generation loop, but only after you have measured coherence and cost at that length.
+Record cost alongside recall. On OpenAI models a prompt above 272K tokens bills the whole request at long-context rates, and on Claude Haiku 5.5 a prompt above 100K bills it at 5x, so a model that recalls well at 800K may still lose to RAG on price, and a cheap model can stop being cheap at 101K. The same applies to output: Gemini 4's long decode lets one logical call replace a chunked generation loop, but only after you have measured coherence and cost at that length.
 
 ---
 
@@ -154,7 +157,7 @@ Rubrics (1-5 scales) are prone to "judge fatigue" and "score drifting." Modern s
 
 **The Workflow:**
 1. **Blind Side-by-Side:** Model A and Model B generate answers for the same query.
-2. **The Judge:** A strong model (Claude Opus 5.5, GPT-6 Astra, or a human) selects the winner. Run each pair twice with positions swapped; you can no longer pin temperature on most frontier judges, so measure judge variance instead of assuming it away.
+2. **The Judge:** A strong model (Claude Opus 5.5, GPT-6.2 Sol, or a human) selects the winner. Run each pair twice with positions swapped; you can no longer pin temperature on most frontier judges, so measure judge variance instead of assuming it away.
 3. **Elo Update:** Update the internal leaderboard.
 
 ```python
@@ -167,7 +170,7 @@ def update_elo(winner_elo, loser_elo, k=32):
 
 **Why it wins:** It provides a **relative** ranking that is much more robust to changes in judge personality or model versioning.
 
-**Judge cost is now a design choice.** Decision-model judges that return calibrated scores instead of text (TypeSafe's Jev) cost 16 to 325x less than LLM rubric judges, and accuracy differed significantly in at most 8 of 27 paired comparisons (arXiv 2609.29769). But on the decision model's most confident errors, about 96% of LLM verdicts repeated the same wrong answer, and judge cascades gained at most 2.7 points. Cheap judges are fine for binary checklist criteria; a second judge from the same family does not buy independence.
+**Judge cost is now a design choice.** [Decision models](05-decision-models-and-decision-apis.md) return typed answers with probabilities instead of text. As a rubric judge, TypeSafe's Jev cost 16 to 325x less than LLM judges, and accuracy differed significantly in at most 8 of 27 paired comparisons (arXiv 2609.29769). But on its most confident errors, about 96% of LLM verdicts repeated the same wrong answer, and judge cascades gained at most 2.7 points, so a second cheap judge does not buy independence. They are also lenient when the judge must work out correctness alone: Jev rejected 63.4% of wrong answers and OpenAI's Decisions API 62.7%, against 93.7% for GPT-6 Luna with reasoning; given a trusted reference answer, all of them rejected more than 90% (arXiv 2612.12159). Use cheap judges to check against a reference or an explicit checklist, and a reasoning judge for open-ended correctness.
 
 ---
 
@@ -342,13 +345,13 @@ Exact match: FAIL (but clearly correct)
 
 **Problem:** Running each test once ignores model randomness.
 
-**Solution:** Run each case at least three times at the production effort setting and report confidence intervals. Temperature is no longer a lever on most frontier models: Claude API version `2026-10-21`, which all eight of Anthropic's new SDK and CLI majors send by default, returns 400 on any `temperature`, `top_p`, or `top_k` on every model (earlier versions reject non-default values on Claude 4.7 and later); Google deprecated temperature in the Gemini API; and GPT-6 Astra does not accept it. Variance is something you measure, not something you tune away.
+**Solution:** Run each case at least three times at the production effort setting and report confidence intervals. Temperature is no longer a lever on most frontier models: Claude API version `2026-10-21`, which Anthropic's current SDK majors send by default, returns 400 on any `temperature`, `top_p`, or `top_k` on every model (earlier versions reject non-default values on Claude 4.7 and later); Gemini 4 Carbon ignores all three; and GPT-6.2 and GPT-6.3 requests must omit them. Variance is something you measure, not something you tune away.
 
 ### Pitfall 5: Cost Blindness
 
 **Problem:** Best model is 10x more expensive.
 
-**Solution:** Always report quality-adjusted cost, per task rather than per token. The DeepSWE v1.1 three-way tie at 74% spans $2.36 to $11.84 per task.
+**Solution:** Always report quality-adjusted cost, per task rather than per token. GPT-6.2 Sol and Claude Sonnet 5.5 share a $2 / $10 list price, yet at max effort Artificial Analysis (v5.0.2) measured $1.01 and $10.02 per index task, with Sol 2 points ahead.
 
 ```python
 def quality_adjusted_cost(model_results):
@@ -356,7 +359,7 @@ def quality_adjusted_cost(model_results):
         model: {
             "quality": results["mean_score"],
             "cost_per_1k": results["cost_per_1k_queries"],
-            "quality_per_dollar": results["mean_score"] / results["cost_per_1k"]
+            "quality_per_dollar": results["mean_score"] / results["cost_per_1k_queries"]
         }
         for model, results in model_results.items()
     }
@@ -366,7 +369,7 @@ def quality_adjusted_cost(model_results):
 
 **Problem:** The eval ran at max effort, in a vendor harness, with safeguard fallback to another model, or against a model that has since changed under the same ID.
 
-**Solution:** Match effort, harness, tools and fallback settings to production, and re-run evals on provider-side changes, not only on model-ID changes. OpenAI fixed an image-understanding bug in GPT-6 Sol and Luna on September 25, 2026 without changing the model ID and told customers to rerun image evals. DeepSeek's legacy `deepseek-v4-flash` names now serve V4.1-Flash, and `deepseek-flash` moved to the V4.1-Flash-1017 build on October 17. Google has served `gemini-3.7-flash` requests with Gemini 3.8 Flash since October 8, so an eval pinned to 3.7 Flash now measures a different model.
+**Solution:** Match effort, harness, tools and fallback settings to production, and re-run evals on provider-side changes, not only on model-ID changes. `deepseek-flash` has had two announced in-place build swaps in two months: V4.1-Flash-1017 on October 17 and V4.1-Flash-1214 on December 14, and Artificial Analysis scores the new build 41 (v5.0.2) where the old one had 33 (v5.0.1). Google has served `gemini-3.7-flash` requests with Gemini 3.8 Flash since October 8, and its notice routes `gemini-4-argon` to Gemini 4 Carbon on the Gemini API from December 15. OpenAI fixed an image-understanding bug in GPT-6 Sol and Luna on September 25 without changing the model ID. An eval pinned to any of those names now measures a different system.
 
 ### Pitfall 7: Eval Awareness
 
@@ -409,7 +412,7 @@ Day 5: Final decision and documentation
 ## Model Evaluation Report
 
 ### Candidates Evaluated
-- Model A: GPT-6 Sol (effort: medium)
+- Model A: GPT-6.2 Sol (effort: medium)
 - Model B: Claude Sonnet 5.5 (effort: high, API default)
 - Model C: GLM-5.3-Flash (API)
 
@@ -484,7 +487,7 @@ class ModelABTest:
         }
 ```
 
-Route on a stable unit (user or conversation ID), not a request ID, when the models carry state across turns. On Claude Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5, thinking blocks are bound to the model that produced them (and on Sonnet 5.5 and Haiku 5.5 to the producing account), so flipping a conversation between arms mid-stream silently drops reasoning.
+Route on a stable unit (user or conversation ID), not a request ID, when the models carry state across turns. Reasoning rarely survives a model switch: no other model reads Claude Fable 5.2's thinking blocks, Haiku 5.5 drops blocks from Opus 5.5 and Sonnet 5.5, and GPT-6.2 and later drop reasoning items on some model changes, including downgrades. Flipping a conversation between arms mid-stream silently loses that reasoning.
 
 ### Metrics to Track
 
@@ -562,7 +565,7 @@ Both are real; they measure different systems. ARC Prize verified both for GPT-6
 - If my agent runs on the vendor's stateful API and harness (for OpenAI, the Responses API with reasoning state carried across turns), the adapter number is closer to my setup.
 - If I run a provider-neutral harness, route across vendors, or rebuild context each turn, the standard number is the honest one. Every cross-vendor comparison must use it.
 
-**What I take from the gap:** about 37 points separate two runs of the same weights, and the scaffold is the difference (the lower score even ran at higher effort). So I evaluate in my own harness, at my own effort level, and I treat state handling (what persists between turns, and whether failover drops it) as part of the model choice. I also record cost per task: here the higher score was cheaper.
+**What I take from the gap:** about 37 points separate two runs of the same weights, and the scaffold is the difference (the lower score even ran at higher effort). So I evaluate in my own harness, at my own effort level, and I treat state handling (what persists between turns, and whether failover drops it) as part of the model choice. I also record cost per task: here the higher score was cheaper. The pattern has held since: on the December 16, 2026 board, GPT-6.2 Astra shows 70.3% Standard and 100.0% with its adapter.
 
 ---
 
@@ -572,13 +575,16 @@ Both are real; they measure different systems. ARC Prize verified both for GPT-6
 - Arena (formerly LMArena / LMSYS Chatbot Arena): https://arena.ai/
 - Artificial Analysis Intelligence Index methodology: https://artificialanalysis.ai/methodology/intelligence-benchmarking
 - ARC Prize, GPT-6 Astra on ARC-AGI-3: https://arcprize.org/blog/astra
+- ARC Prize leaderboard: https://arcprize.org/leaderboard
 - OSWorld 2.0 leaderboard (XLANG): https://osworld-v2.xlang.ai/
-- Terminal-Bench 4.0 leaderboard: https://www.tbench.ai/leaderboard/terminal-bench/4.0
+- Terminal-Bench 4.1 leaderboard: https://www.tbench.ai/leaderboard/terminal-bench/4.1
+- HLE-Diamond leaderboard (Scale Labs): https://labs.scale.com/leaderboard/humanitys_last_exam_diamond
 - "Maintaining Benchmarks Against Increasingly Capable Agents" (arXiv 2609.34262)
-- "JEV vs. LLMs as Rubric Judges" (arXiv 2609.29769)
+- "Decision Models vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places" (arXiv 2609.29769)
+- "Decision Models Are Fast but Lenient Judges" (arXiv 2612.12159)
 - HELM: https://crfm.stanford.edu/helm/
 - LMSys Evaluation: https://github.com/lm-sys/FastChat/tree/main/fastchat/llm_judge
-- OpenAI Evals (open-source framework; the hosted Evals platform shuts down November 30, 2026): https://github.com/openai/evals
+- OpenAI Evals (open-source framework; the hosted Evals platform shut down November 30, 2026): https://github.com/openai/evals
 
 ---
 

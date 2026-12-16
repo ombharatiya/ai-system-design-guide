@@ -75,7 +75,7 @@ if not explanation:
     cache.set(cache_key, explanation, ttl=86400)
 ```
 
-Cache hit rate: 85%+ after warmup. Pre-generating explanations for new content pairs offline, through the Batch or Flex tier (50% off list on GPT-6 Luna), is what lifts it to the 95% the latency budget needs.
+Cache hit rate: 85%+ after warmup. Pre-generating explanations for new content pairs offline, through the Batch API (50% off list on GPT-6 Luna), is what lifts it to the 95% the latency budget needs.
 
 ### 3. Cold-Start Handling
 

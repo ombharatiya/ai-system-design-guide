@@ -241,7 +241,8 @@ def contextualize_chunk(
     """Generate context for a single chunk."""
     response = client.messages.create(
         model=model,
-        max_tokens=200,
+        max_tokens=1024,                  # thinking tokens count against this cap
+        output_config={"effort": "low"},  # Haiku 5.5 thinks by default; omit on Haiku 4.5
         messages=[{
             "role": "user",
             "content": CONTEXT_PROMPT.format(
@@ -284,7 +285,8 @@ def contextualize_with_caching(
     for chunk in chunks:
         response = client.messages.create(
             model=model,
-            max_tokens=200,
+            max_tokens=1024,
+            output_config={"effort": "low"},
             messages=[{
                 "role": "user",
                 "content": [
@@ -316,7 +318,7 @@ def contextualize_with_caching(
 
 **Cost Impact of Prompt Caching**: For a 10,000-token document split into 30 chunks, prompt caching cuts the document-input cost by roughly **85%**: one cache write at 1.25x the input price, then 29 reads at 0.1x, instead of 30 full-price reads.
 
-Three operational traps erase that saving:
+Four operational traps erase that saving:
 - **Interleaving and cold fan-out.** The default cache TTL is 5 minutes. Schedule all chunks of one document inside that window; a queue that spreads a document's chunks over hours turns every call into a cache write. Send the first call alone and fan out the rest after it returns: parallel first calls all miss and all pay the write.
 - **Short documents.** The minimum cacheable prefix depends on the model: 512 tokens on Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.1, but 4,096 on Claude Haiku 4.5. A 3,000-token document silently never caches on Haiku 4.5; check `usage.cache_read_input_tokens` instead of assuming.
 - **Long documents on Haiku 5.5.** Its $0.10/$0.50 price holds only while the whole prompt, cached document included, stays at or under 100K tokens. Above that the entire request bills $0.50/$2.50, so a 150K-token contract reprices every one of its chunk calls at 5x. Split very long documents into sections under the line, or budget the higher tier (still half of Haiku 4.5's list price).
@@ -377,11 +379,11 @@ contextualized = add_chunk_headers(
 
 ### Contextualization Costs
 
-For a knowledge base of 10,000 chunks (400 tokens each) drawn from 500 documents of 8,000 tokens, with the document cached and about 500 uncached prompt tokens and 75 output tokens per call, at list prices on November 2, 2026:
+For a knowledge base of 10,000 chunks (400 tokens each) drawn from 500 documents of 8,000 tokens, with the document cached and about 500 uncached prompt tokens and 75 output tokens per call, at list prices on December 16, 2026:
 
 | Option | Price per 1M (in / cache read / out) | Cost per Chunk | Total Cost | Notes |
 |--------|--------------------------------------|----------------|------------|-------|
-| **GPT-6 Luna** | $0.10 / $0.01 / $0.50 | ~$0.0002 | ~$2 | OpenAI caches automatically; 1.25x writes on the 30-minute cache, 2.5x on the 12-hour option |
+| **GPT-6 Luna** | $0.10 / $0.01 / $0.50 | ~$0.0002 | ~$2 | OpenAI caches automatically; 1.25x writes on the 30-minute cache, 2.5x on the 12-hour option (Responses API only) |
 | **Claude Haiku 5.5** | $0.10 / $0.01 / $0.50 (prompts up to 100K tokens) | ~$0.0002 | ~$2-3 + thinking | Adaptive thinking on by default (effort `medium`), so set low effort; its tokenizer counts ~30% more tokens than Haiku 4.5 for the same text (the ~$3 end of the range); 512-token minimum cacheable prefix |
 | **Claude Haiku 4.5** | $1 / $0.10 / $5 | ~$0.002 | ~$21 | No thinking by default; 4,096-token minimum cacheable prefix |
 | **Claude Sonnet 5.5** | $2 / $0.10 / $10 | ~$0.003 | ~$36 + thinking | Thinking is on by default; send `thinking: {type: "between_tools"}` or low effort for this job |
@@ -390,7 +392,7 @@ For a knowledge base of 10,000 chunks (400 tokens each) drawn from 500 documents
 
 **Best practice**: Use a small model for contextualization. The context strings are short and factual, so a frontier model adds cost and, on the newest Claude models, reasoning tokens (on by default, and impossible to disable on Opus 5.5) without a measurable quality gain. Combine with prompt caching, and run backfills through a Batch API (50% off list at both Anthropic and OpenAI) when they can wait.
 
-Claude Haiku 5.5 (GA October 7, 2026) is the default pick for this job on Claude: a tenth of Haiku 4.5's price for prompts up to 100K tokens, and the same list price as GPT-6 Luna. It is not a drop-in swap. `temperature`, `top_p`, `top_k`, `budget_tokens` and assistant prefill all return a 400, the tokenizer change shifts every token count you budgeted, and the context strings it writes will differ from Haiku 4.5's, so re-run the retrieval golden set before re-contextualizing a corpus. Haiku 4.5 is still Active on the Claude API with no deprecation notice (Anthropic gives at least 60 days, so not before about January 2027), while Microsoft Foundry lists November 15, 2026 for it. Treat the contextualizer as a swappable dependency and store the model ID next to every context string.
+Claude Haiku 5.5 (GA October 7, 2026) is the default pick for this job on Claude: a tenth of Haiku 4.5's price for prompts up to 100K tokens, and the same list price as GPT-6 Luna. It is not a drop-in swap. `temperature`, `top_p`, `top_k`, `budget_tokens` and assistant prefill all return a 400, the tokenizer change shifts every token count you budgeted, and the context strings it writes will differ from Haiku 4.5's, so re-run the retrieval golden set before re-contextualizing a corpus. Haiku 4.5 is still Active on the Claude API with no deprecation notice (Anthropic gives at least 60 days, so not before mid-February 2027), while Microsoft Foundry lists February 22, 2027 for it. Treat the contextualizer as a swappable dependency and store the model ID next to every context string.
 
 ### When to Use Contextual Retrieval
 

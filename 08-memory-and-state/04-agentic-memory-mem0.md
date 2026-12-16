@@ -25,7 +25,7 @@ Instead of storing "The user said they like blue coffee mugs, but only for work,
 
 ## How it Works: The Digest Loop
 
-Mem0's Python SDK changed its write path in v2.0.0 (April 16, 2026); the current release is v2.2.1 (September 25, 2026).
+Mem0's Python SDK changed its write path in v2.0.0 (April 16, 2026); the current release is still v2.2.1 (September 25, 2026) as of mid-December.
 
 ```mermaid
 flowchart LR
@@ -99,12 +99,12 @@ For enterprise apps (millions of users), Mem0 manages:
 | Layer | Substrate | Pick it when |
 |-------|-----------|--------------|
 | **Mem0 v2** | Facts in your vector store plus an entity index | Cross-session personalization; you want one LLM call per write and no extra database |
-| **Zep / Graphiti** | Temporal knowledge graph (`valid_at` / `invalid_at` per edge) | Facts change over time and you need "what was true then?" queries |
+| **Zep / Graphiti** | Temporal knowledge graph (`valid_at` / `invalid_at` per edge) | Facts change over time and you need "what was true then?" queries. Run Graphiti 0.32.1 or later (November 24, 2026): earlier versions could return an episode from another group when looked up by UUID |
 | **Letta (MemFS)** | Git-backed Markdown files, no vector index by default | Long-running agents where humans review and version the memory |
 | **Claude memory tool / Managed Agents memory stores** | Files mounted into the agent's workspace | You already run on Claude Managed Agents or Claude Code-style harnesses |
 | **Cognee** | Knowledge graph built from documents | Memory that is mostly ingested knowledge rather than conversation |
 
-**Evaluate on your own tasks, not vendor tables.** Mem0's DolphinBench (September 22, 2026; 600 tool-using tests over simulated histories of about 500K tokens per persona) is a useful harness, but its results are vendor-reported: Mem0 scored 70.67% versus 65.67% for built-in memory on the Hermes harness with GPT-5.6 Luna, and 32.33% versus 26.33% on Claude Code with Claude Sonnet 5, where Honcho scored higher at 35.83%. Always include a no-memory arm: MemTrapBench found every memory strategy it tested underperformed no memory.
+**Evaluate on your own tasks, not vendor tables.** Mem0's DolphinBench (September 22, 2026; 600 tool-using tests over simulated histories of about 500K tokens per persona) is a useful harness, but its results are vendor-reported: Mem0 scored 70.67% versus 65.67% for built-in memory on the Hermes harness with GPT-5.6 Luna, and 32.33% versus 26.33% on Claude Code with Claude Sonnet 5, where Honcho scored higher at 35.83%. Always include a no-memory arm and several seeds: MemTrapBench found every memory strategy it tested underperformed no memory, and DejaVuBench (arXiv 2612.10884) saw pass rates swing by up to 41 points (standard deviation) across seeds once external memory was on.
 
 ---
 
@@ -129,6 +129,7 @@ We use **Thresholded Relevance**. Mem0 returns a relevance score for every recal
 - [Letta Code repository (MemFS, git-tracked memory)](https://github.com/letta-ai/letta-code); the retired V1 server lives on the archive branch of [letta-ai/letta](https://github.com/letta-ai/letta).
 - [Zep: A Temporal Knowledge Graph Architecture for Agent Memory (arXiv 2501.13956)](https://arxiv.org/abs/2501.13956)
 - [MemTrapBench (arXiv 2608.20202)](https://arxiv.org/abs/2608.20202)
+- [DejaVuBench (arXiv 2612.10884)](https://arxiv.org/abs/2612.10884)
 
 ---
 

@@ -59,12 +59,12 @@ Instead of just storing the raw document, we store "Enriched" meta-data.
 
 ## In-Context Reranking
 
-With 1M-token windows now standard on current models (Claude Opus 5.5 and Sonnet 5.5, the GPT-6 and GPT-6.1 families at 1.05M, Gemini 4 Argon, and even the fast tier with Gemini 3.8 Flash and Claude Haiku 5.5, though Haiku bills 5x once a prompt passes 100K tokens), **Rank-by-Context** is a viable pattern.
+With 1M-token windows now standard on current models (Claude Opus 5.5 and Sonnet 5.5, the GPT-6 family at 1.05M, the Gemini 4 line, and even the fast tier with Gemini 3.8 Flash and Claude Haiku 5.5, though Haiku bills 5x once a prompt passes 100K tokens), **Rank-by-Context** is a viable pattern.
 1. Retrieve Top 100 docs.
 2. Put all 100 in the context window.
 3. Ask the model: "Read these 100 docs and identify the 5 most relevant. Then, use those 5 to answer."
 - **Win**: This utilizes the model's **Long Context Reasoning** to perform reranking without needing a separate Cross-Encoder model.
-- **Cost check**: 100 docs of 500 tokens is 50K input tokens per query: about $0.10 on a $2-per-1M model such as Claude Sonnet 5.5 or GPT-6 Sol, versus about $0.0025 for the same tokens on Voyage rerank-3 ($0.05 per 1M), a 40x gap before output tokens. Reserve it for low-volume, reasoning-heavy queries, and keep the prompt under long-context price cliffs (100K on Claude Haiku 5.5, cached tokens included; 272K input on OpenAI; 200K on xAI), or use a flat-priced model such as Claude Sonnet 5.5.
+- **Cost check**: 100 docs of 500 tokens is 50K input tokens per query: about $0.10 on a $2-per-1M model such as Claude Sonnet 5.5 or GPT-6.2 Sol, versus about $0.0025 for the same tokens on Voyage rerank-3 ($0.05 per 1M), a 40x gap before output tokens. Reserve it for low-volume, reasoning-heavy queries, and keep the prompt under long-context price cliffs (100K on Claude Haiku 5.5, cached tokens included; 272K input on OpenAI; 200K on xAI), or use a flat-priced model such as Claude Sonnet 5.5. Each query's 100 documents are unique, so caching cannot rescue the cost, and on Gemini 4 you should turn cache writes off before they start billing at 1.25x on January 12, 2027 (scheduled).
 
 ---
 
@@ -80,7 +80,7 @@ HyDE relies on "Hallucinating" a baseline answer to find real data. If the user'
 **Strong answer:**
 Asymmetric retrieval refers to the fact that user queries are usually short (3-10 words) while document chunks are long (300-500 words). These inhabit different statistical distributions in the vector space, leading to "Distance Bias." High-performance systems solve this using **Asymmetric Encoders** (separate query and document prefixes or models) or **Query Expansion** (HyDE) to "inflate" the query into a document-like distribution.
 
-The asymmetry is now also a cost lever. Voyage 4 and Cohere Embed 5 ship model families in one shared space, so you can index documents with the large model and encode queries with the small one. Qdrant's Constella research preview goes further: a fixed 400M-parameter Stella document index with a 34.5M query encoder that keeps about 91% of BEIR-15 nDCG@10 at 12x lower CPU latency (vendor-reported). At high QPS, query encoding is on the hot path and document encoding is not, so spend the model budget on the document side.
+The asymmetry is now also a cost lever. Voyage 4 and Cohere Embed 5 ship model families in one shared space, so you can index documents with the large model and encode queries with the small one. Nemotron 3.5 Embed does the same across modalities, adding page images to an existing Nemotron 3 text index. Qdrant's Constella research preview goes further: a fixed 400M-parameter Stella document index with a 34.5M query encoder that keeps about 91% of BEIR-15 nDCG@10 at 12x lower CPU latency (vendor-reported). At high QPS, query encoding is on the hot path and document encoding is not, so spend the model budget on the document side.
 
 ---
 

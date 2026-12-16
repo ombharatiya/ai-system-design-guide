@@ -67,9 +67,9 @@ The evaluator is the whole game. An LLM grading its own branches inherits the sa
 
 ToT has evolved into **Monte Carlo Tree Search (MCTS)** for LLMs (for example, RAP: reasoning as planning with the LLM as a world model).
 - **Search-time Compute Scaling**: Instead of one large prompt, we use many small calls to "search" for the best answer: best-of-N sampling, self-consistency voting, or full tree search guided by a verifier.
-- **Internalized search**: RL-trained reasoning models (GPT-6 Astra, Claude Fable 5.1 and Opus 5.5, Gemini's Deep Think mode with parallel thinking) learn to propose, check, and backtrack inside one reasoning trace, and the effort setting controls how much of that search they do. Explicit ToT scaffolding now earns its cost mainly when you have an external verifier the model cannot run itself, or when you want independent parallel samples you can score and compare.
+- **Internalized search**: RL-trained reasoning models (GPT-6.3 Astra, Claude Fable 5.2 and Opus 5.5, Gemini's Deep Think mode with parallel thinking) learn to propose, check, and backtrack inside one reasoning trace, and the effort setting controls how much of that search they do. Explicit ToT scaffolding now earns its cost mainly when you have an external verifier the model cannot run itself, or when you want independent parallel samples you can score and compare.
 
-**The scaffold can matter as much as the model.** ARC Prize tested GPT-6 Astra on ARC-AGI-3 (September 2026): 62.7% on its minimal Standard harness at max effort ($26,098), but 99.9% on a Provider Adapter harness at high effort ($18,817) that preserves the model's reasoning state between requests and uses compaction. Same model and test set: the harness that kept the model's own reasoning state won by 37 points, at a lower effort setting and a lower bill.
+**The scaffold can matter as much as the model.** On the ARC-AGI-3 board (read December 16, 2026), each model is run on ARC Prize's minimal Standard harness and on a provider adapter that carries the model's reasoning state between moves: GPT-6.2 Astra scores 70.3% and 100.0%, Claude Fable 5.2 81.2% and 97.7%, and GPT-6.2 Sol 54.9% and 98.2%. Same model and test set, 16 to 43 points apart. Before you add an outer search loop, make sure the inner reasoning survives from one step to the next.
 
 ---
 
@@ -97,7 +97,7 @@ Usually not for the search itself: a reasoning model at higher effort already ex
 - Hao et al. "Reasoning with Language Model is Planning with World Model" (RAP, 2023)
 - Wang et al. "Self-Consistency Improves Chain of Thought Reasoning in Language Models" (2023)
 - Silver et al. "Mastering the Game of Go without Human Knowledge" (MCTS inspiration)
-- [ARC Prize. GPT-6 Astra on ARC-AGI-3 (September 2026)](https://arcprize.org/blog/astra)
+- [ARC Prize leaderboard](https://arcprize.org/leaderboard) and [2026 results analysis](https://arcprize.org/blog/arc-prize-2026-results-analysis) (December 2026)
 
 ---
 

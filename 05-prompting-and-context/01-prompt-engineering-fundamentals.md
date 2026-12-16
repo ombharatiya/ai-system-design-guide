@@ -32,9 +32,9 @@ Production systems use a tiered message structure, and models are trained to res
 
 | Role | Responsibility | Nuance |
 |------|----------------|--------|
-| **System / Developer** | Operator rules, persona, safety, output contract. | Highest priority the application controls. OpenAI's reasoning models call this the `developer` message. The newest Claude models also accept `system` messages mid-conversation, so operators can add instructions without rewriting history. |
+| **System / Developer** | Operator rules, persona, safety, output contract. | Highest priority the application controls. OpenAI's reasoning models call this the `developer` message, and on GPT-6.2 and later stable rules belong in a first `developer` message rather than top-level `instructions` ([why](05-context-engineering.md#openai-prefix-edits-now-drop-reasoning)). Claude, OpenAI and Gemini 4 (preview) all accept new operator instructions mid-conversation, so you can add rules without rewriting history. |
 | **User** | The specific, dynamic query. | Trusted for intent, not for authority over operator rules. A document the user pastes is still untrusted data. |
-| **Assistant** | History of previous turns. | Source of recency and self-consistency bias. On the newest Claude models, earlier turns must stay unedited or their thinking blocks are invalidated (see [Context Engineering](05-context-engineering.md#append-only-context-thinking-is-bound-to-the-conversation)). |
+| **Assistant** | History of previous turns. | Source of recency and self-consistency bias. On the newest Claude models and on GPT-6.2 and later, editing earlier turns drops the model's prior reasoning (see [Context Engineering](05-context-engineering.md#append-only-context-thinking-is-bound-to-the-conversation)). |
 | **Tool / Retrieved content** | Tool results, RAG chunks, web pages. | Lowest trust: data, never instructions. The main channel for indirect prompt injection. |
 
 The hierarchy is a **trained preference, not a security boundary**. OpenAI formalized it as instruction-hierarchy training (Wallace et al., 2024), and every frontier lab now trains for it, but injections still succeed at measurable rates. See [Prompt Injection and Defense](08-prompt-injection-defense.md).
@@ -81,7 +81,7 @@ $USER_INPUT_HERE
 | **Accuracy**| Variable | High (Format stability) |
 | **Use Case**| Simple chat, Summarization | Specific formatting, Subtle logic |
 
-**Strategy**: For reasoning models (Claude Opus 5.5, GPT-6.1 Sol, Gemini 3.8 Flash at higher thinking levels), start **zero-shot with a clear goal, constraints, and success criteria**, and skip "think step by step" or prescriptive reasoning scripts: the model already reasons internally. Anthropic's current guidance is that a general instruction ("think thoroughly") often beats a hand-written step-by-step plan, and that the emphatic language older prompts needed ("CRITICAL: you MUST...") now causes overtriggering and should be dialed back. Add examples when you need a specific output format or a subtle labeling convention. For small models (8B and below), use **few-shot** to ground them.
+**Strategy**: For reasoning models (Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Hydrogen), start **zero-shot with a clear goal, constraints, and success criteria**, and skip "think step by step" or prescriptive reasoning scripts: the model already reasons internally. Anthropic's current guidance is that a general instruction ("think thoroughly") often beats a hand-written step-by-step plan, and that the emphatic language older prompts needed ("CRITICAL: you MUST...") now causes overtriggering and should be dialed back. Add examples when you need a specific output format or a subtle labeling convention. For small models (8B and below), use **few-shot** to ground them.
 
 ---
 
@@ -91,9 +91,9 @@ The classic advice "set temperature to 0 for consistency" no longer works on the
 
 | Vendor | Status of `temperature` / `top_p` |
 |--------|-----------------------------------|
-| **Anthropic** | From API version `2026-10-21` (October 21, 2026), `temperature`, `top_p`, and `top_k` return a 400 at any value, even the default, on every model, and all eight new SDK and CLI majors released that day send that version by default: Python 2.0.0, TypeScript 1.0.0, C# 13.0.0, Go 2.0.0, Java 3.0.0, PHP 1.0.0, Ruby 2.0.0, and the ant CLI 2.0.0 (all now Apache 2.0 instead of MIT), so a routine dependency bump in any language can start returning 400s. Earlier API versions reject non-default values on Claude 4.7 and later models (including Sonnet 5, Sonnet 5.5, Haiku 5.5 and Fable 5.1). The Python SDK 1.0 (August 20, 2026) had already removed the three parameters from the Messages method signatures, so passing them raises a `TypeError`. |
-| **OpenAI** | GPT-6 Astra (September 3, 2026) does not support custom `temperature`, `top_p`, or `logprobs`. |
-| **Google** | `temperature`, `top_p`, and `top_k` deprecated in the Gemini API on July 21, 2026; Gemini 3.8 Flash uses `thinking_level` instead of `thinking_budget`. |
+| **Anthropic** | From API version `2026-10-21` (October 21, 2026), `temperature`, `top_p`, and `top_k` return a 400 at any value, even the default, on every model. The SDK majors released that day (Python 2.0, TypeScript 1.0, Go 2.0, Java 3.0 and the rest) send that version by default, so a routine dependency bump can start returning 400s. Earlier API versions reject non-default values on Claude 4.7 and later models. |
+| **OpenAI** | GPT-6 Astra, GPT-6.2 and GPT-6.3 do not support `temperature`, `top_p`, or `logprobs`: omit them. |
+| **Google** | `temperature`, `top_p`, and `top_k` deprecated in the Gemini API on July 21, 2026. Gemini 4 Carbon ignores them without an error, so a pipeline that relies on `temperature=0` keeps running and silently loses the setting. Control depth with `thinking_level`. |
 
 How to get consistency now:
 
@@ -101,7 +101,7 @@ How to get consistency now:
 2. **Constrain the output** with structured outputs or an enum, so variance cannot reach the format.
 3. **Cache by input hash** for identical requests, and log request and response pairs for replay.
 4. **Evaluate distributions, not single samples.** Run each eval case several times and track the pass rate.
-5. **Re-run evals on vendor changelog events**, not only on model-ID changes: OpenAI fixed an image bug in GPT-6 Sol and Luna on September 25, 2026 under the same model ID.
+5. **Re-run evals on vendor changelog events**, not only on model-ID changes: OpenAI fixed an image bug in GPT-6 Sol and Luna on September 25, 2026 under the same model ID, and DeepSeek swapped the build behind `deepseek-flash` on October 17 and December 14, 2026. If your stack picks the model for you, pin it: Codex 0.178.0 (December 15, 2026) starts new chats on GPT-6.3 Astra for eligible accounts with no model configured.
 
 ---
 
@@ -110,7 +110,7 @@ How to get consistency now:
 ### Q: Why do system prompts carry more weight than user prompts in modern LLMs?
 
 **Strong answer:**
-Because the model is trained to obey an **instruction hierarchy**: during post-training, labs construct conflicts between system, developer, user, and tool messages and reward the model for following the higher-privilege one (OpenAI published this as instruction-hierarchy training in 2024, and its Model Spec calls it the chain of command). So if a user asks for something the system prompt forbids, a well-aligned model sides with the operator. The important caveat is that this is a learned preference, not an architectural guarantee: vendor-reported indirect-injection success rates on current frontier models range from about 1% (Claude Opus 5.5 on Gray Swan's IPI benchmark at 15 attempts per scenario) to 8.5% (GPT-6 Astra on the IPI Arena set). Critical rules therefore also need enforcement outside the model: tool permissions, output validation, and egress controls.
+Because the model is trained to obey an **instruction hierarchy**: during post-training, labs construct conflicts between system, developer, user, and tool messages and reward the model for following the higher-privilege one (OpenAI published this as instruction-hierarchy training in 2024, and its Model Spec calls it the chain of command). So if a user asks for something the system prompt forbids, a well-aligned model sides with the operator. The important caveat is that this is a learned preference, not an architectural guarantee: vendor-reported indirect-injection success rates on models released in September 2026 range from about 1% (Claude Opus 5.5 on Gray Swan's IPI benchmark at 15 attempts per scenario) to 8.5% (GPT-6 Astra on the IPI Arena set). Critical rules therefore also need enforcement outside the model: tool permissions, output validation, and egress controls.
 
 ### Q: What is the "Step-by-Step" prompt optimization?
 

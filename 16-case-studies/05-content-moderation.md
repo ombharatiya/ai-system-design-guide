@@ -122,7 +122,7 @@ flowchart TD
     T2{Tier 2: Safety Classifiers<br/>self-hosted, text + image<br/>under 100ms, ~$0.0002}
     T2 -->|high confidence: 85%| AA1[Auto Action]
     T2 -->|low confidence: 10%| T3
-    T3{Tier 3: LLM Review<br/>Gemini 3.8 Flash<br/>under 3s, ~$0.005}
+    T3{Tier 3: LLM Review<br/>Gemini 4 Hydrogen<br/>under 3s, ~$0.005}
     T3 -->|confident: 9%| AA2[Auto Action]
     T3 -->|uncertain: 1%| HR[Human Review<br/>minutes, $0.50]
 ```
@@ -133,7 +133,7 @@ flowchart TD
 |------|--------|---------|-------------------|-------------------------------|
 | 1 | Hash/keyword/pattern | < 10ms | ~$0.00001 | 5% blocked |
 | 2 | Self-hosted safety classifiers | < 100ms | ~$0.0002 | 85% auto-decided |
-| 3 | LLM review (Gemini 3.8 Flash) | < 3s | ~$0.005 | 10% reviewed, 9% decided |
+| 3 | LLM review (Gemini 4 Hydrogen) | < 3s | ~$0.005 | 10% reviewed, 9% decided |
 | 4 | Human review | Minutes | $0.50 | 1% escalated |
 
 ---
@@ -190,6 +190,8 @@ class FastFilters:
         return FilterResult(action="continue", tier=1)
 ```
 
+Hash matching finds only known images. New and AI-generated CSAM needs a classifier in front of human review: OpenAI's `omni-moderation-csam-latest` on `/v1/moderations` (November 16, 2026, free, approved organizations only) returns separate signals for potential CSAM and potential AI-generated CSAM, one still image per request. Use it to order the critical queue, not to decide, and never submit material you already know to be CSAM; that goes straight to your reporting path.
+
 ### Tier 2: Self-Hosted Safety Classifiers
 
 ```python
@@ -210,7 +212,8 @@ class SafetyClassifiers:
         return {"verdict": verdict.label, "confidence": verdict.confidence, "tier": 2}
 ```
 
-### Tier 3: Nuanced LLM Review (Gemini 3.8 Flash)
+<a id="tier-3-nuanced-llm-review-gemini-38-flash"></a>
+### Tier 3: Nuanced LLM Review (Gemini 4 Hydrogen)
 
 ```python
 from google.genai import types
@@ -219,7 +222,7 @@ class NuanceReviewer:
     """
     Native multimodal review for the ~10% of posts the classifiers are unsure
     about: sarcasm, regional slang, text on a protest sign, meme context.
-    Gemini 3.8 Flash reads text inside images, so no separate OCR call here.
+    The model reads text inside images, so no separate OCR call here.
     """
     async def review(self, content: Content, context: dict) -> dict:
         parts = [
@@ -228,7 +231,7 @@ class NuanceReviewer:
             *[types.Part.from_bytes(data=img, mime_type="image/jpeg") for img in content.images],
         ]
         response = await self.client.aio.models.generate_content(
-            model="gemini-3.8-flash",
+            model="gemini-4-hydrogen",
             contents=parts,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -238,6 +241,8 @@ class NuanceReviewer:
         )
         return json.loads(response.text)
 ```
+
+**A cheaper step to pilot between Tiers 2 and 3.** Decision models now take media, not only text: Gemini Decision 2 (December 15, 2026, `v1beta` on the Gemini API) answers typed yes/no, choice, and score questions over text, images, audio, video, and PDFs at $0.10 per 1M input tokens with no output charge. At this pipeline's ~2.5K input tokens that is about $0.00025 a post, roughly 20x below Tier 3, so one request could ask a separate question per policy category and send only the uncertain posts to the LLM. Two traps are specific to moderation. Google's own input safety filter rejects the whole request with HTTP 400, so the worst content is exactly what comes back unanswered: treat a 400 as an escalation, never as a pass. And no rationale is returned, so anything a moderator or an appeal will read still needs Tier 3. Fit thresholds per category on human labels; see [Decision Models and Decision APIs](../02-model-landscape/05-decision-models-and-decision-apis.md).
 
 ---
 
@@ -417,9 +422,9 @@ Two 2026 rule sets turn content provenance into a pipeline requirement for a pla
 | Rule | Timing | What it means for the pipeline |
 |------|--------|--------------------------------|
 | California AI Transparency Act, as amended by AB 2713 (signed September 30, 2026) | Large-platform duties apply from January 1, 2027 | Detect provenance data and digital signatures, show users whether they are present and which GenAI system or capture device made the content, let users inspect or download that data, and do not knowingly strip standards-compliant provenance data on upload, distribution or download |
-| EU AI Act Article 50 and the marking Code of Practice | In force since August 2, 2026; systems already on the market have until December 2, 2026 to mark output | Generators must mark output in a machine-readable way; the Code asks signatories for signed metadata plus an imperceptible watermark (text under 200 tokens is exempt from watermarking) and a free detection tool, with watermark-detection interoperability due February 2, 2027. More uploads will arrive carrying markers your pipeline can read |
+| EU AI Act Article 50 and the marking Code of Practice | In force since August 2, 2026; the grace period for systems already on the market ended December 2, 2026 | Generators must mark output in a machine-readable way; the voluntary Code asks signatories for signed metadata plus an imperceptible watermark (for signatories, text under 200 tokens is exempt from the watermark only, not from marking) and a free detection tool, with watermark-detection interoperability due February 2, 2027. Expect more uploads carrying markers your pipeline can read |
 
-The engineering consequence: image and video transcoders in the ingestion path, which usually discard metadata, must carry provenance through, and the moderation record should store detected provenance next to the classifier verdicts. Treat provenance as a signal, not a verdict: absent metadata proves nothing, because most content was never marked. If the platform also ships its own image generator, the AI Act's new Article 5 prohibition on generating non-consensual intimate imagery and CSAM applies from December 2, 2026, including to general-purpose generators without adequate safeguards.
+The engineering consequence: image and video transcoders in the ingestion path, which usually discard metadata, must carry provenance through, and the moderation record should store detected provenance next to the classifier verdicts. Treat provenance as a signal, not a verdict: absent metadata proves nothing, because most content was never marked. If the platform also ships its own image generator, the AI Act's Article 5 prohibition on generating non-consensual intimate imagery and CSAM has applied since December 2, 2026, including to general-purpose generators without adequate safeguards, with fines up to EUR 35M or 7% of worldwide turnover. The Commission's guidelines are still a draft, open for feedback until January 8, 2027. On the first day it also sent information requests to app stores and search services, so distribution is in scope, not only generation.
 
 ---
 
@@ -434,17 +439,18 @@ The engineering consequence: image and video transcoders in the ingestion path, 
 | False positive rate | 15% | 4.2% | 72% reduction |
 | Moderator efficiency | 50/day | 200/day | 4x increase |
 
-### Cost Analysis (November 2026, per Day at 10M Posts)
+<a id="cost-analysis-november-2026-per-day-at-10m-posts"></a>
+### Cost Analysis (December 2026, per Day at 10M Posts)
 
 | Component | Calculation | Daily Cost | Notes |
 |-----------|-------------|------------|-------|
 | Tier 1 filters | 10M × ~$0.00001 | ~$100 | CPU hash and pattern matching |
-| Tier 2 classifiers | 9.5M × ~$0.0002 | ~$2,000 | About 28 self-hosted H100s around the clock at $2.93 per GPU-hour (Silicon Data index, November 1, 2026), sized for peak load |
-| Tier 3 LLM review | 1M × ~$0.005 | ~$5,000 | Gemini 3.8 Flash, ~2.5K in (policy prompt plus image) / ~150 out at the January 2027 list price ($1.50 / $7.50); about half at the introductory price |
+| Tier 2 classifiers | 9.5M × ~$0.00023 | ~$2,150 | About 28 self-hosted H100s around the clock at $3.20 per GPU-hour (Silicon Data index, December 15, 2026), sized for peak load |
+| Tier 3 LLM review | 1M × ~$0.005 | ~$5,000 | Gemini 4 Hydrogen at $1.50 / $7.50, ~2.5K in (policy prompt plus image) / ~150 out. Prompts this short sit under Gemini 4's 4,096-token caching minimum, so the cache-write charge that starts January 12, 2027 does not apply |
 | Human review | 100K × $0.50 | ~$50,000 | 500 moderators × 200 decisions/day |
 | **Total** | | **~$57,000/day** | Human review is ~88% |
 
-**Why not send everything to the LLM?** At ~$0.005 per post, LLM review of all 10M posts would cost about $50,000 a day, as much as the whole human review budget, and would add seconds of latency to every post. Tier 2 classifiers cost about 25x less per post and answer in milliseconds. Flash-tier prices move fast in both directions, so re-run this comparison when they change; Gemini 3.8 Flash doubles on January 1, 2027.
+**Why not send everything to the LLM?** At ~$0.005 per post, LLM review of all 10M posts would cost about $50,000 a day, as much as the whole human review budget, and would add seconds of latency to every post. Tier 2 classifiers cost about 20x less per post and answer in milliseconds. Both sides move, so re-run the comparison when they do: H100 rental rose about 8% between early November and mid-December 2026, and Gemini 3.8 Flash doubles on January 1, 2027.
 
 > [!TIP]
 > **Production wisdom:** Native multimodal LLMs remove the separate OCR step at Tier 3, because the model reads text inside images directly. Keep normalization and OCR in front of Tiers 1 and 2: hash lists, keyword filters and small classifiers cannot read an image, and text-in-image evasion targets exactly those cheap layers.
