@@ -55,6 +55,7 @@ A practical, continuously updated guide to AI system design, RAG architectures, 
 | **Pick the right model (2026)** | [Model Taxonomy](02-model-landscape/01-model-taxonomy.md) → [Pricing](02-model-landscape/03-pricing-and-costs.md) |
 | **Use a decision model instead of a chat call** | [Decision Models and Decision APIs](02-model-landscape/05-decision-models-and-decision-apis.md) (typed yes/no, choice, and score calls; thresholds; vendor comparison) |
 | **Evaluate AI in production** | [AI Evals Guide (Phoenix/Langfuse)](ai_evals_comprehensive_study_guide.md) → [AI Evals Guide (LangWatch/Langfuse)](ai_evals_complete_guide_langwatch_langfuse.md) |
+| **Practice evals step by step** | [AI Evals](https://www.aievals.co) (the author's evals site: chapters and runnable recipes, most with a free account, plus paid certificate courses) |
 | **Read benchmarks the right way** | [Benchmarks & Leaderboards](14-evaluation-and-observability/03-benchmarks-and-leaderboards.md) (saturation, contamination, harness variance) |
 | **Track frontier research (2026)** | [Research Radar](RESEARCH-RADAR.md) (trending papers and what to learn next) |
 | **Build a voice agent** | [Real-Time Voice Agents](18-voice-and-audio-agents/01-realtime-voice-agents.md) (pipeline vs speech-to-speech vs duplex front end, latency, cost per minute) → [Voice AI Questions](00-interview-prep/01-question-bank.md#voice-ai-questions) |
@@ -245,6 +246,8 @@ Two companion guides (3,000+ lines each) cover AI evaluation end to end for engi
 - Statistical correction with `judgy` library
 - Human annotation best practices and inter-rater reliability
 - Cost/latency optimization for eval pipelines at scale
+
+**Want more than the two guides?** [AI Evals](https://www.aievals.co) is the author's site on this one topic. It has chapters on [error analysis](https://www.aievals.co/learn/error-analysis), [LLM judges](https://www.aievals.co/learn/llm-as-judge), [RAG evals](https://www.aievals.co/learn/rag-evals), and [agent evals](https://www.aievals.co/learn/agentic-evals), with recipes you can run. Most of them need a free account.
 
 ---
 
