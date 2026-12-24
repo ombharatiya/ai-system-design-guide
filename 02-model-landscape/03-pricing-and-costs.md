@@ -458,7 +458,7 @@ GPT-6.2 Sol cost: (8000 × $2 + 500 × $10) / 1M = $0.021
 ```python
 def project_monthly_cost(
     requests_per_day: int,
-    avg_input_tokens: int,
+    avg_input_tokens: int,  # Uncached input per request. Pass cache reads and writes separately.
     avg_output_tokens: int,
     model: str,
     **kwargs,
@@ -487,6 +487,8 @@ costs = project_monthly_cost(
 )
 # Output: $0.008/request, $400/day, ~$12,000/month
 ```
+
+If a usage report shows 2,000 total input tokens per request, including 1,000 cache reads, pass `avg_input_tokens=1000` and `cached_in=1000`. With the same 400 output tokens, 50,000 requests per day, and no cache writes, the December 16 rates above give `(1000 * $2 + 1000 * $0.10 + 400 * $10) / 1M = $0.0061` per request, or **$9,150** over 30 days. Passing all 2,000 as uncached alongside 1,000 reads counts 3,000 input tokens and projects $12,150.
 
 ---
 
