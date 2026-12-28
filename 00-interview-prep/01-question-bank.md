@@ -3097,7 +3097,7 @@ Solution: Tag cache entries with source document IDs. When documents update, inv
 
 **Layer 1: Sandboxing.**
 I use either:
-- **E2B (Code Interpreter SDK):** Cloud sandboxes with <200ms startup. Each execution gets a fresh container.
+- **E2B (Code Interpreter SDK):** Cloud sandboxes with <200ms startup. Each sandbox is its own isolated Linux VM, and it keeps its state between calls until it is killed, so start a new one per user or task.
 - **Firecracker microVMs:** Sub-second boot, strong isolation (used by AWS Lambda)
 - **gVisor:** User-space kernel that intercepts syscalls
 

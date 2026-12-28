@@ -54,7 +54,7 @@ flowchart LR
 
 ### 2. Why E2B Sandbox Instead of Local Execution?
 
-**Answer:** Security. The agent generates and runs code. Running it locally exposes the host system. E2B provides an isolated container that resets after each session. If the agent generates `rm -rf /`, it only destroys the sandbox. The industry has converged on the same split: the vendor runs orchestration and models, the customer's sandbox runs tools and holds credentials (Claude Code self-hosted runners, self-hosted machines in Grok Build, formerly Cursor, and OpenAI's Agents API, which can attach sandboxes from providers including E2B). The sandbox has to cover the harness too, not just the model's tool calls; see [Containment](#containment-lessons-from-2026-incidents).
+**Answer:** Security. The agent generates and runs code. Running it locally exposes the host system. E2B gives each session its own isolated Linux VM. Create a new one per task and kill it afterward, because [a paused sandbox keeps its files and memory](https://docs.e2b.dev/sandbox/persistence). If the agent generates `rm -rf /`, it only destroys the sandbox. The industry has converged on the same split: the vendor runs orchestration and models, the customer's sandbox runs tools and holds credentials (Claude Code self-hosted runners, self-hosted machines in Grok Build, formerly Cursor, and OpenAI's Agents API, which can attach sandboxes from providers including E2B). The sandbox has to cover the harness too, not just the model's tool calls; see [Containment](#containment-lessons-from-2026-incidents).
 
 ### 3. Which Model, and Why Cost per Task Beats Price per Token
 
