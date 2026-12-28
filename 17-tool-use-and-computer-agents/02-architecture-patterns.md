@@ -433,6 +433,7 @@ This is the most consequential architecture decision for any tool-use agent.
 | Firecracker | Full VM (microVM) | ~125ms | High-security, multi-tenant |
 | gVisor | Kernel-level | ~200ms | Google Cloud Run |
 | E2B | Cloud sandbox | 2-3 sec | Remote agent execution |
+| Depot Sandboxes | Cloud sandbox ([Linux microVM](https://depot.dev/docs/sandboxes/overview), SDK in beta) | Not published | Remote agent execution that needs Docker inside the sandbox |
 | WebAssembly | Language-level | <50ms | Browser-based execution |
 | Managed snapshot runtime (AgentCore Runtime V2, the default for new runtimes since December 2026) | Managed per-session sandbox, restored from a snapshot | ~2 sec P75 for 200 MB to 2 GB images (AWS-reported; ~5.4 to ~30 sec on V1) | Per-session agent sandboxes without running the fleet |
 | Managed VPC sandbox (Gemini Enterprise Computer Use and Shell, GA Sep 9, 2026) | Managed, with VPC Service Controls and CMEK | Idle sandboxes are descheduled with file-system state kept and resume in seconds (Google) | Regulated Google Cloud shops |
